@@ -1,0 +1,731 @@
+import argparse
+import hashlib
+import json
+import math
+import os
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+import matplotlib.patheffects as pe
+from matplotlib.patches import Patch, PathPatch
+from matplotlib.lines import Line2D
+from matplotlib.axes import Axes
+import cartopy.crs as ccrs
+from cartopy.mpl.path import shapely_to_path
+from shapely.geometry import shape, box, Polygon, LineString, Point
+from shapely.ops import transform as shp_transform, unary_union
+import numpy as np
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from collections import defaultdict
+
+# ---------- fonts ----------
+FONT_DIR = "/usr/share/fonts/truetype/google-fonts/"
+f_bold = fm.FontProperties(fname=FONT_DIR + "Poppins-Bold.ttf")
+f_reg = fm.FontProperties(fname=FONT_DIR + "Poppins-Regular.ttf")
+f_med = fm.FontProperties(fname=FONT_DIR + "Poppins-Medium.ttf")
+
+# ---------- official NWS hazard colors ----------
+NWS_COLORS = {
+    "Tsunami Warning": "#FD6347", "Tornado Warning": "#FF0000",
+    "Extreme Wind Warning": "#FF8C00", "Severe Thunderstorm Warning": "#FFA500",
+    "Flash Flood Warning": "#8B0000", "Flash Flood Statement": "#8B0000",
+    "Severe Weather Statement": "#00FFFF", "Shelter In Place Warning": "#FA8072",
+    "Evacuation Immediate": "#7FFF00", "Civil Danger Warning": "#FFB6C1",
+    "Nuclear Power Plant Warning": "#4B0082", "Radiological Hazard Warning": "#4B0082",
+    "Hazardous Materials Warning": "#4B0082", "Fire Warning": "#A0522D",
+    "Civil Emergency Message": "#FFB6C1", "Law Enforcement Warning": "#C0C0C0",
+    "Storm Surge Warning": "#B524F7", "Hurricane Force Wind Warning": "#CD5C5C",
+    "Hurricane Warning": "#DC143C", "Typhoon Warning": "#DC143C",
+    "Special Marine Warning": "#FFA500", "Blizzard Warning": "#FF4500",
+    "Snow Squall Warning": "#C71585", "Ice Storm Warning": "#8B008B",
+    "Heavy Freezing Spray Warning": "#00BFFF", "Winter Storm Warning": "#FF69B4",
+    "Lake Effect Snow Warning": "#008B8B", "Dust Storm Warning": "#FFE4C4",
+    "Blowing Dust Warning": "#FFE4C4", "High Wind Warning": "#DAA520",
+    "Tropical Storm Warning": "#B22222", "Storm Warning": "#9400D3",
+    "Tsunami Advisory": "#D2691E", "Tsunami Watch": "#FF00FF",
+    "Avalanche Warning": "#1E90FF", "Earthquake Warning": "#8B4513",
+    "Volcano Warning": "#2F4F4F", "Ashfall Warning": "#A9A9A9",
+    "Flood Warning": "#00FF00", "Coastal Flood Warning": "#228B22",
+    "Lakeshore Flood Warning": "#228B22", "Ashfall Advisory": "#696969",
+    "High Surf Warning": "#228B22", "Excessive Heat Warning": "#C71585",
+    "Extreme Heat Warning": "#C71585",
+    "Tornado Watch": "#FFFF00", "Severe Thunderstorm Watch": "#DB7093",
+    "Flash Flood Watch": "#2E8B57", "Gale Warning": "#DDA0DD",
+    "Flood Statement": "#00FF00", "Extreme Cold Warning": "#0000FF",
+    "Freeze Warning": "#483D8B", "Red Flag Warning": "#FF1493",
+    "Storm Surge Watch": "#DB7FF7", "Hurricane Watch": "#FF00FF",
+    "Hurricane Force Wind Watch": "#9932CC", "Typhoon Watch": "#FF00FF",
+    "Tropical Storm Watch": "#F08080", "Storm Watch": "#FFE4B5",
+    "Tropical Cyclone Local Statement": "#FFE4B5", "Winter Weather Advisory": "#7B68EE",
+    "Avalanche Advisory": "#CD853F", "Cold Weather Advisory": "#AFEEEE",
+    "Heat Advisory": "#FF7F50", "Flood Advisory": "#00FF7F",
+    "Coastal Flood Advisory": "#7CFC00", "Lakeshore Flood Advisory": "#7CFC00",
+    "High Surf Advisory": "#BA55D3", "Dense Fog Advisory": "#708090",
+    "Dense Smoke Advisory": "#F0E68C", "Small Craft Advisory": "#D8BFD8",
+    "Brisk Wind Advisory": "#D8BFD8", "Hazardous Seas Warning": "#D8BFD8",
+    "Dust Advisory": "#BDB76B", "Blowing Dust Advisory": "#BDB76B",
+    "Lake Wind Advisory": "#D2B48C", "Wind Advisory": "#D2B48C",
+    "Frost Advisory": "#6495ED", "Freezing Fog Advisory": "#008080",
+    "Freezing Spray Advisory": "#00BFFF", "Low Water Advisory": "#A52A2A",
+    "Local Area Emergency": "#C0C0C0", "Winter Storm Watch": "#4682B4",
+    "Rip Current Statement": "#40E0D0", "Beach Hazards Statement": "#40E0D0",
+    "Gale Watch": "#FFC0CB", "Avalanche Watch": "#F4A460",
+    "Hazardous Seas Watch": "#483D8B", "Heavy Freezing Spray Watch": "#BC8F8F",
+    "Flood Watch": "#2E8B57", "Coastal Flood Watch": "#66CDAA",
+    "Lakeshore Flood Watch": "#66CDAA", "High Wind Watch": "#B8860B",
+    "Excessive Heat Watch": "#800000", "Extreme Heat Watch": "#800000",
+    "Extreme Cold Watch": "#5F9EA0",
+    "Freeze Watch": "#00FFFF", "Fire Weather Watch": "#FFDEAD",
+    "Extreme Fire Danger": "#E9967A", "Special Weather Statement": "#FFE4B5",
+    "Marine Weather Statement": "#FFDAB9", "Air Quality Alert": "#808080",
+    "Air Stagnation Advisory": "#808080", "Hazardous Weather Outlook": "#EEE8AA",
+    "Hydrologic Outlook": "#90EE90", "Short Term Forecast": "#98FB98",
+}
+# Fire Weather Watch's official color (Navajowhite) is very pale - darken the
+# edge so it reads clearly against the #e3e1da land tone at this map's scale.
+EDGE_OVERRIDE = {
+    "Fire Weather Watch": "#B8860B",
+}
+
+# NWS issues these as literal storm-tracking polygons, not tied to county/
+# zone boundaries like every other product here -- shading them the same
+# way as a zone-based hazard reads as if the whole zone is under threat,
+# when the real warning is just the polygon's boundary. Drawn as an
+# outlined boundary line instead of a fill; see the "polygon warnings"
+# section of build_map(). Special Marine Warning is the marine equivalent
+# of Severe Thunderstorm Warning -- same short-fused, forecaster-drawn
+# polygon product, just issued over water instead of land.
+POLYGON_WARNING_EVENTS = {"Severe Thunderstorm Warning", "Tornado Warning", "Flash Flood Warning",
+                           "Special Marine Warning"}
+
+# Absolute, derived from this file's own location -- not the process's cwd
+# at invocation time. A relative path here broke every cron run: the
+# 5-then-10-minute cron tick starts with cwd set to the crontab user's
+# home directory, not this project's directory, so "../maps" resolved to
+# somewhere that doesn't exist and every region failed with the same
+# FileNotFoundError. Manual runs after `cd`-ing into the project directory
+# never showed this, which is exactly why it went unnoticed until cron.
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+MAPS_DIR = os.path.join(SCRIPT_DIR, "..", "maps")
+
+# Rendering land/countries/states/counties/roads is the overwhelming cost
+# of a render (~45-60s of a ~50-65s total, measured directly in
+# columbia-basin-lightning-map -- tens of thousands of road line segments
+# alone) even though none of it depends on the alerts data and is
+# identical from one run to the next. Cached per region as a flat raster
+# + its native-projection extent, so a normal run just imshow()s that
+# raster (a cheap pixel blit) instead of re-adding thousands of vector
+# geometries. Not committed to git (regenerable build output, like the
+# rendered PNGs); see _basemap_cache_key() for the self-healing
+# invalidation story.
+BASEMAP_CACHE_DIR = os.path.join(SCRIPT_DIR, "basemap_cache")
+STATIC_MAP_FILES = ["land_slim.json", "countries_slim.json", "admin1_boundary_lines.json",
+                     "states_lakes_slim.json", "counties_socal.geojson"]
+
+# How far a state boundary line can sit from the land layer before it's
+# treated as one of Natural Earth's offshore 3-nautical-mile maritime
+# boundary lines (a coastal state's state-waters extent, e.g. Oregon/
+# Washington) rather than a genuine land-touching state line -- same
+# constant/technique as western-us-noaa-outlooks/build_map.py's
+# load_state_lines(), ported here now that the Portland region's frame
+# reaches the coast (Columbia Basin's original extent never did, so this
+# artifact was never visible before there was a region that included any
+# coastline).
+OFFSHORE_LINE_DISTANCE_DEG = 0.02
+
+# ---------------------------------------------------------------------------
+# Region registry -- one-off Greater Los Angeles variant of
+# columbia-basin-alerts-map (DigitalOcean branch). No roads layer; county
+# lines + cities + coastal/offshore marine zones only. Output is a square
+# canvas for social media, legend in its own band below the map so it
+# never covers the offshore marine alerts.
+# ---------------------------------------------------------------------------
+LON_SPAN, LAT_SPAN = 3.7, 2.55
+SATELLITE_HEIGHT = 4_000_000
+FIG_DPI = 216
+
+
+def region_extent(center_lon, center_lat, lon_span=LON_SPAN, lat_span=LAT_SPAN):
+    return [
+        round(center_lon - lon_span / 2, 2), round(center_lon + lon_span / 2, 2),
+        round(center_lat - lat_span / 2, 2), round(center_lat + lat_span / 2, 2),
+    ]
+
+
+REGIONS = {
+    "greater_la": dict(
+        title="Greater Los Angeles",
+        center_lon=-118.35, center_lat=34.0,
+        roads_files=[],
+        output="greater_la_alerts.png",
+        cities=[
+            ("Los Angeles", -118.2437, 34.0522, "right"),
+            ("Long Beach", -118.1937, 33.7701, "right"),
+            ("Santa Monica", -118.4912, 34.0195, "left"),
+            ("Pasadena", -118.1445, 34.1478, "right"),
+            ("Santa Clarita", -118.5426, 34.3917, "right"),
+            ("Lancaster", -118.1542, 34.6868, "right"),
+            ("Ventura", -119.2290, 34.2746, "left"),
+            ("Oxnard", -119.1771, 34.1975, "below-left"),
+            ("Thousand Oaks", -118.8376, 34.1706, "below"),
+            ("Santa Barbara", -119.6982, 34.4208, "above"),
+            ("San Bernardino", -117.2898, 34.1083, "right"),
+            ("Riverside", -117.3962, 33.9533, "below-right"),
+            ("Victorville", -117.2928, 34.5362, "right"),
+            ("Anaheim", -117.9145, 33.8366, "right"),
+            ("Irvine", -117.8265, 33.6846, "right"),
+            ("Temecula", -117.1484, 33.4936, "right"),
+            ("Oceanside", -117.3795, 33.1959, "left"),
+            ("Avalon", -118.3267, 33.3428, "right"),
+        ],
+    ),
+}
+
+
+def darken(hexcolor, factor=0.6):
+    hexcolor = hexcolor.lstrip("#")
+    r, g, b = (int(hexcolor[i:i+2], 16) for i in (0, 2, 4))
+    r, g, b = int(r*factor), int(g*factor), int(b*factor)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def hex_to_rgb(hexcolor):
+    hexcolor = hexcolor.lstrip("#")
+    return tuple(int(hexcolor[i:i+2], 16) for i in (0, 2, 4))
+
+
+def trim_offshore_segments(geom, land_union, threshold):
+    """Cut interior offshore-excursion vertices out of an admin-1 boundary
+    line instead of an all-or-nothing whole-feature filter. Oregon's 3nm
+    state-waters jog is its own separate feature (entirely offshore, so a
+    whole-feature min-distance filter drops it cleanly), but Washington's
+    equivalent jog is fused into the *same* LineString as its real Canada
+    and Columbia River land borders -- since part of that line touches
+    land, the feature's overall min distance is 0 and a whole-feature
+    filter keeps the whole thing, offshore jog included. Splitting on
+    per-vertex distance and keeping only the near-land runs handles both
+    shapes correctly."""
+    lines = geom.geoms if geom.geom_type == "MultiLineString" else [geom]
+    kept = []
+    for line in lines:
+        run = []
+        for x, y in line.coords:
+            if Point(x, y).distance(land_union) <= threshold:
+                run.append((x, y))
+            else:
+                if len(run) >= 2:
+                    kept.append(LineString(run))
+                run = []
+        if len(run) >= 2:
+            kept.append(LineString(run))
+    return kept
+
+
+# Longest legitimate segment length seen in admin1_boundary_lines.json's
+# TIGER-derived state lines is ~1.6 degrees; countries_slim.json's country
+# borders, by contrast, have several segments over-simplified down to a
+# single straight run of 3 to 27+ degrees (e.g. the entire WA-to-Minnesota
+# stretch of the 49th parallel collapsed to one 27.6-degree segment) --
+# those don't track the real border and show up as a stray straight line
+# cutting across more detailed layers once a region's extent is wide
+# enough to reach them. 3 degrees sits comfortably above any real
+# simplification grain seen in either file and well below the degenerate
+# ones.
+MAX_BORDER_SEGMENT_DEG = 3.0
+
+
+def drop_long_segments(geom, max_len):
+    """Split polygon/line boundary rings on any segment longer than
+    max_len, dropping it -- see MAX_BORDER_SEGMENT_DEG above. Safe for any
+    outline-only (facecolor="none") layer since there's no fill to
+    preserve, only the traced border."""
+    if geom.geom_type == "MultiPolygon":
+        rings = []
+        for poly in geom.geoms:
+            rings.append(poly.exterior)
+            rings.extend(poly.interiors)
+    elif geom.geom_type == "Polygon":
+        rings = [geom.exterior] + list(geom.interiors)
+    elif geom.geom_type == "MultiLineString":
+        rings = list(geom.geoms)
+    elif geom.geom_type == "LineString":
+        rings = [geom]
+    else:
+        return []
+    kept = []
+    for ring in rings:
+        run = []
+        for x, y in ring.coords:
+            if run:
+                px, py = run[-1]
+                if math.hypot(x - px, y - py) > max_len:
+                    if len(run) >= 2:
+                        kept.append(LineString(run))
+                    run = []
+            run.append((x, y))
+        if len(run) >= 2:
+            kept.append(LineString(run))
+    return kept
+
+
+# Degree^2 area floor for keeping a polygon from an overlay op. The
+# smallest real alert zone we've seen is ~0.006 deg^2; floating-point
+# slivers from touching boundaries have measured as large as ~3e-7
+# deg^2 (a ~1km-long, near-zero-width strip) and still broken cartopy's
+# projection cutting, so this floor sits comfortably between the two.
+MIN_POLY_AREA = 1e-4
+
+
+def polygons_only(geom):
+    """Drop degenerate Point/LineString/near-zero-area slivers that
+    shapely's intersection and difference ops leave behind at touching
+    polygon boundaries. Left in, cartopy's projection code can't cut a
+    degenerate ring cleanly and falls back to covering the entire
+    projection disk instead of the sliver's true (near-zero) extent --
+    which is what made overlap-stripe fills bleed across the whole map."""
+    if geom.geom_type == "GeometryCollection":
+        parts = [g for g in geom.geoms if g.geom_type in ("Polygon", "MultiPolygon")]
+        geom = unary_union(parts) if parts else Polygon()
+    if geom.geom_type not in ("Polygon", "MultiPolygon"):
+        return Polygon()
+    polys = list(geom.geoms) if geom.geom_type == "MultiPolygon" else [geom]
+    kept = [p for p in polys if p.area > MIN_POLY_AREA]
+    if not kept:
+        return Polygon()
+    return unary_union(kept) if len(kept) > 1 else kept[0]
+
+
+def make_stripe_image(colors, width_px, height_px, stripe_px=20):
+    """Diagonal candy-stripe raster alternating full-opacity bands of
+    each color in `colors`, sized to cover width_px x height_px."""
+    yy, xx = np.mgrid[0:height_px, 0:width_px]
+    band = ((xx + yy) // stripe_px) % len(colors)
+    img = np.zeros((height_px, width_px, 3), dtype=np.uint8)
+    for i, c in enumerate(colors):
+        img[band == i] = hex_to_rgb(c)
+    return img
+
+
+def _basemap_cache_key(cfg):
+    """Hash of everything that affects the cached basemap raster's pixel
+    content: the region's own geometry/extent params, plus the mtime+size
+    (cheap os.stat, not a full re-read) of every source file the static
+    layers are drawn from. Editing a REGIONS entry or regenerating a
+    shared maps/ file changes this hash automatically -- the cache
+    self-invalidates and rebuilds on the next run, no manual "remember to
+    rebuild" step to forget."""
+    parts = [
+        cfg["center_lon"], cfg["center_lat"],
+        cfg.get("lon_span", LON_SPAN), cfg.get("lat_span", LAT_SPAN),
+        cfg.get("satellite_height", SATELLITE_HEIGHT),
+        tuple(cfg["roads_files"]),
+    ]
+    for fname in STATIC_MAP_FILES + list(cfg["roads_files"]):
+        st = os.stat(os.path.join(MAPS_DIR, fname))
+        parts.append((fname, st.st_mtime_ns, st.st_size))
+    return hashlib.sha256(repr(parts).encode()).hexdigest()[:16]
+
+
+def _draw_static_layers(ax, pc, cfg):
+    # ---------- land ----------
+    land = json.load(open(f"{MAPS_DIR}/land_slim.json"))
+    geoms = [shape(f["geometry"]) for f in land["features"]]
+    ax.add_geometries(geoms, crs=pc, facecolor="#e3e1da", edgecolor="none", zorder=1)
+
+    # ---------- countries (US/Canada/Mexico border) ----------
+    countries = json.load(open(f"{MAPS_DIR}/countries_slim.json"))
+    target_names = {"United States of America", "Canada", "Mexico"}
+    c_geoms = []
+    for f in countries["features"]:
+        props = f["properties"]
+        name = props.get("NAME") or props.get("ADMIN") or props.get("name")
+        if name in target_names:
+            c_geoms.extend(drop_long_segments(shape(f["geometry"]), MAX_BORDER_SEGMENT_DEG))
+    ax.add_geometries(c_geoms, crs=pc, facecolor="none", edgecolor="#9a978c",
+                       linewidth=1.1, zorder=2)
+
+    # ---------- states + lakes ----------
+    # State outlines come from the dedicated admin1_boundary_lines.json (TIGER-
+    # derived for the US, full state-line precision -- following rivers like
+    # the WA/OR border tightly instead of states_lakes_slim.json's coarser,
+    # generalized polygon edges), not from the lake/state polygon file's own
+    # state boundaries. Lakes still come from states_lakes_slim.json since
+    # that's the only source for them.
+    admin1_lines = json.load(open(f"{MAPS_DIR}/admin1_boundary_lines.json"))
+    raw_geoms = [shape(f["geometry"]) for f in admin1_lines["features"]]
+    # Drop each coastal state's 3-nautical-mile offshore maritime boundary
+    # (its state-waters extent), which Natural Earth includes as an
+    # ordinary admin-1 boundary line running parallel to, but detached
+    # from, the actual coastline -- confirmed by distance from the land
+    # layer, same as western-us-noaa-outlooks. Oregon's version is its own
+    # feature (entirely offshore) so a whole-feature filter drops it
+    # cleanly; Washington's is fused into the same line as its real land
+    # borders, so it needs the per-vertex trim in trim_offshore_segments()
+    # too -- see that function's docstring.
+    land_union = unary_union(geoms)
+    s_geoms = []
+    for g in raw_geoms:
+        if g.distance(land_union) <= OFFSHORE_LINE_DISTANCE_DEG:
+            s_geoms.extend(trim_offshore_segments(g, land_union, OFFSHORE_LINE_DISTANCE_DEG))
+
+    states = json.load(open(f"{MAPS_DIR}/states_lakes_slim.json"))
+    lake_geoms = []
+    for f in states["features"]:
+        props = f["properties"]
+        featurecla = props.get("featurecla", "")
+        admin = props.get("admin", "")
+        if admin in ("United States of America", "Canada", "Mexico") and "Lake" in featurecla:
+            lake_geoms.append(shape(f["geometry"]))
+    ax.add_geometries(s_geoms, crs=pc, facecolor="none", edgecolor="#b9b6ac",
+                       linewidth=0.8, zorder=3)
+    ax.add_geometries(lake_geoms, crs=pc, facecolor="white", edgecolor="#b9b6ac",
+                       linewidth=0.7, zorder=3)
+
+    # ---------- counties ----------
+    counties = json.load(open(f"{MAPS_DIR}/counties_socal.geojson"))
+    co_geoms = [shape(f["geometry"]) for f in counties["features"]]
+    # Darker/heavier than the PNW template's county lines -- with no roads
+    # layer here, county lines are the main geographic reference.
+    ax.add_geometries(co_geoms, crs=pc, facecolor="none", edgecolor="#9d9a8f",
+                       linewidth=0.8, zorder=4)
+
+
+def _get_basemap_raster(region_key, cfg, proj, pc, extent):
+    """Returns (rgba_array, native_extent) for this region's cached
+    basemap, rebuilding it first if the cache is missing or stale (see
+    _basemap_cache_key). native_extent is in the axes' own projected
+    coordinates (ax.get_extent(crs=proj)), not lon/lat -- imshow-ing the
+    raster back with transform=proj and this extent is a direct pixel
+    placement, not a re-projection, which is what makes reusing it fast."""
+    os.makedirs(BASEMAP_CACHE_DIR, exist_ok=True)
+    key = _basemap_cache_key(cfg)
+    png_path = os.path.join(BASEMAP_CACHE_DIR, f"{region_key}.png")
+    meta_path = os.path.join(BASEMAP_CACHE_DIR, f"{region_key}.json")
+
+    if os.path.exists(png_path) and os.path.exists(meta_path):
+        meta = json.load(open(meta_path))
+        if meta.get("key") == key:
+            return plt.imread(png_path), tuple(meta["native_extent"])
+
+    cache_fig = plt.figure(figsize=(10, 10), dpi=FIG_DPI)
+    cache_ax = cache_fig.add_axes([0, 0, 1, 1], projection=proj)
+    cache_ax.set_facecolor("white")
+    cache_ax.set_extent(extent, crs=pc)
+    _draw_static_layers(cache_ax, pc, cfg)
+    cache_fig.canvas.draw()
+    native_extent = cache_ax.get_extent(crs=proj)
+
+    # GeoAxes keeps aspect=1 (equal) between its data extent and its own
+    # display box -- when the box's shape (from its [x0,y0,w,h] fraction)
+    # doesn't already match the data's true aspect ratio, cartopy shrinks
+    # the axes' rendered box within its allocated space (visible via
+    # ax.get_position() changing after a draw) rather than distorting the
+    # projection. This happens for EVERY axes here, including the real
+    # build_map() one -- normally invisible because downstream code reads
+    # back the post-shrink ax.get_position() to place the title/legend/
+    # etc, and bbox_inches="tight" crops away the unused margin. But it
+    # means the raw canvas buffer captured here has that same shrink
+    # baked in as blank pixel margin around the actual content -- left
+    # uncropped, imshow-ing this bordered image back into a real axes
+    # (whose own box has *already* shrunk to the true content bounds, no
+    # margin left to absorb) doubles the gap. Crop to the axes' actual
+    # post-shrink pixel box so the saved raster is pure content, with
+    # zero built-in margin, matching what native_extent actually spans.
+    pos = cache_ax.get_position()
+    fig_w_px, fig_h_px = (cache_fig.get_size_inches() * cache_fig.dpi).astype(int)
+    x0, x1 = int(round(pos.x0 * fig_w_px)), int(round(pos.x1 * fig_w_px))
+    y0, y1 = int(round((1 - pos.y1) * fig_h_px)), int(round((1 - pos.y0) * fig_h_px))
+    buf = np.asarray(cache_fig.canvas.buffer_rgba())[y0:y1, x0:x1, :]
+
+    # imsave (not fig.savefig) writes exactly this pixel buffer, no
+    # further DPI/bbox reinterpretation -- what's captured is what gets
+    # replayed.
+    plt.imsave(png_path, buf)
+    plt.close(cache_fig)
+    json.dump({"key": key, "native_extent": list(native_extent)}, open(meta_path, "w"))
+    return plt.imread(png_path), native_extent
+
+
+def build_map(region_key, alerts_path, output_path):
+    cfg = REGIONS[region_key]
+    extent = region_extent(cfg["center_lon"], cfg["center_lat"],
+                            cfg.get("lon_span", LON_SPAN), cfg.get("lat_span", LAT_SPAN))
+
+    proj = ccrs.NearsidePerspective(central_longitude=cfg["center_lon"],
+                                     central_latitude=cfg["center_lat"],
+                                     satellite_height=cfg.get("satellite_height", SATELLITE_HEIGHT))
+    pc = ccrs.PlateCarree()
+
+    # Square canvas (2160x2160 px) for social media. Map sits in the upper
+    # part of the frame; the legend gets its own band underneath.
+    fig = plt.figure(figsize=(10, 10), dpi=FIG_DPI)
+    fig.patch.set_facecolor("#f7f6f2")
+    ax = fig.add_axes([0.035, 0.185, 0.93, 0.72], projection=proj)
+    ax.set_facecolor("white")
+    ax.set_extent(extent, crs=pc)
+
+    # Pixel size of the map's plotted area, used later to render candy-stripe
+    # fills at a consistent on-screen stripe width regardless of map extent.
+    fig.canvas.draw()
+    ax_bbox = ax.get_window_extent()
+    ax_w_px, ax_h_px = int(ax_bbox.width), int(ax_bbox.height)
+
+    # ---------- static basemap (land/countries/states/counties/roads) ----------
+    # Cached raster, not redrawn from vector data every run -- see
+    # _get_basemap_raster's docstring. zorder=0.9 keeps it below every live
+    # layer added below (lake fill used to be the lowest of these at 3).
+    basemap_img, basemap_native_extent = _get_basemap_raster(region_key, cfg, proj, pc, extent)
+    ax.imshow(basemap_img, origin="upper", extent=basemap_native_extent,
+              transform=proj, zorder=0.9)
+
+    # ---------- alerts ----------
+    alerts = json.load(open(alerts_path))
+    extent_box = box(extent[0], extent[2], extent[1], extent[3])
+
+    # Union every alert's shape per event type -- this both merges adjacent
+    # same-event shapes into one clean outline and naturally de-duplicates
+    # NWS products that cover the exact same area twice. Polygon-type
+    # products (see POLYGON_WARNING_EVENTS) carry their own precise
+    # warned-area geometry on the alert itself, which is what actually got
+    # issued -- it's typically much smaller than the full forecast zone(s)
+    # it happens to intersect, so it's used in preference to those zones.
+    # Zone-based products have no such geometry and fall back to the union
+    # of their affected zones.
+    event_geoms = {}
+    plotted_ids = set()     # alert ids already contributed via their own polygon
+    plotted_zones = set()   # (event, zone_id) already contributed via zone fallback
+    for a in alerts:
+        event = a["event"]
+        if a.get("geometry"):
+            if a["id"] in plotted_ids:
+                continue
+            plotted_ids.add(a["id"])
+            event_geoms.setdefault(event, []).append(shape(a["geometry"]))
+            continue
+        for z in a["zones"]:
+            zone_key = (event, z.get("zone_id"))
+            if zone_key in plotted_zones:
+                continue
+            plotted_zones.add(zone_key)
+            event_geoms.setdefault(event, []).append(shape(z["geometry"]))
+    event_geoms = {event: unary_union(geoms) for event, geoms in event_geoms.items()}
+
+    # Only reflect an event in the title/legend if it's actually visible
+    # somewhere in the current map domain -- NWS returns every active alert
+    # for the queried states, some of which can sit far outside whatever
+    # extent we're currently showing.
+    active_event_types = [event for event, geom in event_geoms.items()
+                           if geom.intersects(extent_box)]
+
+    # Polygon-type warnings (see POLYGON_WARNING_EVENTS) are drawn as an
+    # outlined boundary line, not shaded -- pull them out before the
+    # shading/overlap-stripe partition logic below, which only makes sense
+    # for zone-based hazards.
+    outline_event_geoms = {e: g for e, g in event_geoms.items() if e in POLYGON_WARNING_EVENTS}
+    shaded_event_geoms = {e: g for e, g in event_geoms.items() if e not in POLYGON_WARNING_EVENTS}
+
+    # Split the events into a partition of disjoint regions, each tagged with
+    # the set of events covering it, so overlapping alerts (e.g. a Red Flag
+    # Warning inside a Heat Advisory) can be drawn as their own region instead
+    # of alpha-stacking into a color that matches neither alert.
+    partition = []  # list of (geom, frozenset(events))
+    for event, geom in shaded_event_geoms.items():
+        next_partition = []
+        remaining = geom
+        for cell_geom, cell_events in partition:
+            overlap = polygons_only(cell_geom.intersection(remaining))
+            if not overlap.is_empty:
+                next_partition.append((overlap, cell_events | {event}))
+            rest = polygons_only(cell_geom.difference(remaining))
+            if not rest.is_empty:
+                next_partition.append((rest, cell_events))
+            remaining = polygons_only(remaining.difference(cell_geom))
+        if not remaining.is_empty:
+            next_partition.append((remaining, frozenset({event})))
+        partition = next_partition
+
+    # Merge same-tagged cells back together so each distinct combination of
+    # overlapping events is drawn (and clipped) once.
+    combo_geoms = defaultdict(list)
+    for geom, tags in partition:
+        combo_geoms[tags].append(geom)
+    combo_geoms = {tags: polygons_only(unary_union(geoms))
+                    for tags, geoms in combo_geoms.items()}
+
+    OVERLAP_EDGE = "#4a4a4a"
+
+    for tags, geom in combo_geoms.items():
+        if geom.is_empty:
+            continue
+        if len(tags) == 1:
+            event = next(iter(tags))
+            fill = NWS_COLORS.get(event, "#e8a33d")
+            edge = EDGE_OVERRIDE.get(event, darken(fill, 0.55))
+            ax.add_geometries([geom], crs=pc, facecolor=fill, edgecolor=edge,
+                               alpha=0.55, linewidth=1.2, zorder=4.5)
+            ax.add_geometries([geom], crs=pc, facecolor="none", edgecolor=edge,
+                               linewidth=1.2, alpha=1.0, zorder=4.6)
+            continue
+
+        # Overlap region: fill with alternating stripes, one band per
+        # contributing event, clipped to the region's exact shape. Same
+        # alpha as the single-event fill so overlap zones don't read darker.
+        colors = [NWS_COLORS.get(e, "#e8a33d") for e in sorted(tags)]
+        stripe_img = make_stripe_image(colors, ax_w_px, ax_h_px)
+        proj_geom = ax.projection.project_geometry(geom, pc)
+        clip_path = shapely_to_path(proj_geom)
+        clip_patch = PathPatch(clip_path, transform=ax.transData)
+        # GeoAxes overrides imshow to require a CRS transform; we're placing
+        # this in plain axes-fraction space, so call the base Axes.imshow.
+        im = Axes.imshow(ax, stripe_img, extent=(0, 1, 0, 1), transform=ax.transAxes,
+                          origin="upper", interpolation="nearest", alpha=0.55, zorder=4.5)
+        im.set_clip_path(clip_patch)
+        ax.add_geometries([geom], crs=pc, facecolor="none", edgecolor=OVERLAP_EDGE,
+                           linewidth=1.2, alpha=1.0, zorder=4.6)
+
+    # Polygon-type warnings drawn last (highest zorder among alerts) so
+    # they're never buried under the zone-based shading -- a black outline
+    # behind the event's own color traces just the polygon boundary, no
+    # fill, per POLYGON_WARNING_EVENTS above.
+    for event, geom in outline_event_geoms.items():
+        if geom.is_empty or not geom.intersects(extent_box):
+            continue
+        color = NWS_COLORS.get(event, "#e8a33d")
+        ax.add_geometries([geom], crs=pc, facecolor="none", edgecolor="black",
+                           linewidth=2.6, zorder=4.7)
+        ax.add_geometries([geom], crs=pc, facecolor="none", edgecolor=color,
+                           linewidth=1.4, zorder=4.8)
+
+    # ---------- city labels ----------
+    # 8-way (not just left/right) since Columbia Basin's original 2-way
+    # left/right was tuned against cities spread far enough apart that a
+    # fixed horizontal-only offset never collided -- Portland's much
+    # tighter cluster (Portland/Vancouver/Beaverton/Hillsboro/Gresham are
+    # all within a few miles of each other) needs the diagonals too: with
+    # Vancouver/Hillsboro/Gresham unambiguously north/west/east, Portland
+    # and Beaverton both want a southward label, and plain "below" for
+    # both collides -- below-left/below-right split them apart instead of
+    # landing on the same latitude.
+    # Smaller offsets than the PNW template -- this map is ~1.5x more
+    # zoomed in, so the template's 0.13 deg pushed labels well off their dots.
+    POS_DX = {"right": 0.045, "below-right": 0.035, "above-right": 0.035,
+              "left": -0.045, "below-left": -0.035, "above-left": -0.035}
+    POS_DY = {"above": 0.035, "above-left": 0.03, "above-right": 0.03,
+              "below": -0.035, "below-left": -0.03, "below-right": -0.03}
+    POS_HA = {"right": "left", "above-right": "left", "below-right": "left",
+              "left": "right", "above-left": "right", "below-left": "right"}
+    POS_VA = {"above": "bottom", "above-left": "bottom", "above-right": "bottom",
+              "below": "top", "below-left": "top", "below-right": "top"}
+    for name, lon, lat, pos in cfg["cities"]:
+        ax.plot(lon, lat, marker="o", markersize=4, color="black",
+                 transform=pc, zorder=8)
+        dx, dy = POS_DX.get(pos, 0), POS_DY.get(pos, 0)
+        ha, va = POS_HA.get(pos, "center"), POS_VA.get(pos, "center")
+        txt = ax.text(lon + dx, lat + dy, name, transform=pc, ha=ha, va=va,
+                       fontproperties=f_med, fontsize=11, color="black", zorder=9)
+        txt.set_path_effects([pe.withStroke(linewidth=1.65, foreground="white", alpha=0.6)])
+
+    # ---------- frame ----------
+    ax.spines["geo"].set_edgecolor("black")
+    ax.spines["geo"].set_linewidth(1.6)
+
+    # Cartopy shrinks the axes box to preserve the projection's aspect ratio,
+    # so the map frame doesn't actually sit at the nominal axes position we
+    # requested. Force a draw and read back where it really landed so the
+    # title/legend/attribution/logo can align to it instead of the figure edge.
+    fig.canvas.draw()
+    map_pos = ax.get_position()
+    left_x = map_pos.x0
+    right_x = map_pos.x1
+    top_y = map_pos.y1
+    center_x = (map_pos.x0 + map_pos.x1) / 2
+
+    # ---------- logo (bottom-right, ~8% of map width, ~22px inset) ----------
+    LOGO_PATH = os.path.join(SCRIPT_DIR, "..", "assets", "ingalls_weather_logo.png")
+    if os.path.exists(LOGO_PATH):
+        logo_img = plt.imread(LOGO_PATH)
+        img_h, img_w = logo_img.shape[0], logo_img.shape[1]
+        fig_w_in, fig_h_in = fig.get_size_inches()
+        dpi = fig.get_dpi()
+        inset_px = 22
+        inset_x = inset_px / (fig_w_in * dpi)
+        inset_y = inset_px / (fig_h_in * dpi)
+
+        logo_width_fig = 0.08 * (map_pos.x1 - map_pos.x0)
+        logo_width_in = logo_width_fig * fig_w_in
+        logo_height_in = logo_width_in * (img_h / img_w)
+        logo_height_fig = logo_height_in / fig_h_in
+
+        logo_x0 = map_pos.x1 - inset_x - logo_width_fig
+        logo_y0 = map_pos.y0 + inset_y
+        logo_ax = fig.add_axes([logo_x0, logo_y0, logo_width_fig, logo_height_fig], zorder=20)
+        logo_ax.imshow(logo_img)
+        logo_ax.axis("off")
+    else:
+        print(f"NOTE: no logo found at {LOGO_PATH} -- skipping logo placement.")
+
+    # ---------- title / subtitle ----------
+    subtitle_y = top_y + 0.014
+    title_y = subtitle_y + 0.032
+    fig.text(left_x, title_y, f"Active NWS Weather Alerts \u2014 {cfg['title']}",
+              fontproperties=f_bold, fontsize=21, color="#2b2a26")
+    now_pt = datetime.now(ZoneInfo("America/Los_Angeles"))
+    subtitle = f"Updated: {now_pt.strftime('%d %B %Y %-I:%M %p')} PT"
+    fig.text(left_x, subtitle_y, subtitle, fontproperties=f_reg, fontsize=12, color="#5a584f")
+
+    # ---------- legend (own band below the map) ----------
+    # Ordered roughly by NWS priority: warnings, then watches, advisories,
+    # statements -- so the most important items read first.
+    def _rank(e):
+        for i, k in enumerate(("Warning", "Watch", "Advisory")):
+            if e.endswith(k):
+                return (i, e)
+        return (3, e)
+    active_event_types = sorted(active_event_types, key=_rank)
+    legend_handles = []
+    for event in active_event_types:
+        fill = NWS_COLORS.get(event, "#e8a33d")
+        if event in POLYGON_WARNING_EVENTS:
+            legend_handles.append(Line2D([0], [0], color=fill, linewidth=2.5,
+                                          path_effects=[pe.Stroke(linewidth=4, foreground="black"), pe.Normal()],
+                                          label=event))
+        else:
+            edge = EDGE_OVERRIDE.get(event, darken(fill, 0.55))
+            legend_handles.append(Patch(facecolor=fill, edgecolor=edge, alpha=0.85, label=event))
+
+    n = len(active_event_types)
+    ncol = 3 if n > 4 else max(n, 1)
+    legend_font = f_reg.copy()
+    legend_font.set_size(10 if n <= 15 else 8.5)
+    if legend_handles:
+        leg = fig.legend(handles=legend_handles, loc="upper center", ncol=ncol,
+                          bbox_to_anchor=(center_x, map_pos.y0 - 0.012),
+                          bbox_transform=fig.transFigure,
+                          frameon=False, prop=legend_font,
+                          columnspacing=1.6, labelspacing=0.45,
+                          handlelength=1.8, handleheight=0.8)
+    else:
+        fig.text(center_x, map_pos.y0 - 0.04, "No active alerts", ha="center",
+                  fontproperties=f_med, fontsize=12, color="#5a584f")
+
+    # ---------- attribution ----------
+    fig.text(center_x, 0.018, "Data: National Weather Service / US Census (counties) \u2014 Ingalls Weather",
+              fontproperties=f_reg, fontsize=9, color="#5a584f", ha="center")
+
+    # No bbox_inches="tight" -- that would crop the canvas and break the
+    # exact square aspect ratio social platforms want.
+    plt.savefig(output_path, facecolor=fig.get_facecolor())
+    plt.close(fig)
+    print(f"saved {output_path}")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="Render a one-off Greater Los Angeles NWS alerts map (square).")
+    ap.add_argument("--region", choices=sorted(REGIONS), default="greater_la")
+    ap.add_argument("--alerts", default="alerts_with_zones.json")
+    ap.add_argument("--output", default=None,
+                     help="Output PNG path (default: REGIONS[region]['output'])")
+    args = ap.parse_args()
+    build_map(args.region, args.alerts, args.output or REGIONS[args.region]["output"])
