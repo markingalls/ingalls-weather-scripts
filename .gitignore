@@ -105,3 +105,9 @@ tri-cities-temp-chart/tri_cities_temp_chart*.png
 # rendered PNGs are outputs -- neither is source, so don't track them.
 tpw-wm6-ensemble-map/output/*.npz
 tpw-wm6-ensemble-map/output/*.png
+
+# --- hermiston-monthly-summary ---
+# The exported sheet is a local copy of private data, and the PNGs are
+# outputs -- regenerate with build_graphic.py rather than tracking them.
+hermiston-monthly-summary/*.xlsx
+hermiston-monthly-summary/hermiston_summary_*.png
