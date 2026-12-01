@@ -7,8 +7,7 @@ precipitation, lightning, snow, AQI), and each tile is filled with the exact
 cell color the sheet itself uses for that value -- read straight out of the
 .xlsx, not re-derived -- so the graphic and the sheet always agree.
 
-The sheet stores US units (F, mph, in); the graphic leads with metric (as
-the monthly text posts do) and shows the US value underneath.
+Values are shown in the sheet's own units (F, mph, mb, in), unconverted.
 """
 import argparse
 import os
@@ -62,22 +61,6 @@ COL = {
     "aqi_lo": 24, "aqi_mean": 25, "aqi_hi": 26,
 }
 FIRST_DAY_ROW = 4
-
-
-def f_to_c(f):
-    return (f - 32) * 5 / 9
-
-
-def mph_to_kmh(v):
-    return v * 1.609344
-
-
-def in_to_mm(v):
-    return v * 25.4
-
-
-def in_to_cm(v):
-    return v * 2.54
 
 
 def argb_to_hex(argb):
@@ -165,109 +148,48 @@ def days_label(month_abbr, days, n_days_in_month):
 
 def build_rows(sheet, month_abbr):
     """Each row: (group label, [tile, ...]); each tile is a dict with
-    caption / main (metric) / sub (US + date) / fill / font."""
+    caption / main (value in the sheet's own units) / sub (date) / fill / font."""
     n = len(sheet.days)
     when = lambda days: days_label(month_abbr, days, n)
 
-    def temp_tile(caption, key, mode):
+    def tile(caption, key, mode, fmt, unit, show_date=True):
         if mode == "mean":
             v, fill, font = sheet.summary(key)
             days = []
-        else:
-            v, days, fill, font = sheet.extreme(key, mode)
-        sub = f"{v:.1f}°F"
-        if days:
-            sub += f"  ·  {when(days)}"
-        return dict(caption=caption, main=f"{f_to_c(v):.1f}°C", sub=sub, fill=fill, font=font)
-
-    def plain_tile(caption, key, mode, fmt, unit, us=None):
-        if mode == "mean":
-            v, fill, font = sheet.summary(key)
+        elif mode == "total":
+            v, fill, font = sheet.total(key)
             days = []
         else:
             v, days, fill, font = sheet.extreme(key, mode)
-        parts = []
-        if us:
-            parts.append(us(v))
-        if days:
-            parts.append(when(days))
-        return dict(caption=caption, main=f"{fmt.format(v)}{unit}", sub="  ·  ".join(parts), fill=fill, font=font)
+        # a date on a zero extreme (no rain, no snow, no lightning) is noise
+        sub = when(days) if (days and show_date and (mode == "min" or v > 0)) else ""
+        return dict(caption=caption, main=f"{fmt.format(v)}{unit}", sub=sub, fill=fill, font=font)
 
-    wind_us = lambda v: f"{v:.1f} mph"
+    def lo_mean_hi(key_prefix, fmt, unit, captions=("LOW", "MEAN", "HIGH")):
+        return [tile(captions[0], key_prefix + "_lo", "min", fmt, unit),
+                tile(captions[1], key_prefix + "_mean", "mean", fmt, unit),
+                tile(captions[2], key_prefix + "_hi", "max", fmt, unit)]
 
-    def wind_tile(caption, key, mode):
-        t = plain_tile(caption, key, mode, "{}", "", wind_us)
-        v = sheet.summary(key)[0] if mode == "mean" else sheet.extreme(key, mode)[0]
-        t["main"] = f"{mph_to_kmh(v):.1f} km/h"
-        return t
-
-    # precipitation
-    rate_v, rate_days, rate_fill, rate_font = sheet.extreme("pr_rate", "max")
-    day_v, day_days, day_fill, day_font = sheet.extreme("pr_total", "max")
-    tot_v, tot_fill, tot_font = sheet.total("pr_total")
-
-    def precip_sub(v, unit, days=None):
-        s = f"{v:.2f} {unit}"
-        return s + (f"  ·  {when(days)}" if days else "")
-
-    precip = [
-        dict(caption="MAX RATE", main=f"{in_to_mm(rate_v):.1f} mm/h",
-             sub=precip_sub(rate_v, "in/h", rate_days if rate_v > 0 else None), fill=rate_fill, font=rate_font),
-        dict(caption="WETTEST DAY", main=f"{in_to_mm(day_v):.1f} mm",
-             sub=precip_sub(day_v, "in", day_days if day_v > 0 else None), fill=day_fill, font=day_font),
-        dict(caption="TOTAL", main=f"{in_to_mm(tot_v):.1f} mm",
-             sub=precip_sub(tot_v, "in"), fill=tot_fill, font=tot_font),
-    ]
-
-    # lightning
-    lt_v, lt_days, lt_fill, lt_font = sheet.extreme("ltg", "max")
-    lt_tot, lt_tot_fill, lt_tot_font = sheet.total("ltg")
-    lightning = [
-        dict(caption="MOST IN A DAY", main=f"{lt_v:.0f}",
-             sub=when(lt_days) if lt_v > 0 else "no strikes", fill=lt_fill, font=lt_font),
-        dict(caption="TOTAL STRIKES", main=f"{lt_tot:.0f}",
-             sub=plural(sum(1 for _, _, v in sheet.daily("ltg") if v > 0), "day") + " with lightning"
-             if lt_tot > 0 else "no strikes", fill=lt_tot_fill, font=lt_tot_font),
-    ]
-
-    # snow
-    sn_v, sn_days, sn_fill, sn_font = sheet.extreme("sn_new", "max")
-    sd_v, sd_days, sd_fill, sd_font = sheet.extreme("sn_depth", "max")
-    sn_tot, sn_tot_fill, sn_tot_font = sheet.total("sn_new")
-
-    def snow_tile(caption, v, days, fill, font):
-        sub = f"{v:.1f} in" + (f"  ·  {when(days)}" if v > 0 else "")
-        return dict(caption=caption, main=f"{in_to_cm(v):.1f} cm", sub=sub, fill=fill, font=font)
-
-    snow = [
-        snow_tile("SNOWIEST DAY", sn_v, sn_days, sn_fill, sn_font),
-        snow_tile("MAX DEPTH", sd_v, sd_days, sd_fill, sd_font),
-        snow_tile("TOTAL NEW", sn_tot, [], sn_tot_fill, sn_tot_font),
-    ]
-
-    solar_v, solar_days, solar_fill, solar_font = sheet.extreme("solar", "max")
+    lightning_days = sum(1 for _, _, v in sheet.daily("ltg") if v > 0)
+    lightning = [tile("MOST IN A DAY", "ltg", "max", "{:.0f}", ""),
+                 tile("TOTAL STRIKES", "ltg", "total", "{:.0f}", "")]
+    lightning[1]["sub"] = (plural(lightning_days, "day") + " with lightning") if lightning_days else ""
 
     return [
-        ("Temperature", [temp_tile("LOW", "t_lo", "min"), temp_tile("MEAN", "t_mean", "mean"),
-                         temp_tile("HIGH", "t_hi", "max")]),
-        ("Dew Point", [temp_tile("LOW", "dp_lo", "min"), temp_tile("MEAN", "dp_mean", "mean"),
-                       temp_tile("HIGH", "dp_hi", "max")]),
-        ("Humidity", [plain_tile("LOW", "rh_lo", "min", "{:.0f}", "%"),
-                      plain_tile("MEAN", "rh_mean", "mean", "{:.0f}", "%"),
-                      plain_tile("HIGH", "rh_hi", "max", "{:.0f}", "%")]),
-        ("Wind Speed", [wind_tile("LOW", "w_lo", "min"), wind_tile("MEAN", "w_mean", "mean"),
-                        wind_tile("HIGH", "w_hi", "max")]),
-        ("Pressure", [plain_tile("LOW", "p_lo", "min", "{:.1f}", " mb"),
-                      plain_tile("MEAN", "p_mean", "mean", "{:.1f}", " mb"),
-                      plain_tile("HIGH", "p_hi", "max", "{:.1f}", " mb")]),
-        ("Solar Rad", [dict(caption="PEAK", main=f"{solar_v:.0f} W/m²", sub=when(solar_days),
-                            fill=solar_fill, font=solar_font)]),
-        ("Precip", precip),
+        ("Temperature", lo_mean_hi("t", "{:.1f}", "°F")),
+        ("Dew Point", lo_mean_hi("dp", "{:.1f}", "°F")),
+        ("Humidity", lo_mean_hi("rh", "{:.0f}", "%")),
+        ("Wind Speed", lo_mean_hi("w", "{:.1f}", " mph")),
+        ("Pressure", lo_mean_hi("p", "{:.1f}", " mb")),
+        ("Solar Rad", [tile("PEAK", "solar", "max", "{:.0f}", " W/m²")]),
+        ("Precip", [tile("MAX RATE", "pr_rate", "max", "{:.2f}", " in/hr"),
+                    tile("WETTEST DAY", "pr_total", "max", "{:.2f}", " in"),
+                    tile("TOTAL", "pr_total", "total", "{:.2f}", " in")]),
         ("Lightning", lightning),
-        ("Snow", snow),
-        ("Air Quality", [plain_tile("BEST AQI", "aqi_lo", "min", "{:.0f}", ""),
-                         plain_tile("MEAN AQI", "aqi_mean", "mean", "{:.0f}", ""),
-                         plain_tile("WORST AQI", "aqi_hi", "max", "{:.0f}", "")]),
+        ("Snow", [tile("SNOWIEST DAY", "sn_new", "max", "{:.1f}", " in"),
+                  tile("MAX DEPTH", "sn_depth", "max", "{:.1f}", " in"),
+                  tile("TOTAL NEW", "sn_new", "total", "{:.1f}", " in")]),
+        ("Air Quality", lo_mean_hi("aqi", "{:.0f}", "", ("BEST AQI", "MEAN AQI", "WORST AQI"))),
     ]
 
 

@@ -19,8 +19,8 @@ came from, means and totals take the color of the sheet's `Summary` row. So
 the graphic always matches the sheet's color scales, including the EPA AQI
 categories.
 
-The sheet stores US units (°F, mph, in); the graphic leads with metric (°C,
-km/h, mm, cm), as the text posts do, with the US value underneath.
+Values are shown in the sheet's own units (°F, %, mph, mb, W/m², in),
+not converted.
 
 ## Files
 
