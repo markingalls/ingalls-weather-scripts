@@ -52,6 +52,10 @@ workflows. Each project lives in its own directory with its own README.
   precipitable water for a single valid time, from the WindBorne
   WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest
   corner of Saskatchewan.
+- [`lake-county-fireball-map/`](lake-county-fireball-map/) — one-off
+  square graphic of the Dec 2, 2026 fireball over Lake County, OR,
+  triangulated from GOES-18 and GOES-19 GLM detections and drawn over
+  the GOES-18 infrared image.
 
 ## Shared resources
 

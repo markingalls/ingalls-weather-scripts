@@ -105,3 +105,9 @@ tri-cities-temp-chart/tri_cities_temp_chart*.png
 # rendered PNGs are outputs -- neither is source, so don't track them.
 tpw-wm6-ensemble-map/output/*.npz
 tpw-wm6-ensemble-map/output/*.png
+
+# lake-county-fireball-map: the downloaded GOES netCDF cache, the
+# triangulation dump, and the rendered PNG are all outputs, not source.
+lake-county-fireball-map/output/cache/
+lake-county-fireball-map/output/*.json
+lake-county-fireball-map/output/*.png

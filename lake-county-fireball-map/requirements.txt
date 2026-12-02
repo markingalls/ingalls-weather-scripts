@@ -1,0 +1,7 @@
+matplotlib
+cartopy
+shapely
+numpy
+boto3
+netCDF4
+scipy
