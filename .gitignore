@@ -105,3 +105,8 @@ tri-cities-temp-chart/tri_cities_temp_chart*.png
 # rendered PNGs are outputs -- neither is source, so don't track them.
 tpw-wm6-ensemble-map/output/*.npz
 tpw-wm6-ensemble-map/output/*.png
+# --- hermiston-morning-low ---
+# the sheet export is personal station data refreshed every run, and the
+# rendered graphic is an output -- neither is source, so don't track them.
+hermiston-morning-low/*.xlsx
+hermiston-morning-low/hermiston_morning_low*.png
