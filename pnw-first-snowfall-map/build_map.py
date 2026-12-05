@@ -167,7 +167,7 @@ RESID_NUGGET = 0.25           # pulls the residual back toward 0 away from stati
 # Land cells farther than this from every qualifying station stay unshaded
 # (plain muted land) instead of being extrapolated -- mostly matters in BC
 # and AB, where ACIS's GHCN-fed Canadian coverage is thin.
-MAX_STATION_DIST_KM = 60.0
+MAX_STATION_DIST_KM = 80.0  # 60 on the Thanksgiving map; this station set leaves an Owyhee desert gap at 60
 FINAL_SMOOTH_SIGMA = 0.8      # grid cells; just takes the edge off single-cell speckle
 # Display-only bilinear upsampling of the ~3 km grid, so bin boundaries
 # render as smooth curves instead of stair-stepped ~3 km cells. Labels
@@ -241,8 +241,10 @@ LABELS = [
     ("Medford", -122.8756, 42.3265, None),
     ("Bend", -121.3153, 44.0582, None),
     ("Wenatchee", -120.3103, 47.4235, None),
-    ("Yakima", -120.5059, 46.6021, None),
-    ("Tri-Cities", -119.1741, 46.2455, [(-119.1372, 46.2112),    # Kennewick
+    # Yakima and Tri-Cities are nudged apart (labels only; values still
+    # sampled at the cities) -- the wider date values overlap otherwise.
+    ("Yakima", -120.7000, 46.6021, [(-120.5059, 46.6021)]),
+    ("Tri-Cities", -118.9500, 46.1600, [(-119.1372, 46.2112),    # Kennewick
                                         (-119.1006, 46.2396),    # Pasco
                                         (-119.2845, 46.2856)]),  # Richland
     ("Omak", -119.5273, 48.4110, None),
@@ -485,8 +487,10 @@ def build_map(min_seasons, output_path):
     # "average" comes from a handful of snowy seasons (or none at all) and
     # would drag its neighbors' dates late. The percentage grid uses every
     # station, and is what decides where the map says Rare.
+    # Clipped at the earliest station average: peaks above every station
+    # otherwise extrapolate to mid-August, earlier than anything measured.
     day_grid = grid_climatology(snowy, "first_day", glon, glat, gelev,
-                                -GWR_MAX_SLOPE_DAYS_PER_M, 0.0, 0.0, 365.0)
+                                -GWR_MAX_SLOPE_DAYS_PER_M, 0.0, float(days.min()), 365.0)
     pct_grid = grid_climatology(stns, "snow_pct", glon, glat, gelev,
                                 0.0, GWR_MAX_SLOPE_PCT_PER_M, 0.0, 100.0)
     # Encode Rare as a value past the last date bin so one BoundaryNorm

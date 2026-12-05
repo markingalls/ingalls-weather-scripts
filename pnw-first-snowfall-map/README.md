@@ -62,7 +62,9 @@ python3 build_map.py --min-seasons 30   # stricter station filter
 - **Gridding** is the Thanksgiving map's terrain-aware method, run twice:
   1. The average first-snow day (days after July 1) is gridded from the
      non-Rare stations. The elevation slope is clamped so first snow can
-     only come *earlier* with height, by at most 120 days per 1,000 m.
+     only come *earlier* with height, by at most 120 days per 1,000 m. It's
+     also clipped at the earliest station average (Sep 9), so peaks above
+     every station don't extrapolate to dates nothing measured.
   2. The % of seasons with any snow is gridded from all stations, with
      the slope clamped so it can only rise with height. Cells under 50%
      become Rare.
@@ -70,8 +72,8 @@ python3 build_map.py --min-seasons 30   # stricter station filter
   Each fit is a distance-weighted regression on elevation over the
   nearest 30 stations, evaluated at the cell's own ETOPO elevation. Each
   station's residual is then spread back out over ~20 km, so the grid
-  honors the stations themselves. Land more than 60 km from any
-  qualifying station is left unshaded. Where stations are sparse (the
+  honors the stations themselves. Land more than 80 km from any
+  qualifying station is left unshaded . Where stations are sparse (the
   Olympics, the North Cascades crest, central Idaho wilderness), the grid
   leans most on the elevation fit.
 - **Labels** follow the repo's default value-at-location convention (see
