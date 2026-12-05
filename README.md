@@ -56,6 +56,11 @@ workflows. Each project lives in its own directory with its own README.
   — gridded map of how often the Pacific Northwest has had snow on Thanksgiving
   (measurable snowfall, or snow on the ground), built from every ACIS
   station's full period of record plus terrain, with major cities labeled.
+- [`pnw-first-snowfall-map/`](pnw-first-snowfall-map/) — companion
+  gridded map of the average date of the season's first measurable
+  snowfall across the same Pacific Northwest domain, from every ACIS
+  station's full period of record plus terrain, with "Rare" where snow
+  skips most winters.
 
 ## Shared resources
 
