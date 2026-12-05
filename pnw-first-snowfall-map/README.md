@@ -65,10 +65,11 @@ python3 build_map.py --min-seasons 30   # stricter station filter
   count as "never", so they push the date later instead of being left out.
   A trace doesn't count. This follows NOAA Climate.gov's "first dates"
   maps; it isn't the plain average of first dates.
-- **"Rare"** marks places where measurable snow falls in fewer than half
-  of winters (`RARE_SEASON_PCT`). There, the half-of-winters date never
-  arrives. Those areas are shaded tan, and labels there read "Rare"
-  instead of a date.
+- **"Rare"** marks places where measurable snow falls in fewer than 30%
+  of winters (`RARE_SEASON_PCT`). Those areas are shaded tan, and labels
+  there read "Rare" instead of a date. Where snow falls in 30–50% of
+  winters, the half-of-winters date never arrives, so the date shown is
+  the median first date among the winters that did have snow.
 - **Gridding** is the Thanksgiving map's terrain-aware method, run twice:
   1. The 50% first-snow day (days after July 1) is gridded from the
      non-Rare stations. The elevation slope is clamped so first snow can
@@ -76,7 +77,7 @@ python3 build_map.py --min-seasons 30   # stricter station filter
      also clipped at the earliest station date, so peaks above
      every station don't extrapolate to dates nothing measured.
   2. The % of seasons with any snow is gridded from all stations, with
-     the slope clamped so it can only rise with height. Cells under 50%
+     the slope clamped so it can only rise with height. Cells under 30%
      become Rare.
 
   Each fit is a distance-weighted regression on elevation over the

@@ -19,8 +19,9 @@ Per station (see compute_station_climo()):
   - The first-snow date is the date by which half the counted seasons
     have had snow, with snowless seasons counted as "never".
   - The station also gets the % of counted seasons with any measurable
-    snow. Under RARE_SEASON_PCT (50%) the half-of-winters date never
-    arrives; those areas are shaded tan as "Rare".
+    snow. Under RARE_SEASON_PCT (30%) those areas are shaded tan as
+    "Rare". Between 30% and 50% the half-of-winters date never arrives,
+    so the median first date of the snowy seasons is used instead.
   - Stations with fewer than --min-seasons counted seasons (default 20)
     are dropped.
 
@@ -190,7 +191,7 @@ BUDDY_RADIUS_KM = 50.0
 BUDDY_MAX_ELEV_ABOVE_M = 100.0     # only neighbors no more than this much higher
 BUDDY_MIN_COUNT = 3
 BUDDY_SNOWY_FRAC = 0.8
-RARE_SEASON_PCT = 50.0             # below this % of seasons with any snow -> "Rare"
+RARE_SEASON_PCT = 30.0             # below this % of seasons with any snow -> "Rare"
 
 # ---------------------------------------------------------------------------
 # Color table -- fixed date bins, as days after July 1 (not rescaled per
@@ -350,9 +351,13 @@ def compute_station_climo(stations, min_seasons):
         out.append({"uid": uid, "name": s["name"], "state": s["state"], "lon": s["lon"], "lat": s["lat"],
                     "elev_ft": s["elev_ft"], "n": len(counted), "n_snow": len(days),
                     "snow_pct": 100.0 * len(days) / len(counted),
-                    # No snow at all in the record: always Rare, so this
-                    # placeholder never reaches the date grid.
-                    "first_day": float(half_day) if math.isfinite(half_day) else 365.0})
+                    # Snow in under half of seasons: the half-of-winters date
+                    # never arrives, so between RARE_SEASON_PCT and 50% use
+                    # the median first date of the snowy seasons instead.
+                    # No snow at all: always Rare, so the 365 placeholder
+                    # never reaches the date grid.
+                    "first_day": (float(half_day) if math.isfinite(half_day)
+                                  else float(np.median(days)) if days else 365.0)})
     print(f"Buddy check dropped {n_dropped} implausible snowless station-seasons")
     return out, span_lo, span_hi
 
