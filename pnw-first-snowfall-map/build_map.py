@@ -202,6 +202,9 @@ BUDDY_CLOSE_MAX_ELEV_ABOVE_M = 30.0
 # close neighbors at least UNRELIABLE_FRAC of the time is dropped entirely.
 UNRELIABLE_MIN_TESTED = 4
 UNRELIABLE_FRAC = 0.5
+# Co-located stations combined into one record (see compute_station_climo).
+CLUSTER_RADIUS_KM = 5.0
+CLUSTER_MAX_ELEV_DIFF_M = 60.0
 RARE_SEASON_PCT = 30.0             # below this % of seasons with any snow -> "Rare"
 
 # ---------------------------------------------------------------------------
@@ -322,12 +325,11 @@ def compute_station_climo(stations, min_seasons):
     lat = np.radians([r[1]["lat"] for r in recs])
     elev = np.array([r[1]["elev_ft"] * 0.3048 if r[1]["elev_ft"] is not None else np.nan for r in recs])
 
-    out = []
-    span_lo, span_hi = 9999, 0
     n_dropped = 0
     n_unreliable = 0
+    cleaned = {}          # rec index -> screened normals seasons
     for k, (uid, s, counted, all_years) in enumerate(recs):
-        if len(counted) < min_seasons:
+        if not counted:
             continue
         # Buddy check on snowless seasons. Some COOP observers log 0 (not
         # M) for snowfall in years they aren't measuring it, which reads as
@@ -375,9 +377,50 @@ def compute_station_climo(stations, min_seasons):
                     n_dropped += 1
                     continue
             kept[y] = v
-        counted = kept
+        if kept:
+            cleaned[k] = kept
+
+    # Combine co-located stations into one record (ThreadEx-style), so
+    # short records -- e.g. a city's many CoCoRaHS gauges, or a COOP site
+    # that moved -- can together reach min_seasons. Greedy: the station
+    # with the most screened seasons anchors a cluster and takes every
+    # unclaimed station within CLUSTER_RADIUS_KM and CLUSTER_MAX_ELEV_DIFF_M.
+    # Each season then comes from the highest-ranked member that has it,
+    # never from several at once (pooling gauges would inflate how often
+    # "some gauge" saw snow).
+    order = sorted(cleaned, key=lambda k: -len(cleaned[k]))
+    claimed = set()
+    clusters = []
+    for k in order:
+        if k in claimed:
+            continue
+        d_km = 6371.0 * 2 * np.arcsin(np.sqrt(
+            np.sin((lat - lat[k]) / 2) ** 2
+            + np.cos(lat[k]) * np.cos(lat) * np.sin((lon - lon[k]) / 2) ** 2))
+        members = [k]
+        claimed.add(k)
+        for j in order:
+            if j in claimed or d_km[j] > CLUSTER_RADIUS_KM:
+                continue
+            if np.isfinite(elev[k]) and np.isfinite(elev[j]) and abs(elev[j] - elev[k]) > CLUSTER_MAX_ELEV_DIFF_M:
+                continue
+            members.append(j)
+            claimed.add(j)
+        clusters.append(members)
+
+    out = []
+    span_lo, span_hi = 9999, 0
+    n_merged = 0
+    for members in clusters:
+        counted = {}
+        for j in members:
+            for y, v in cleaned[j].items():
+                counted.setdefault(y, v)
         if len(counted) < min_seasons:
             continue
+        if len(members) > 1:
+            n_merged += 1
+        uid, s = recs[members[0]][0], recs[members[0]][1]
         days = [(date.fromisoformat(v["first"]) - date(y, 7, 1)).days
                 for y, v in counted.items() if v["first"]]
         # NOAA "first dates" method: the date by which half of all counted
@@ -389,6 +432,7 @@ def compute_station_climo(stations, min_seasons):
         span_lo, span_hi = min(span_lo, min(counted)), max(span_hi, max(counted))
         out.append({"uid": uid, "name": s["name"], "state": s["state"], "lon": s["lon"], "lat": s["lat"],
                     "elev_ft": s["elev_ft"], "n": len(counted), "n_snow": len(days),
+                    "n_members": len(members),
                     "snow_pct": 100.0 * len(days) / len(counted),
                     # Snow in under half of seasons: the half-of-winters date
                     # never arrives, so between RARE_SEASON_PCT and 50% use
@@ -398,7 +442,8 @@ def compute_station_climo(stations, min_seasons):
                     "first_day": (float(half_day) if math.isfinite(half_day)
                                   else float(np.median(days)) if days else 365.0)})
     print(f"Buddy check dropped {n_unreliable} unreliable stations and "
-          f"{n_dropped} implausible snowless station-seasons")
+          f"{n_dropped} implausible snowless station-seasons; "
+          f"{n_merged} qualifying records combine co-located stations")
     return out, span_lo, span_hi
 
 

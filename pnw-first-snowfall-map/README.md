@@ -66,6 +66,13 @@ python3 build_map.py --min-seasons 30   # stricter station filter
   - A single "no snow" winter is dropped when at least 2 of those close
     neighbors had snow, or when at least 80% (and at least 3) of stations
     within 50 km and no more than 100 m higher did.
+- **Co-located stations are combined.** After the checks above, stations
+  within 5 km and 60 m of elevation of each other are merged into one
+  record (anchored on the one with the most winters), so a city's short
+  CoCoRaHS records, or a COOP site that moved, can together reach 20
+  winters. Each winter comes from a single member -- the highest-ranked
+  one that has it -- never pooled across gauges, which would inflate how
+  often "some gauge" saw snow.
 - **First-snow date (NOAA method)** is the date by which half of a
   station's counted seasons have had measurable snow. Snowless seasons
   count as "never", so they push the date later instead of being left out.
