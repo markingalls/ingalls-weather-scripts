@@ -57,10 +57,10 @@ workflows. Each project lives in its own directory with its own README.
   (measurable snowfall, or snow on the ground), built from every ACIS
   station's full period of record plus terrain, with major cities labeled.
 - [`pnw-first-snowfall-map/`](pnw-first-snowfall-map/) — companion
-  gridded map of the average date of the season's first measurable
-  snowfall across the same Pacific Northwest domain, from every ACIS
-  station's full period of record plus terrain, with "Rare" where snow
-  skips most winters.
+  gridded map of the date by which half of winters have had their first
+  measurable snowfall (NOAA's "first dates" method, 1991–2020) across the
+  same Pacific Northwest domain, from ACIS stations plus terrain, with
+  "Rare" where snow skips most winters.
 
 ## Shared resources
 

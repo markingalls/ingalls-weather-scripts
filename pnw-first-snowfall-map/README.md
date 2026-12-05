@@ -1,9 +1,11 @@
-# Pacific Northwest Average First Snowfall Map
+# Pacific Northwest First Snowfall Date Map
 
-A styled, gridded map of the Pacific Northwest shaded by the average date
-of the season's first measurable snowfall (≥ 0.1"). It covers WA/OR/ID plus
-the parts of BC, AB, MT, WY, UT, NV, and CA that are visible in the frame.
-It's built from every ACIS station's own period of record (the backend
+A styled, gridded map of the Pacific Northwest shaded by the date by which
+half of winters have had their first measurable snowfall (≥ 0.1"), over the
+1991–2020 normals period -- the same definition as NOAA Climate.gov's
+"first dates" maps. It covers WA/OR/ID plus the parts of BC, AB, MT, WY,
+UT, NV, and CA that are visible in the frame. It's built from ACIS daily
+station data (the backend
 behind xmACIS / SC-ACIS: NWS COOP, first-order airport, CoCoRaHS, and
 GHCN-fed Canadian daily records) and spread onto a ~3 km terrain grid.
 
@@ -17,9 +19,10 @@ It's the same style, domain, gridding, borders, and labels as
   ≥ 0.1" snowfall date, 1890–the most recent complete season, and writes
   `output/first_snowfall.json`. ACIS computes the per-season first date
   server-side, so the pull is ~14 requests rather than every daily
-  reading; it still takes several minutes. Only needs re-running once a
-  year, after a season ends June 30.
-- `build_map.py` — computes each station's average first-snow date and
+  reading; it still takes several minutes. Then `--normals-daily` pulls
+  the daily Sep–Jun snowfall for the 1991–2020 seasons (~30 requests) and
+  adds, per station-season, the missing days *before* the first snow.
+- `build_map.py` — computes each station's 50% first-snow date and
   how often it snows at all, grids both against terrain, and renders the
   map (~10 s). The terrain grid is the shared
   [`../maps/pnw_terrain_3km.npz`](../maps/) (ETOPO 2022), re-fetched from
@@ -36,6 +39,7 @@ Ingalls Weather logo (top-right inside the frame) in
 ```bash
 bash setup.sh                           # first time / fresh environment only
 python3 fetch_climatology.py            # once (several minutes)
+python3 fetch_climatology.py --normals-daily   # then this (a few minutes)
 python3 build_map.py                    # output/first_snowfall.png
 python3 build_map.py --min-seasons 30   # stricter station filter
 ```
@@ -44,26 +48,32 @@ python3 build_map.py --min-seasons 30   # stricter station filter
 
 - **Snow season** runs July 1 – June 30. Only complete seasons are used,
   so the season in progress is left out until it ends.
+- **Period.** The 1991–2020 normals: seasons 1991–92 through 2020–21, so
+  every fall first-snow date falls within 1991–2020.
 - **Which seasons count.** A season counts for a station only if it has
-  at most 30 missing snowfall days between Sep 1 and Jun 30
-  (`MAX_MISSING_SEP_JUN_DAYS`). A gap in the fall could hide an earlier
-  first snow. July/August gaps are ignored: many COOP sites don't report
-  snowfall in summer at all. Stations need at least 20 counted seasons
-  (`--min-seasons`).
-- **Average first date** is the mean over a station's counted seasons
-  that had measurable snow. That's the usual "average first date among
-  years with an occurrence" used in NWS/NCEI climate summaries. A trace
-  doesn't count.
+  at most 30 missing snowfall days between Sep 1 and the first snow (or
+  Jun 30 if none fell) (`MAX_MISSING_SEP_JUN_DAYS`). Only those days could
+  hide an earlier first snow; gaps later in the winter don't matter.
+  Stations need at least 20 of the 30 seasons (`--min-seasons`).
+- **Neighbor check on snowless winters.** Some COOP observers log 0
+  rather than "missing" for snowfall in years they aren't measuring it,
+  which looks like a snowless winter. A station's "no snow" season is
+  dropped when at least 80% of stations within 50 km, no more than 100 m
+  higher, recorded snow that same season (at least 3 needed).
+- **First-snow date (NOAA method)** is the date by which half of a
+  station's counted seasons have had measurable snow. Snowless seasons
+  count as "never", so they push the date later instead of being left out.
+  A trace doesn't count. This follows NOAA Climate.gov's "first dates"
+  maps; it isn't the plain average of first dates.
 - **"Rare"** marks places where measurable snow falls in fewer than half
-  of winters (`RARE_SEASON_PCT`). There, an average built from only the
-  few snowy winters would suggest a first-snow "date" that most winters
-  never reach. Those areas are shaded tan, and labels there read "Rare"
+  of winters (`RARE_SEASON_PCT`). There, the half-of-winters date never
+  arrives. Those areas are shaded tan, and labels there read "Rare"
   instead of a date.
 - **Gridding** is the Thanksgiving map's terrain-aware method, run twice:
-  1. The average first-snow day (days after July 1) is gridded from the
+  1. The 50% first-snow day (days after July 1) is gridded from the
      non-Rare stations. The elevation slope is clamped so first snow can
      only come *earlier* with height, by at most 120 days per 1,000 m. It's
-     also clipped at the earliest station average (Sep 9), so peaks above
+     also clipped at the earliest station date, so peaks above
      every station don't extrapolate to dates nothing measured.
   2. The % of seasons with any snow is gridded from all stations, with
      the slope clamped so it can only rise with height. Cells under 50%

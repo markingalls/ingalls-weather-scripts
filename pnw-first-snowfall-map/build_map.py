@@ -1,32 +1,31 @@
 """
-Pacific Northwest Average First Snowfall Map -- builder
+Pacific Northwest First Snowfall Date Map -- builder
 Ingalls Weather
 
 Gridded map of the Pacific Northwest (WA/OR/ID plus the visible parts of
-BC, AB, MT, WY, UT, NV, and CA) shaded by the average date of the season's
-first measurable snowfall (daily snowfall >= 0.1"; trace doesn't count),
-built from every ACIS station's own period of record and spread onto a
-~3 km terrain grid. Same style, domain, gridding, borders, and labels as
+BC, AB, MT, WY, UT, NV, and CA) shaded by the date by which half of
+winters have had their first measurable snowfall (daily snowfall >= 0.1";
+trace doesn't count) over the 1991-2020 normals period -- NOAA
+Climate.gov's "first dates" definition -- spread onto a ~3 km terrain
+grid. Same style, domain, gridding, borders, and labels as
 ../thanksgiving-snow-climatology-map/.
 
-Per station:
-  - A snow season runs July 1 - June 30. A season counts only if the
-    station has at most MAX_MISSING_SEP_JUN_DAYS missing snowfall days
-    between Sep 1 and Jun 30 (a fall gap could hide an earlier first snow;
-    July/August gaps are common at COOP sites and don't matter).
-  - The average first-snowfall date is the mean over the counted seasons
-    that had measurable snow -- the standard "average first date among
-    years with an occurrence" used in NWS/NCEI climate summaries.
+Per station (see compute_station_climo()):
+  - A snow season runs July 1 - June 30; seasons 1991-92 .. 2020-21 are
+    used. A season counts only if at most MAX_MISSING_SEP_JUN_DAYS days
+    are missing between Sep 1 and the first snow (or Jun 30 if none).
+  - "Snowless" seasons that nearby, same-or-lower stations contradict
+    are dropped (buddy check for zero-filled COOP records).
+  - The first-snow date is the date by which half the counted seasons
+    have had snow, with snowless seasons counted as "never".
   - The station also gets the % of counted seasons with any measurable
-    snow at all. Where that's under RARE_SEASON_PCT (default 50%), snow
-    skips most winters entirely, so an "average first date" built from the
-    few snowy ones would mislead; those areas are shaded tan as "Rare" and
-    labeled that way instead of with a date.
+    snow. Under RARE_SEASON_PCT (50%) the half-of-winters date never
+    arrives; those areas are shaded tan as "Rare".
   - Stations with fewer than --min-seasons counted seasons (default 20)
     are dropped.
 
 Gridding is the same terrain-aware approach as the Thanksgiving map (see
-grid_climatology()), run twice: once for the average first-snow day (as
+grid_climatology()), run twice: once for the 50% first-snow day (as
 days after July 1, slope clamped so higher never means *later* first
 snow), once for the snowy-season percentage (slope clamped so higher
 never means *less* often). The date grid is masked to "Rare" wherever the
@@ -761,7 +760,7 @@ def build_map(min_seasons, output_path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Build an Ingalls Weather Pacific Northwest average first snowfall map.")
+        description="Build an Ingalls Weather Pacific Northwest first snowfall date map.")
     parser.add_argument("--min-seasons", type=int, default=DEFAULT_MIN_SEASONS,
                         help=f"Minimum counted seasons for a station to count (default {DEFAULT_MIN_SEASONS}).")
     parser.add_argument("--out", type=Path, default=None,
