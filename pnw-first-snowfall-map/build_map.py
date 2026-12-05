@@ -809,17 +809,12 @@ def build_map(min_seasons, output_path):
              fontsize=7.5, fontproperties=poppins_reg, color="#5a584f", ha="left", va="center")
 
     # Title & subtitle above the map
-    fig.text(0.03, 0.978, "Pacific Northwest First Snowfall Date", fontsize=19,
+    fig.text(0.03, 0.958, "Pacific Northwest First Snowfall Date", fontsize=19,
              fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    fig.text(0.03, 0.938, f"Date by Which Half of Winters Have Had Measurable Snow (≥{SNOW_THRESHOLD_IN:.1f}\"), "
+    fig.text(0.03, 0.918, f"Date by Which Half of Winters Have Had Measurable Snow (≥{SNOW_THRESHOLD_IN:.1f}\"), "
              f"{NORMALS_FIRST_SEASON}–{NORMALS_LAST_SEASON}",
              fontsize=12.5, fontproperties=poppins_med,
              color="#3a3835", ha="left", va="top")
-    fig.text(0.03, 0.905,
-             f"Gridded from {len(stns)} station records with ≥{min_seasons} of "
-             f"{NORMALS_LAST_SEASON - NORMALS_FIRST_SEASON + 1} winters "
-             f"(≥{min(min_seasons, MIN_SEASONS_COMBINED)} for combined nearby stations) + terrain",
-             fontsize=10.5, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
 
     fig.text(0.5, 0.012, "NOAA NCEI / RCC-ACIS daily station data, ETOPO 2022 terrain — Ingalls Weather",
              fontsize=9, fontproperties=poppins_reg, color="#8a887e", ha="center", va="bottom")
