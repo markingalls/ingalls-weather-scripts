@@ -203,8 +203,9 @@ BUDDY_CLOSE_MAX_ELEV_ABOVE_M = 30.0
 UNRELIABLE_MIN_TESTED = 4
 UNRELIABLE_FRAC = 0.5
 # Co-located stations combined into one record (see compute_station_climo).
-CLUSTER_RADIUS_KM = 5.0
+CLUSTER_RADIUS_KM = 15.0
 CLUSTER_MAX_ELEV_DIFF_M = 60.0
+MIN_SEASONS_COMBINED = 15          # winters needed by a combined record
 RARE_SEASON_PCT = 30.0             # below this % of seasons with any snow -> "Rare"
 
 # ---------------------------------------------------------------------------
@@ -416,7 +417,11 @@ def compute_station_climo(stations, min_seasons):
         for j in members:
             for y, v in cleaned[j].items():
                 counted.setdefault(y, v)
-        if len(counted) < min_seasons:
+        # Combined records may qualify with fewer winters (MIN_SEASONS_COMBINED):
+        # the merge exists to recover cities like Eugene, whose long-record
+        # gauges are unusable for 1991-2006 and whose CoCoRaHS gauges start
+        # around 2007.
+        if len(counted) < (min(min_seasons, MIN_SEASONS_COMBINED) if len(members) > 1 else min_seasons):
             continue
         if len(members) > 1:
             n_merged += 1
@@ -811,8 +816,9 @@ def build_map(min_seasons, output_path):
              fontsize=12.5, fontproperties=poppins_med,
              color="#3a3835", ha="left", va="top")
     fig.text(0.03, 0.905,
-             f"Gridded from {len(stns)} stations with ≥{min_seasons} of "
-             f"{NORMALS_LAST_SEASON - NORMALS_FIRST_SEASON + 1} seasons on record + terrain",
+             f"Gridded from {len(stns)} station records with ≥{min_seasons} of "
+             f"{NORMALS_LAST_SEASON - NORMALS_FIRST_SEASON + 1} winters "
+             f"(≥{min(min_seasons, MIN_SEASONS_COMBINED)} for combined nearby stations) + terrain",
              fontsize=10.5, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
 
     fig.text(0.5, 0.012, "NOAA NCEI / RCC-ACIS daily station data, ETOPO 2022 terrain — Ingalls Weather",
