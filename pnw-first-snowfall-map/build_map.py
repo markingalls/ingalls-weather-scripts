@@ -56,6 +56,7 @@ Logo is read from /assets/ingalls_weather_logo.png at repo root.
 
 import argparse
 import json
+import math
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -181,6 +182,15 @@ DISPLAY_UPSAMPLE = 4
 SNOW_THRESHOLD_IN = 0.1            # matches fetch_climatology.py's server-side reduction
 MAX_MISSING_SEP_JUN_DAYS = 30      # a season with more missing Sep-Jun days doesn't count
 DEFAULT_MIN_SEASONS = 20
+# 1991-2020 normals period, as season start years: 1991-92 through
+# 2020-21, so every fall first-snow date falls within 1991-2020.
+NORMALS_FIRST_SEASON = 1991
+NORMALS_LAST_SEASON = 2020
+# Buddy check for false "snowless" seasons (see compute_station_climo).
+BUDDY_RADIUS_KM = 50.0
+BUDDY_MAX_ELEV_ABOVE_M = 100.0     # only neighbors no more than this much higher
+BUDDY_MIN_COUNT = 3
+BUDDY_SNOWY_FRAC = 0.8
 RARE_SEASON_PCT = 50.0             # below this % of seasons with any snow -> "Rare"
 
 # ---------------------------------------------------------------------------
@@ -278,26 +288,73 @@ VALUE_GAP_PT = 7.0  # name's half-height + a small gap, in points
 # Station climatology
 # ---------------------------------------------------------------------------
 def compute_station_climo(stations, min_seasons):
-    """Per-station average first-snowfall day (days after July 1, over
-    counted seasons that had snow) and % of counted seasons with any snow.
+    """Per-station 50% first-snowfall day (days after July 1; see below)
+    and % of counted seasons with any snow, over the normals period.
     Returns stations with at least min_seasons counted seasons, plus the
     overall season-start-year span."""
+    # Pass 1: every station's counted normals-period seasons.
+    recs = []
+    for uid, s in stations.items():
+        # Screen on missing days before the first snow (from the daily
+        # normals fetch) where available: only those can hide an earlier
+        # first snow. Falls back to the whole Sep-Jun count otherwise.
+        counted = {int(y): v for y, v in s["seasons"].items()
+                   if NORMALS_FIRST_SEASON <= int(y) <= NORMALS_LAST_SEASON
+                   and v.get("missing_to_first", v["missing_sep_jun"]) <= MAX_MISSING_SEP_JUN_DAYS}
+        if counted:
+            recs.append((uid, s, counted))
+    if not recs:
+        return [], 0, 0
+    lon = np.radians([r[1]["lon"] for r in recs])
+    lat = np.radians([r[1]["lat"] for r in recs])
+    elev = np.array([r[1]["elev_ft"] * 0.3048 if r[1]["elev_ft"] is not None else np.nan for r in recs])
+
     out = []
     span_lo, span_hi = 9999, 0
-    for uid, s in stations.items():
-        counted = {int(y): v for y, v in s["seasons"].items()
-                   if v["missing_sep_jun"] <= MAX_MISSING_SEP_JUN_DAYS}
+    n_dropped = 0
+    for k, (uid, s, counted) in enumerate(recs):
+        if len(counted) < min_seasons:
+            continue
+        # Buddy check on snowless seasons. Some COOP observers log 0 (not
+        # M) for snowfall in years they aren't measuring it, which reads as
+        # a snowless winter. Within one normals period a handful of those
+        # swamp the real signal (Jerome, ID showed snow in 2 of 21 winters).
+        # A "no snow" season is dropped when nearly every nearby station at
+        # the same elevation or lower recorded snow that same season.
+        d_km = 6371.0 * 2 * np.arcsin(np.sqrt(
+            np.sin((lat - lat[k]) / 2) ** 2
+            + np.cos(lat[k]) * np.cos(lat) * np.sin((lon - lon[k]) / 2) ** 2))
+        buddy = (d_km <= BUDDY_RADIUS_KM) & (np.arange(len(recs)) != k)
+        if np.isfinite(elev[k]):
+            buddy &= ~(elev > elev[k] + BUDDY_MAX_ELEV_ABOVE_M)
+        buddies = [recs[j][2] for j in np.flatnonzero(buddy)]
+        kept = {}
+        for y, v in counted.items():
+            if not v["first"]:
+                reports = [b[y]["first"] is not None for b in buddies if y in b]
+                if len(reports) >= BUDDY_MIN_COUNT and np.mean(reports) >= BUDDY_SNOWY_FRAC:
+                    n_dropped += 1
+                    continue
+            kept[y] = v
+        counted = kept
         if len(counted) < min_seasons:
             continue
         days = [(date.fromisoformat(v["first"]) - date(y, 7, 1)).days
                 for y, v in counted.items() if v["first"]]
+        # NOAA "first dates" method: the date by which half of all counted
+        # seasons have had measurable snow. Snowless seasons count as
+        # "never" (sorted last), so they push the date later instead of
+        # dropping out. Finite whenever snow_pct >= 50; otherwise Rare.
+        ranked = sorted(days) + [math.inf] * (len(counted) - len(days))
+        half_day = ranked[math.ceil(len(counted) / 2) - 1]
         span_lo, span_hi = min(span_lo, min(counted)), max(span_hi, max(counted))
         out.append({"uid": uid, "name": s["name"], "state": s["state"], "lon": s["lon"], "lat": s["lat"],
                     "elev_ft": s["elev_ft"], "n": len(counted), "n_snow": len(days),
                     "snow_pct": 100.0 * len(days) / len(counted),
                     # No snow at all in the record: always Rare, so this
                     # placeholder never reaches the date grid.
-                    "first_day": float(np.mean(days)) if days else 365.0})
+                    "first_day": float(half_day) if math.isfinite(half_day) else 365.0})
+    print(f"Buddy check dropped {n_dropped} implausible snowless station-seasons")
     return out, span_lo, span_hi
 
 
@@ -469,7 +526,7 @@ def build_map(min_seasons, output_path):
     days = np.array([s["first_day"] for s in snowy])
     print(f"{len(stns)} stations with >= {min_seasons} counted seasons ({span_lo}-{span_hi + 1}); "
           f"{len(stns) - len(snowy)} Rare (<{RARE_SEASON_PCT:.0f}% of seasons with snow)")
-    print(f"Average first snowfall, non-Rare stations: earliest {fmt_day(days.min())}, "
+    print(f"50% first snowfall date, non-Rare stations: earliest {fmt_day(days.min())}, "
           f"median {fmt_day(np.median(days))}, latest {fmt_day(days.max())}")
 
     # ---- Terrain grid over the (padded) domain ----
@@ -658,14 +715,15 @@ def build_map(min_seasons, output_path):
              fontsize=7.5, fontproperties=poppins_reg, color="#5a584f", ha="left", va="center")
 
     # Title & subtitle above the map
-    fig.text(0.03, 0.978, "Pacific Northwest Average First Snowfall", fontsize=19,
+    fig.text(0.03, 0.978, "Pacific Northwest First Snowfall Date", fontsize=19,
              fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    fig.text(0.03, 0.938, f"Average Date of the Season's First Measurable Snowfall (≥{SNOW_THRESHOLD_IN:.1f}\")",
+    fig.text(0.03, 0.938, f"Date by Which Half of Winters Have Had Measurable Snow (≥{SNOW_THRESHOLD_IN:.1f}\"), "
+             f"{NORMALS_FIRST_SEASON}–{NORMALS_LAST_SEASON}",
              fontsize=12.5, fontproperties=poppins_med,
              color="#3a3835", ha="left", va="top")
     fig.text(0.03, 0.905,
-             f"Gridded from {len(stns)} stations with ≥{min_seasons} seasons on record "
-             f"({span_lo}–{span_hi + 1}) + terrain",
+             f"Gridded from {len(stns)} stations with ≥{min_seasons} of "
+             f"{NORMALS_LAST_SEASON - NORMALS_FIRST_SEASON + 1} seasons on record + terrain",
              fontsize=10.5, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
 
     fig.text(0.5, 0.012, "NOAA NCEI / RCC-ACIS daily station data, ETOPO 2022 terrain — Ingalls Weather",

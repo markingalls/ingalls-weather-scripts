@@ -34,6 +34,15 @@ Season handling:
 Canadian stations come through ACIS's GHCN-Daily feed (ECCC and
 CoCoRaHS-Canada sites).
 
+Normals-period detail (--normals-daily): for the 1991-2020 normals seasons
+build_map.py actually uses, the script also pulls daily Sep 1 - Jun 30
+snowfall (one request per season) and adds "missing_to_first" to each of
+those station-seasons: missing days from Sep 1 up to the first snow (or
+through Jun 30 when there was none). Only those days can hide an earlier
+first snow, so a gap later in the winter no longer throws a season out.
+Run it after the main fetch; it updates output/first_snowfall.json in
+place (about 30 requests, a few minutes).
+
 Data-quality note: COOP observers typically read their gauges once a day
 around 7 AM local, and ACIS assigns that reading to the observation date,
 so a COOP first-snow date can be the morning after the snow actually
@@ -43,7 +52,7 @@ not worth correcting.
 import argparse
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import requests
@@ -58,6 +67,9 @@ BBOX = (-126.0, 40.45, -109.7, 50.25)  # lon_min, lat_min, lon_max, lat_max
 FIRST_SEASON = 1890      # season start year; ACIS's daily COOP record here starts in the early 1890s
 SEASONS_PER_REQUEST = 10
 SNOW_THRESHOLD_IN = 0.1
+
+NORMALS_FIRST_SEASON = 1991   # 1991-92 .. 2020-21, as in build_map.py
+NORMALS_LAST_SEASON = 2020
 
 THIS_DIR = Path(__file__).resolve().parent
 OUTPUT_FILE = THIS_DIR / "output" / "first_snowfall.json"
@@ -83,13 +95,80 @@ def fetch_chunk(first_season, last_season):
                 raise
 
 
+def fetch_daily_season(season):
+    """Daily Sep 1 - Jun 30 snowfall for one season, all stations in BBOX.
+    Returns {uid: (first_date_or_None, missing_days_before_first)}."""
+    params = {"bbox": ",".join(str(v) for v in BBOX),
+              "sdate": f"{season}-09-01", "edate": f"{season + 1}-06-30",
+              "elems": [{"name": "snow"}], "meta": "uid"}
+    for attempt in range(4):
+        try:
+            r = requests.post(BASE_URL, data={"params": json.dumps(params)}, timeout=600)
+            r.raise_for_status()
+            rows = r.json().get("data", [])
+            break
+        except requests.RequestException:
+            if attempt == 3:
+                raise
+    start = date(season, 9, 1)
+    out = {}
+    for row in rows:
+        missing, first = 0, None
+        for i, (val,) in enumerate(row["data"]):
+            # "M" missing; "S" = folded into a later accumulated total, so
+            # that day's own value is unknown. "T" is trace (not snow).
+            if val == "M" or val.endswith("S"):
+                missing += 1
+                continue
+            if val == "T":
+                continue
+            try:
+                amt = float(val.rstrip("A"))
+            except ValueError:
+                missing += 1
+                continue
+            if amt >= SNOW_THRESHOLD_IN:
+                first = (start + timedelta(days=i)).isoformat()
+                break
+        out[str(row["meta"]["uid"])] = (first, missing)
+    return season, out
+
+
+def add_normals_daily():
+    with open(OUTPUT_FILE) as f:
+        data = json.load(f)
+    stations = data["stations"]
+    seasons = range(NORMALS_FIRST_SEASON, NORMALS_LAST_SEASON + 1)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for season, res in pool.map(fetch_daily_season, seasons):
+            n = 0
+            for uid, (first, missing) in res.items():
+                rec = stations.get(uid, {}).get("seasons", {}).get(str(season))
+                if rec is None:
+                    continue
+                rec["missing_to_first"] = missing
+                rec["first"] = first
+                n += 1
+            print(f"Season {season}-{season + 1}: daily detail for {n} stations", flush=True)
+    data["normals_daily"] = [NORMALS_FIRST_SEASON, NORMALS_LAST_SEASON]
+    with open(OUTPUT_FILE, "w") as f:
+        json.dump(data, f)
+    print(f"Updated {OUTPUT_FILE}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Fetch Pacific Northwest first-snowfall dates from ACIS.")
     parser.add_argument("--first-season", type=int, default=FIRST_SEASON,
                         help="First season's start year (default %(default)s).")
     parser.add_argument("--last-season", type=int, default=None,
                         help="Last season's start year (default: the most recent complete season).")
+    parser.add_argument("--normals-daily", action="store_true",
+                        help="Add daily-derived missing_to_first to the 1991-2020 seasons "
+                             "of an existing output/first_snowfall.json.")
     args = parser.parse_args()
+    if args.normals_daily:
+        add_normals_daily()
+        return
 
     today = date.today()
     last = args.last_season or (today.year - 1 if today >= date(today.year, 7, 1) else today.year - 2)
