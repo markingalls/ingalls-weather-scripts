@@ -83,6 +83,16 @@ def read_daily_lows(xlsx_path):
     return lows
 
 
+def season_start(d):
+    """Cold seasons run Jul 1 - Jun 30, so Dec 2026 is in Winter 2026-27."""
+    return date(d.year if d.month >= 7 else d.year - 1, 7, 1)
+
+
+def season_label(d):
+    start = season_start(d).year
+    return f"Winter {start}-{(start + 1) % 100:02d}"
+
+
 def coldest_since(lows, target):
     """Most recent earlier date with a low at or below target's, or None if
     target's is the lowest in the whole record."""
@@ -111,8 +121,6 @@ def main():
         raise SystemExit(f"no low temperature for {target} in {args.xlsx}")
 
     low = lows[target]
-    low_disp = round(low)
-    record_start = min(lows)
     since = coldest_since(lows, target)
     yesterday = lows.get(target - timedelta(days=1))
 
@@ -158,12 +166,12 @@ def main():
             fontproperties=f_bold, fontsize=15, color=INK_SECONDARY, zorder=3)
 
     color = temp_color(low)
-    ax.text(cx + 0.03, 0.625, f"{low_disp}°", ha="center", va="center",
-            fontproperties=f_bold, fontsize=120, color=color, zorder=3)
+    ax.text(cx + 0.02, 0.625, f"{low:.1f}°", ha="center", va="center",
+            fontproperties=f_bold, fontsize=104, color=color, zorder=3)
 
     # ---------- context pill ----------
-    if since is None:
-        context = f"Coldest morning since records began ({record_start.strftime('%b %Y')})"
+    if since is None or since < season_start(target):
+        context = f"Coldest morning so far this season ({season_label(target)})"
     elif (target - since).days > 1:
         context = f"Coldest morning since {since.strftime('%b %-d')}"
     else:
@@ -206,15 +214,15 @@ def main():
             boxstyle="round,pad=0,rounding_size=0.006",
             facecolor=temp_color(v) if is_today else BAR_MUTED,
             edgecolor="none", zorder=3))
-        ax.text(bx, BAR_BASE + h + 0.008, f"{round(v)}°", ha="center", va="bottom",
+        ax.text(bx, BAR_BASE + h + 0.008, f"{v:.1f}°", ha="center", va="bottom",
                 fontproperties=f_bold if is_today else f_med, fontsize=10.5,
                 color=temp_color(v) if is_today else INK_SECONDARY, zorder=3)
 
     if yesterday is not None:
-        diff = round(low - yesterday)
+        diff = round(low - yesterday, 1)
         if diff:
             word = "colder" if diff < 0 else "warmer"
-            ax.text(cx, 0.478, f"{abs(diff)}° {word} than yesterday morning",
+            ax.text(cx, 0.478, f"{abs(diff):.1f}° {word} than yesterday morning",
                     ha="center", va="center", fontproperties=f_reg, fontsize=11.5,
                     color=INK_SECONDARY, zorder=3)
 
