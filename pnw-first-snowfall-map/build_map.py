@@ -66,6 +66,7 @@ import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 import matplotlib.patheffects as pe
 from matplotlib.colors import BoundaryNorm, ListedColormap
+from matplotlib.patches import Rectangle
 from matplotlib.transforms import offset_copy
 import numpy as np
 import requests
@@ -213,6 +214,11 @@ DAY_COLORS = [
     "#cfe6f2",  # Jan 15 or later
 ]
 RARE_COLOR = "#e2d8c6"
+# Land with no qualifying station within MAX_STATION_DIST_KM: hatched gray,
+# so it reads as "no data" rather than as a value or as unshaded land.
+NODATA_FILL = "#d6d3cb"
+NODATA_HATCH = "////"
+NODATA_HATCH_COLOR = "#8f8b81"
 
 
 def fmt_day(days):
@@ -505,7 +511,8 @@ def build_map(min_seasons, output_path):
     country_lines = load_country_lines()
     state_lines = load_state_lines(country_lines)
 
-    # Shade land within MAX_STATION_DIST_KM of a qualifying station.
+    # Shade land within MAX_STATION_DIST_KM of a qualifying station; the
+    # rest of the land is drawn as hatched "no data".
     st_tree = cKDTree(to_km([s["lon"] for s in stns], [s["lat"] for s in stns]))
 
     def shade_mask(lon2d, lat2d):
@@ -522,7 +529,9 @@ def build_map(min_seasons, output_path):
     # the bilinear step never blends a date with the Rare sentinel.
     dgrid = np.where(zoom(pct_grid, zf, order=1) < RARE_SEASON_PCT, RARE_VALUE, zoom(day_grid, zf, order=1))
     dlon, dlat = np.meshgrid(dlon_1d, dlat_1d)
-    grid_masked = np.ma.masked_where(~shade_mask(dlon, dlat), dgrid)
+    shaded_d = shade_mask(dlon, dlat)
+    grid_masked = np.ma.masked_where(~shaded_d, dgrid)
+    nodata_d = shapely.contains_xy(land_union, dlon, dlat) & ~shaded_d
     in_frame = inside & (glon >= LON_MIN) & (glon <= LON_MAX) & (glat >= LAT_MIN) & (glat <= LAT_MAX)
     vis = grid[in_frame & (grid < RARE_VALUE)]
     print(f"Shaded date range in frame: {fmt_day(vis.min())} - {fmt_day(vis.max())}; "
@@ -561,6 +570,14 @@ def build_map(min_seasons, output_path):
     ax.pcolormesh(dlon_1d, dlat_1d, grid_masked, transform=pc, cmap=cmap, norm=norm,
                   shading="nearest", zorder=1.2, rasterized=True)
 
+    # No-data land -- hatched gray, as a single filled contour of the
+    # no-data mask (contourf carries hatching; pcolormesh doesn't).
+    if nodata_d.any():
+        plt.rcParams["hatch.color"] = NODATA_HATCH_COLOR
+        plt.rcParams["hatch.linewidth"] = 0.6
+        ax.contourf(dlon_1d, dlat_1d, nodata_d.astype(float), levels=[0.5, 1.5], colors=[NODATA_FILL],
+                    hatches=[NODATA_HATCH], transform=pc, zorder=1.25)
+
     ax.add_geometries(lake_geoms, crs=pc, facecolor="white", edgecolor="#4a6b7a", linewidth=0.5, zorder=1.8)
     ax.add_geometries(land_geoms, crs=pc, facecolor="none", edgecolor="#4a6b7a", linewidth=0.8, zorder=1.9)
     ax.add_geometries(state_lines, crs=pc, facecolor="none", edgecolor="#5a4632", linewidth=0.9, zorder=2)
@@ -595,13 +612,14 @@ def build_map(min_seasons, output_path):
     frame_px = ax.get_window_extent()
     frame_left = frame_px.x0 / (FIG_WIDTH_IN * FIG_DPI)
     frame_right = frame_px.x1 / (FIG_WIDTH_IN * FIG_DPI)
-    cbar_width, cbar_height = (frame_right - frame_left) * 0.62, 0.018
+    cbar_width, cbar_height = (frame_right - frame_left) * 0.66, 0.018
     cbar_left = (frame_left + frame_right) / 2 - cbar_width / 2
     cbar_bottom = 0.072
 
     n_bins = len(DAY_COLORS)
-    rare_gap = 0.35  # gap between the date blocks and the Rare block, in block widths
-    total = n_bins + rare_gap + 1
+    rare_gap = 0.35  # gap before each of the Rare / No data blocks, in block widths
+    nodata_w = 1.4   # "No data" is a longer label than one block
+    total = n_bins + rare_gap + 1 + rare_gap + nodata_w
     date_w = cbar_width * n_bins / total
     cax = fig.add_axes([cbar_left, cbar_bottom, date_w, cbar_height])
     cax.imshow(np.arange(n_bins).reshape(1, -1), aspect="auto", cmap=ListedColormap(DAY_COLORS),
@@ -619,7 +637,15 @@ def build_map(min_seasons, output_path):
     rax.set_xticks([0.5])
     rax.set_xlim(0, 1)
     rax.set_xticklabels(["Rare"])
-    for a in (cax, rax):
+    nax = fig.add_axes([cbar_left + cbar_width * (n_bins + rare_gap + 1 + rare_gap) / total, cbar_bottom,
+                        cbar_width * nodata_w / total, cbar_height])
+    nax.add_patch(Rectangle((0, 0), 1, 1, transform=nax.transAxes, facecolor=NODATA_FILL,
+                            hatch=NODATA_HATCH, edgecolor=NODATA_HATCH_COLOR, linewidth=0))
+    nax.set_yticks([])
+    nax.set_xticks([0.5])
+    nax.set_xlim(0, 1)
+    nax.set_xticklabels(["No data"])
+    for a in (cax, rax, nax):
         for spine in a.spines.values():
             spine.set_edgecolor("#8a887e")
             spine.set_linewidth(0.6)
@@ -627,7 +653,8 @@ def build_map(min_seasons, output_path):
         for label in a.get_xticklabels():
             label.set_fontproperties(poppins_reg)
     fig.text(cbar_left + cbar_width + 0.01, cbar_bottom + cbar_height / 2,
-             f"Rare: snow in fewer\nthan {RARE_SEASON_PCT:.0f}% of winters",
+             f"Rare: snow in <{RARE_SEASON_PCT:.0f}% of winters\n"
+             f"No data: no station within {MAX_STATION_DIST_KM:.0f} km",
              fontsize=7.5, fontproperties=poppins_reg, color="#5a584f", ha="left", va="center")
 
     # Title & subtitle above the map

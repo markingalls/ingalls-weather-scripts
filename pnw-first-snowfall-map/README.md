@@ -73,7 +73,8 @@ python3 build_map.py --min-seasons 30   # stricter station filter
   nearest 30 stations, evaluated at the cell's own ETOPO elevation. Each
   station's residual is then spread back out over ~20 km, so the grid
   honors the stations themselves. Land more than 80 km from any
-  qualifying station is left unshaded . Where stations are sparse (the
+  qualifying station is drawn as hatched gray "No data" (it's in the
+  legend) rather than guessed at. Where stations are sparse (the
   Olympics, the North Cascades crest, central Idaho wilderness), the grid
   leans most on the elevation fit.
 - **Labels** follow the repo's default value-at-location convention (see
