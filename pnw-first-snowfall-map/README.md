@@ -55,11 +55,17 @@ python3 build_map.py --min-seasons 30   # stricter station filter
   Jun 30 if none fell) (`MAX_MISSING_SEP_JUN_DAYS`). Only those days could
   hide an earlier first snow; gaps later in the winter don't matter.
   Stations need at least 20 of the 30 seasons (`--min-seasons`).
-- **Neighbor check on snowless winters.** Some COOP observers log 0
-  rather than "missing" for snowfall in years they aren't measuring it,
-  which looks like a snowless winter. A station's "no snow" season is
-  dropped when at least 80% of stations within 50 km, no more than 100 m
-  higher, recorded snow that same season (at least 3 needed).
+- **Neighbor checks on snowless winters.** Some COOP observers (several
+  Corps dams among them) log 0 rather than "missing" for snowfall when
+  they aren't measuring it, which looks like a snowless winter.
+  - A station is dropped outright when, over its whole record, at least
+    half of its "no snow" winters are contradicted by close neighbors
+    (within 25 km, no more than 30 m higher; at least half of those
+    reporting had snow), tested over at least 4 winters. This removes, for
+    example, Fern Ridge and Lookout Point dams near Eugene and Jerome, ID.
+  - A single "no snow" winter is dropped when at least 2 of those close
+    neighbors had snow, or when at least 80% (and at least 3) of stations
+    within 50 km and no more than 100 m higher did.
 - **First-snow date (NOAA method)** is the date by which half of a
   station's counted seasons have had measurable snow. Snowless seasons
   count as "never", so they push the date later instead of being left out.

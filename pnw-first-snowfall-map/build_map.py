@@ -191,6 +191,17 @@ BUDDY_RADIUS_KM = 50.0
 BUDDY_MAX_ELEV_ABOVE_M = 100.0     # only neighbors no more than this much higher
 BUDDY_MIN_COUNT = 3
 BUDDY_SNOWY_FRAC = 0.8
+# ...or when at least this many close neighbors (within BUDDY_CLOSE_RADIUS_KM,
+# no more than BUDDY_CLOSE_MAX_ELEV_ABOVE_M higher) had snow, whatever the
+# fraction: zero-filled neighbors (common at Corps dam and older COOP sites)
+# otherwise outvote the stations that actually measured snow.
+BUDDY_MIN_SNOWY = 2
+BUDDY_CLOSE_RADIUS_KM = 25.0
+BUDDY_CLOSE_MAX_ELEV_ABOVE_M = 30.0
+# A station whose snowless winters (whole record) are contradicted by those
+# close neighbors at least UNRELIABLE_FRAC of the time is dropped entirely.
+UNRELIABLE_MIN_TESTED = 4
+UNRELIABLE_FRAC = 0.5
 RARE_SEASON_PCT = 30.0             # below this % of seasons with any snow -> "Rare"
 
 # ---------------------------------------------------------------------------
@@ -301,8 +312,10 @@ def compute_station_climo(stations, min_seasons):
         counted = {int(y): v for y, v in s["seasons"].items()
                    if NORMALS_FIRST_SEASON <= int(y) <= NORMALS_LAST_SEASON
                    and v.get("missing_to_first", v["missing_sep_jun"]) <= MAX_MISSING_SEP_JUN_DAYS}
-        if counted:
-            recs.append((uid, s, counted))
+        all_years = {int(y): v["first"] is not None for y, v in s["seasons"].items()
+                     if v.get("missing_to_first", v["missing_sep_jun"]) <= MAX_MISSING_SEP_JUN_DAYS}
+        if all_years:
+            recs.append((uid, s, counted, all_years))
     if not recs:
         return [], 0, 0
     lon = np.radians([r[1]["lon"] for r in recs])
@@ -312,7 +325,8 @@ def compute_station_climo(stations, min_seasons):
     out = []
     span_lo, span_hi = 9999, 0
     n_dropped = 0
-    for k, (uid, s, counted) in enumerate(recs):
+    n_unreliable = 0
+    for k, (uid, s, counted, all_years) in enumerate(recs):
         if len(counted) < min_seasons:
             continue
         # Buddy check on snowless seasons. Some COOP observers log 0 (not
@@ -328,11 +342,36 @@ def compute_station_climo(stations, min_seasons):
         if np.isfinite(elev[k]):
             buddy &= ~(elev > elev[k] + BUDDY_MAX_ELEV_ABOVE_M)
         buddies = [recs[j][2] for j in np.flatnonzero(buddy)]
+        close = (d_km <= BUDDY_CLOSE_RADIUS_KM) & (np.arange(len(recs)) != k)
+        if np.isfinite(elev[k]):
+            close &= ~(elev > elev[k] + BUDDY_CLOSE_MAX_ELEV_ABOVE_M)
+        close_buddies = [recs[j][2] for j in np.flatnonzero(close)]
+        # Station reliability: over the station's whole record, how often
+        # is a "no snow" winter contradicted by close, same-or-lower
+        # neighbors (at least half of those reporting had snow)? Stations
+        # that don't really measure snowfall (several Corps dams, e.g.
+        # Fern Ridge and Lookout Point near Eugene) are contradicted most
+        # of the time; drop them outright rather than trust any of their
+        # seasons.
+        close_all = [recs[j][3] for j in np.flatnonzero(close)]
+        tested = contradicted = 0
+        for y, had_snow in all_years.items():
+            if had_snow:
+                continue
+            nb = [b[y] for b in close_all if y in b]
+            if nb:
+                tested += 1
+                contradicted += np.mean(nb) >= 0.5
+        if tested >= UNRELIABLE_MIN_TESTED and contradicted / tested >= UNRELIABLE_FRAC:
+            n_unreliable += 1
+            continue
         kept = {}
         for y, v in counted.items():
             if not v["first"]:
                 reports = [b[y]["first"] is not None for b in buddies if y in b]
-                if len(reports) >= BUDDY_MIN_COUNT and np.mean(reports) >= BUDDY_SNOWY_FRAC:
+                close_snowy = sum(b[y]["first"] is not None for b in close_buddies if y in b)
+                if (close_snowy >= BUDDY_MIN_SNOWY
+                        or (len(reports) >= BUDDY_MIN_COUNT and np.mean(reports) >= BUDDY_SNOWY_FRAC)):
                     n_dropped += 1
                     continue
             kept[y] = v
@@ -358,7 +397,8 @@ def compute_station_climo(stations, min_seasons):
                     # never reaches the date grid.
                     "first_day": (float(half_day) if math.isfinite(half_day)
                                   else float(np.median(days)) if days else 365.0)})
-    print(f"Buddy check dropped {n_dropped} implausible snowless station-seasons")
+    print(f"Buddy check dropped {n_unreliable} unreliable stations and "
+          f"{n_dropped} implausible snowless station-seasons")
     return out, span_lo, span_hi
 
 
