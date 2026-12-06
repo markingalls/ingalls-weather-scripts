@@ -52,6 +52,10 @@ workflows. Each project lives in its own directory with its own README.
   precipitable water for a single valid time, from the WindBorne
   WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest
   corner of Saskatchewan.
+- [`hermiston-geocolor-map/`](hermiston-geocolor-map/) — square,
+  post-ready GOES-18 GeoColor satellite map of the Hermiston area at ABI's
+  full 0.5 km resolution, from the newest 5-minute scan, with highways and
+  cities styled like the geologic maps.
 
 ## Shared resources
 

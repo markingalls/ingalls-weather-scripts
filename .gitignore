@@ -105,3 +105,8 @@ tri-cities-temp-chart/tri_cities_temp_chart*.png
 # rendered PNGs are outputs -- neither is source, so don't track them.
 tpw-wm6-ensemble-map/output/*.npz
 tpw-wm6-ensemble-map/output/*.png
+# --- hermiston-geocolor-map ---
+# data/ is live GOES-18 scans and Census downloads fetch_data.py
+# regenerates, and the rendered PNG is an output -- neither is source.
+hermiston-geocolor-map/data/
+hermiston-geocolor-map/*.png
