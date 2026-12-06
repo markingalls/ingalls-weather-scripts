@@ -137,9 +137,10 @@ road_handles = [
     Line2D([0], [0], color=SECONDARY_COLOR, linewidth=1.2, label="State highway",
            path_effects=[pe.Stroke(linewidth=1.2 + GLOW_EXTRA + 0.8, foreground="#5a584f"), pe.Normal()]),
 ]
-road_handles.append(Line2D([0], [0], linestyle="none", marker="o", markersize=7,
-                           color=PLANT_COLOR, markeredgecolor="white", markeredgewidth=1.0,
-                           label="Natural gas plant"))
+road_handles.append(Line2D([0], [0], linestyle="none", marker="o", markersize=10,
+                           color=PLANT_COLOR, markeredgecolor="white", markeredgewidth=1.8,
+                           label="Natural gas plant",
+                           path_effects=[pe.Stroke(linewidth=2.6, foreground="#1a1a1a"), pe.Normal()]))
 prop = f_reg.copy()
 prop.set_size(9.5)
 leg = fig.legend(handles=road_handles, loc="lower center", ncol=4,
@@ -215,13 +216,27 @@ def overlaps(b1, b2, pad=3):
     return not (b1[2] + pad < b2[0] or b2[2] + pad < b1[0] or b1[3] + pad < b2[1] or b2[3] + pad < b1[1])
 
 
-# Gas plants go down first, so city labels steer around them.
+# Gas plants go down first, so city labels steer around them. Big red
+# dots with a white ring and a dark outline read on bright cloud and dark
+# ground alike. The label goes on the west side, upwind of today's plumes,
+# so it never covers them.
+PLANT_MS = 15 if R > 40_000 else 19
+plant_xy = []
 for _, plon, plat in GAS_PLANTS:
     px, py = proj.transform_point(plon, plat, pc)
-    ax.plot(px, py, marker="o", markersize=7, color=PLANT_COLOR, markeredgecolor="white",
-            markeredgewidth=1.0, zorder=8.5)
+    plant_xy.append((px, py))
+    ax.plot(px, py, marker="o", markersize=PLANT_MS + 3.5, color="#1a1a1a", zorder=8.4)
+    ax.plot(px, py, marker="o", markersize=PLANT_MS, color=PLANT_COLOR, markeredgecolor="white",
+            markeredgewidth=2.2, zorder=8.5)
     pxy = ax.transData.transform((px, py))
-    taken.append((pxy[0] - 6, pxy[1] - 6, pxy[0] + 6, pxy[1] + 6))
+    h = PLANT_MS * DPI / 72 / 2 + 3
+    taken.append((pxy[0] - h, pxy[1] - h, pxy[0] + h, pxy[1] + h))
+wx, wy = min(plant_xy)  # westernmost plant
+lbl = ax.text(wx - 0.035 * R, wy, "Gas plants", ha="right", va="center", fontproperties=f_bold,
+              fontsize=13, color=PLANT_COLOR, zorder=9,
+              path_effects=[pe.withStroke(linewidth=3.2, foreground="white", alpha=0.95)])
+bb = lbl.get_window_extent(renderer)
+taken.append((bb.x0, bb.y0, bb.x1, bb.y1))
 
 placed = 0
 for f in in_view:

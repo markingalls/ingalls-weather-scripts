@@ -9,7 +9,10 @@ Poppins labels. County lines are faint, and the OR/WA line is dashed.
 The two natural gas plants just south of town are red dots: Hermiston
 Power Partnership (629 MW) and Hermiston Generating Plant (464 MW). Their
 locations come from EIA's Power Plants layer (EIA-860) and are set in
-`GAS_PLANTS` in `build_map.py`.
+`GAS_PLANTS` in `build_map.py`. They are drawn large, with a white ring
+and dark outline, and labeled on their west (upwind) side so the label
+never covers their plumes. For a close-up of the plumes, run
+`python3 build_map.py --radius-km 25 --out hermiston_geocolor_zoom.png`.
 
 ## Files
 
