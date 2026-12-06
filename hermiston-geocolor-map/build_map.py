@@ -218,8 +218,7 @@ def overlaps(b1, b2, pad=3):
 
 # Gas plants go down first, so city labels steer around them. Big red
 # dots with a white ring and a dark outline read on bright cloud and dark
-# ground alike. The label goes on the west side, upwind of today's plumes,
-# so it never covers them.
+# ground alike; the legend says what they are.
 PLANT_MS = 15 if R > 40_000 else 19
 plant_xy = []
 for _, plon, plat in GAS_PLANTS:
@@ -231,12 +230,6 @@ for _, plon, plat in GAS_PLANTS:
     pxy = ax.transData.transform((px, py))
     h = PLANT_MS * DPI / 72 / 2 + 3
     taken.append((pxy[0] - h, pxy[1] - h, pxy[0] + h, pxy[1] + h))
-wx, wy = min(plant_xy)  # westernmost plant
-lbl = ax.text(wx - 0.035 * R, wy, "Gas plants", ha="right", va="center", fontproperties=f_bold,
-              fontsize=13, color=PLANT_COLOR, zorder=9,
-              path_effects=[pe.withStroke(linewidth=3.2, foreground="white", alpha=0.95)])
-bb = lbl.get_window_extent(renderer)
-taken.append((bb.x0, bb.y0, bb.x1, bb.y1))
 
 placed = 0
 for f in in_view:
