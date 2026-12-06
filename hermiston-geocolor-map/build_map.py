@@ -58,6 +58,14 @@ TRUNK_COLOR = "#F2B880"
 SECONDARY_COLOR = "#D9B78A"
 GLOW_EXTRA, GLOW_ALPHA = 1.4, 0.85
 TEXT_COLOR = "#2b2a26"
+PLANT_COLOR = "#D7261E"
+
+# Natural gas plants south of Hermiston (EIA Power Plants layer, EIA-860,
+# period 2025-02): name, lon, lat.
+GAS_PLANTS = [
+    ("Hermiston Power Partnership (629 MW)", -119.313323, 45.794046),
+    ("Hermiston Generating Plant (464 MW)", -119.37, 45.8042),
+]
 
 ap = argparse.ArgumentParser(description=__doc__,
                              formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -129,9 +137,12 @@ road_handles = [
     Line2D([0], [0], color=SECONDARY_COLOR, linewidth=1.2, label="State highway",
            path_effects=[pe.Stroke(linewidth=1.2 + GLOW_EXTRA + 0.8, foreground="#5a584f"), pe.Normal()]),
 ]
+road_handles.append(Line2D([0], [0], linestyle="none", marker="o", markersize=7,
+                           color=PLANT_COLOR, markeredgecolor="white", markeredgewidth=1.0,
+                           label="Natural gas plant"))
 prop = f_reg.copy()
 prop.set_size(9.5)
-leg = fig.legend(handles=road_handles, loc="lower center", ncol=3,
+leg = fig.legend(handles=road_handles, loc="lower center", ncol=4,
                  bbox_to_anchor=(0.5, 0.042), bbox_transform=fig.transFigure,
                  frameon=False, prop=prop, handlelength=2.4, columnspacing=2.2, borderaxespad=0)
 fig.canvas.draw()
@@ -204,6 +215,14 @@ def overlaps(b1, b2, pad=3):
     return not (b1[2] + pad < b2[0] or b2[2] + pad < b1[0] or b1[3] + pad < b2[1] or b2[3] + pad < b1[1])
 
 
+# Gas plants go down first, so city labels steer around them.
+for _, plon, plat in GAS_PLANTS:
+    px, py = proj.transform_point(plon, plat, pc)
+    ax.plot(px, py, marker="o", markersize=7, color=PLANT_COLOR, markeredgecolor="white",
+            markeredgewidth=1.0, zorder=8.5)
+    pxy = ax.transData.transform((px, py))
+    taken.append((pxy[0] - 6, pxy[1] - 6, pxy[0] + 6, pxy[1] + 6))
+
 placed = 0
 for f in in_view:
     if placed >= MAX_LABELS:
@@ -263,7 +282,7 @@ fig.text(map_pos.x1, map_pos.y1 + 0.017,
 # ---------- attribution ----------
 fig.text(0.5, 0.012,
          f"NOAA GOES-18 ABI, 0.5 km GeoColor{night_note} via Satpy / US Census / "
-         "OpenStreetMap — Ingalls Weather",
+         "OpenStreetMap / EIA — Ingalls Weather",
          fontproperties=f_reg, fontsize=8.5, color="#5a584f", ha="center")
 
 os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

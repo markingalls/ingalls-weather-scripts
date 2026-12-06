@@ -6,6 +6,10 @@ city labels match the style of the geologic maps
 (`county-geology-map/`): blue freeways, orange US routes, tan state
 highways, each with a thin white glow; black city dots with white-haloed
 Poppins labels. County lines are faint, and the OR/WA line is dashed.
+The two natural gas plants just south of town are red dots: Hermiston
+Power Partnership (629 MW) and Hermiston Generating Plant (464 MW). Their
+locations come from EIA's Power Plants layer (EIA-860) and are set in
+`GAS_PLANTS` in `build_map.py`.
 
 ## Files
 
