@@ -33,7 +33,8 @@ WATER_COLOR = "#D2E8F3"
 WATER_LABEL_COLOR = "#6f98b0"
 LAND_COLOR = "#e3e1da"
 COAST_COLOR = "#9a978c"
-CIRCLE_COLOR = "#4f6f82"
+CIRCLE_COLOR = "#4f6f82"        # Midway (not in the county or state)
+COUNTY_CIRCLE_COLOR = "#D7301F" # Honolulu County
 ISLAND_LABEL_COLOR = "#2b2a26"
 HAWAIIAN_NAME_COLOR = "#5a584f"
 
@@ -88,10 +89,12 @@ ax.add_geometries(land, crs=pc, facecolor=LAND_COLOR, edgecolor=COAST_COLOR,
                    linewidth=0.6, zorder=2)
 
 # ---------- outlying (Northwestern Hawaiian) islands, circled ----------
-# (English name, Hawaiian name, lon, lat, label side, part of the state?)
+# (English name, Hawaiian name, lon, lat, label side, in Honolulu County?)
+# Every Northwestern Hawaiian Island that belongs to the state is part of
+# the City and County of Honolulu, and gets a red ring like O'ahu's.
 # Midway is geographically part of the chain but is a U.S. territory, not
 # part of the State of Hawaii (and so isn't in the Census county data):
-# it's circled dashed and called out in the legend.
+# its ring is dashed grey-blue and called out in the legend.
 OUTLYING = [
     ("Nihoa", None, -161.92, 23.06, "below", True),
     ("Necker", "Mokumanamana", -164.70, 23.575, "above", True),
@@ -110,7 +113,9 @@ CIRCLE_RADIUS_M = 38_000
 for eng, haw, lon, lat, side, in_state in OUTLYING:
     x, y = proj.transform_point(lon, lat, pc)
     ax.add_patch(Circle((x, y), CIRCLE_RADIUS_M, transform=ax.transData,
-                        facecolor="none", edgecolor=CIRCLE_COLOR, linewidth=1.6,
+                        facecolor="none",
+                        edgecolor=COUNTY_CIRCLE_COLOR if in_state else CIRCLE_COLOR,
+                        linewidth=1.8 if in_state else 1.6,
                         linestyle="-" if in_state else (0, (3, 2)), zorder=6))
     label = eng if haw is None else f"{eng}\n({haw})"
     if not in_state:
@@ -144,7 +149,7 @@ MAIN = [
     (f"Ni{OK}ihau", -160.15, 21.62, "left"),
     (f"Kaua{OK}i", -159.50, 22.42, "above"),
     (f"O{OK}ahu", -158.00, 21.90, "above"),
-    (f"Moloka{OK}i", -156.95, 21.42, "above"),
+    (f"Moloka{OK}i", -156.70, 21.40, "above"),
     (f"L\u0101na{OK}i", -157.20, 20.55, "left"),
     ("Maui", -156.00, 21.10, "right"),
     (f"Kaho{OK}olawe", -156.60, 20.30, "below"),
@@ -156,6 +161,12 @@ for name, lon, lat, side in MAIN:
     t = ax.text(lon, lat, name, transform=pc, ha=ha, va=va,
                 fontproperties=f_med, fontsize=10, color=ISLAND_LABEL_COLOR, zorder=9)
     t.set_path_effects([pe.withStroke(linewidth=2.0, foreground=WATER_COLOR)])
+
+# O'ahu -- the rest of Honolulu County -- gets a larger red ring around the
+# whole island.
+_x, _y = proj.transform_point(-157.98, 21.47, pc)
+ax.add_patch(Circle((_x, _y), 52_000, transform=ax.transData, facecolor="none",
+                    edgecolor=COUNTY_CIRCLE_COLOR, linewidth=1.8, zorder=6))
 
 # Honolulu (state capital)
 ax.plot(-157.8583, 21.3069, marker="*", markersize=11, color="black",
@@ -188,12 +199,12 @@ else:
 legend_handles = [
     Patch(facecolor=LAND_COLOR, edgecolor=COAST_COLOR, label="Land"),
     Line2D([], [], marker="o", linestyle="none", markersize=11, markerfacecolor="none",
-           markeredgecolor=CIRCLE_COLOR, markeredgewidth=1.6,
-           label="Outlying island (circled)"),
+           markeredgecolor=COUNTY_CIRCLE_COLOR, markeredgewidth=1.8,
+           label="Honolulu County"),
     Line2D([], [], marker="*", linestyle="none", markersize=11, color="black",
            markeredgecolor="white", label="Honolulu (state capital)"),
     Line2D([], [], linestyle="none",
-           label="* Midway: U.S. territory, not\n   part of the State of Hawai\u2018i"),
+           label="* Midway: U.S. territory, not part\n   of Honolulu County or the State"),
 ]
 leg = fig.legend(handles=legend_handles, loc="lower left",
                  bbox_to_anchor=(map_pos.x0 + 0.012, map_pos.y0 + 0.012),

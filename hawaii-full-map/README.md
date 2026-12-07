@@ -7,14 +7,18 @@ Big Island -- in the same full-bleed look as
 NearsidePerspective projection, legend bottom-left and logo bottom-right,
 no title, frame, or margin. No weather data.
 
-The Northwestern Hawaiian Islands (Papahānaumokuākea) are a pixel or two
-across at this scale, so each one is circled -- a fixed 38 km-radius ring,
+Every island in Honolulu County is circled in red: Oʻahu, plus each
+Northwestern Hawaiian Island (Papahānaumokuākea) that belongs to the
+state, all of which are part of the City and County of Honolulu. Those
+outlying islands are a pixel or two across at this scale, so the ring is
+also what makes them findable -- a fixed 38 km-radius ring,
 drawn in projected metres so every ring is the same true size and wide
 enough to enclose the scattered islets of French Frigate Shoals and Pearl
 and Hermes Atoll -- and labelled with its English and Hawaiian names.
-Midway Atoll is geographically part of the chain but is a U.S. territory,
-not part of the State of Hawaiʻi, so its ring is dashed and the legend
-says so.
+(Oʻahu's ring is larger, 52 km, to enclose the whole island.) Midway
+Atoll is geographically part of the chain but is a U.S. territory, not
+part of Honolulu County or the State of Hawaiʻi, so its ring is dashed
+grey-blue instead of red and the legend says so.
 
 ## Usage
 

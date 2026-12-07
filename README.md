@@ -63,8 +63,9 @@ workflows. Each project lives in its own directory with its own README.
   full-bleed style: towns, ranges, urban-area shading, runways; no
   weather data.
 - [`hawaii-full-map/`](hawaii-full-map/) — the entire Hawaiian chain, Kure
-  Atoll to the Big Island, with each Northwestern Hawaiian Island
-  circled; same full-bleed style, no weather data.
+  Atoll to the Big Island, with every Honolulu County island (Oʻahu and
+  the Northwestern Hawaiian Islands) circled in red; same full-bleed
+  style, no weather data.
 
 ## Shared resources
 
