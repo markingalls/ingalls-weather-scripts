@@ -6,8 +6,7 @@ pastel-blue ocean, Columbia Basin land/road palette, Poppins labels,
 NearsidePerspective projection, legend bottom-left and logo bottom-right,
 no title, frame, or margin. No weather data: land with Census urban-area
 shading, interstates, state highways, the local street grid, airport
-runways, neighborhood and water labels, three summits (Diamond Head,
-Koko Crater, Punchbowl), and an HNL airport label.
+runways, neighborhood and water labels, and an HNL airport label.
 
 ## Usage
 
@@ -51,7 +50,7 @@ reachable from the build environment, so these are Census-only.)
 
 ## Notes
 
-- Extent, neighborhood / water labels, summits, and the airport are all
+- Extent, neighborhood / water labels, and the airport label are all
   defined near the top of `build_map.py` -- edit directly to adjust.
 - Poppins has no glyph for the Hawaiian ʻokina (U+02BB), so labels use a
   left single quote (U+2018), the usual typographic stand-in.

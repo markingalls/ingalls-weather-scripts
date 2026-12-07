@@ -118,17 +118,6 @@ ax.add_geometries(motorway_geoms, crs=pc, facecolor="none", edgecolor=MOTORWAY_C
                    linewidth=2.0, zorder=6)
 
 
-def label_offset(side, dx, dy):
-    """(x offset, y offset, ha, va) for a label placed `side` of its marker:
-    "right"/"left" beside it, "above"/"below" centered over/under it."""
-    return {
-        "right": (dx, 0, "left", "center"),
-        "left": (-dx, 0, "right", "center"),
-        "above": (0, dy, "center", "bottom"),
-        "below": (0, -dy, "center", "top"),
-    }[side]
-
-
 # ---------- water labels (letter-spaced caps) ----------
 waters = [
     (f"MĀMALA BAY", -157.895, 21.270),
@@ -166,21 +155,6 @@ for name, lon, lat in neighborhoods:
                 fontproperties=f_med, fontsize=12, color="#2b2a26", zorder=9)
     t.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white", alpha=0.75)])
 
-# ---------- summits ----------
-peaks = [
-    (f"Diamond Head (Lē{OK}ahi)", 761, -157.8040, 21.2620, "below"),
-    ("Koko Crater", 1208, -157.6806, 21.2817, "below"),
-    (f"Punchbowl (Pūowaina)", 499, -157.8461, 21.3133, "above"),
-]
-for name, elev, lon, lat, side in peaks:
-    ax.plot(lon, lat, marker="^", markersize=8, color="#6b675c",
-            markeredgecolor="white", markeredgewidth=0.7, transform=pc, zorder=8)
-    ox, oy, ha, va = label_offset(side, 0.004, 0.0035)
-    t = ax.text(lon + ox, lat + oy, f"{name}\n{elev:,} ft", transform=pc, ha=ha,
-                va=va, multialignment="center", fontproperties=f_reg, fontsize=9,
-                color="#5a584f", linespacing=1.0, zorder=9)
-    t.set_path_effects([pe.withStroke(linewidth=1.8, foreground="white", alpha=0.7)])
-
 # ---------- airport (label only -- the runways mark it) ----------
 t = ax.text(-157.926, 21.300, "Daniel K. Inouye\nInt\u2019l Airport (HNL)", transform=pc,
             ha="center", va="top", multialignment="center", fontproperties=f_med,
@@ -215,8 +189,6 @@ legend_handles = [
     Line2D([], [], color=MOTORWAY_COLOR, linewidth=2.6, label="Interstate"),
     Line2D([], [], color=TRUNK_COLOR, linewidth=2.0, label="State highway"),
     Line2D([], [], color=LOCAL_ROAD_COLOR, linewidth=1.2, label="Local street"),
-    Line2D([], [], marker="^", linestyle="none", markersize=8, color="#6b675c",
-           markeredgecolor="white", label="Summit"),
     Patch(facecolor=URBAN_COLOR, edgecolor="none", label="Urban area"),
     Patch(facecolor=RUNWAY_COLOR, edgecolor="none", label="Runway"),
 ]
