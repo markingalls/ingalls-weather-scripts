@@ -237,7 +237,7 @@ legend_handles = [
            markeredgecolor=COUNTY_CIRCLE_COLOR, markeredgewidth=1.8,
            label="Honolulu County"),
     Line2D([], [], color=GC_COLOR, linewidth=1.5, linestyle=(0, (6, 3)),
-           label="Great circle, Honolulu to Kure"),
+           label="Honolulu to Kure"),
     Line2D([], [], marker="*", linestyle="none", markersize=11, color="black",
            markeredgecolor="white", label="Honolulu (state capital)"),
     Line2D([], [], linestyle="none",
