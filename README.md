@@ -62,6 +62,9 @@ workflows. Each project lives in its own directory with its own README.
 - [`oahu-map/`](oahu-map/) — island-scale Oʻahu basemap in the same
   full-bleed style: towns, ranges, urban-area shading, runways; no
   weather data.
+- [`hawaii-full-map/`](hawaii-full-map/) — the entire Hawaiian chain, Kure
+  Atoll to the Big Island, with each Northwestern Hawaiian Island
+  circled; same full-bleed style, no weather data.
 
 ## Shared resources
 
