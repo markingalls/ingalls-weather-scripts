@@ -13,8 +13,9 @@ Denver is only 1,021 mi, so it overshot into the Oklahoma Panhandle.
 Omaha makes the cleaner comparison.)
 
 Same full-bleed look as the Hawaii maps: pastel-blue ocean, land tone and
-state lines from the Columbia Basin palette, legend bottom-left, logo
-bottom-right, no title, frame, or margin. No weather data.
+state lines from the Columbia Basin palette, logo bottom-right, no
+title, frame, or margin -- and, unlike the others, no legend. No weather
+data.
 
 ## Usage
 

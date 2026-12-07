@@ -5,8 +5,8 @@ laid out from Seattle along the great circle toward Omaha. Seattle to
 Omaha is itself 1,370 mi, so the line ends just ~1.5 mi past downtown
 Omaha, across the Missouri in Council Bluffs, IA -- at this scale, on
 Omaha. Same full-bleed look as the
-Hawaii maps (pastel-blue ocean, legend bottom-left, logo bottom-right, no
-title or frame).
+Hawaii maps (pastel-blue ocean, logo bottom-right, no title or frame) --
+but no legend.
 
     python3 build_map.py          # writes output/seattle_distance_map.png
 """
@@ -18,7 +18,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 import matplotlib.patheffects as pe
-from matplotlib.lines import Line2D
 import cartopy.crs as ccrs
 import shapely
 from shapely.geometry import shape, box
@@ -187,19 +186,6 @@ if os.path.exists(LOGO_PATH):
     logo_ax.axis("off")
 else:
     print(f"NOTE: no logo found at {LOGO_PATH} -- skipping logo placement.")
-
-# ---------- legend ----------
-legend_handles = [
-    Line2D([], [], color=LINE_COLOR, linewidth=2.0, linestyle=(0, (6, 3)),
-           label="Seattle to Omaha,\nsame distance as Honolulu to Kure"),
-]
-leg = fig.legend(handles=legend_handles, loc="lower left",
-                 bbox_to_anchor=(map_pos.x0 + 0.012, map_pos.y0 + 0.012),
-                 bbox_transform=fig.transFigure,
-                 frameon=True, facecolor="white", edgecolor="#d8d5cc",
-                 framealpha=1.0, prop=f_reg, fontsize=10, borderpad=0.8,
-                 handlelength=3.0)
-leg.get_frame().set_linewidth(0.8)
 
 os.makedirs("output", exist_ok=True)
 plt.savefig("output/seattle_distance_map.png", facecolor=fig.get_facecolor())
