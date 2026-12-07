@@ -1,11 +1,14 @@
 # Hawaii Basemap
 
 Styled reference map of the main Hawaiian Islands (Niʻihau to the Big
-Island) in the same look as the Columbia Basin maps -- same palette,
-Poppins labels, NearsidePerspective projection, framed map with the logo
-bottom-right. No weather data: just land, county lines, major roads,
-towns, island names, and four summit markers (Mauna Kea, Mauna Loa,
-Haleakalā, Waiʻaleʻale). Useful on its own or as the starting point for
+Island) in the Columbia Basin maps' style -- same land palette, roads,
+Poppins labels, NearsidePerspective projection -- with the pastel-blue
+ocean from `tpw-wm6-ensemble-map/`. Full-bleed: no title, frame, or
+margin, only the legend (bottom-left) and logo (bottom-right) on top of
+the map; the figure is sized to the projection's own aspect ratio so the
+map fills it edge to edge. No weather data: just land, county lines,
+major roads, six towns, island names, and four summit markers (Mauna
+Kea, Mauna Loa, Haleakalā, Waiʻaleʻale). Useful on its own or as the starting point for
 any future Hawaii weather map.
 
 ## Usage

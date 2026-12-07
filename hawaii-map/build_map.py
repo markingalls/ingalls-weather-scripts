@@ -29,8 +29,7 @@ f_med = fm.FontProperties(fname=FONT_DIR + "Poppins-Medium.ttf")
 OK = "‘"
 
 # ---------- colors (shared Ingalls Weather basemap palette) ----------
-BG_COLOR = "#f7f6f2"
-WATER_COLOR = "white"
+WATER_COLOR = "#D2E8F3"  # pastel blue, same ocean as tpw-wm6-ensemble-map
 LAND_COLOR = "#e3e1da"
 COAST_COLOR = "#9a978c"
 COUNTY_COLOR = "#c7c4b8"
@@ -41,7 +40,7 @@ ISLAND_LABEL_COLOR = "#8a877c"
 # ---------- extent / projection ----------
 # Ni'ihau (W) to the Big Island (E). The Northwestern Hawaiian Islands in
 # the Honolulu County polygon fall outside this box and get clipped off.
-EXTENT = [-160.75, -154.45, 18.75, 22.45]
+EXTENT = [-161.15, -154.05, 18.40, 22.75]
 CENTER_LON, CENTER_LAT = -157.60, 20.6
 
 proj = ccrs.NearsidePerspective(central_longitude=CENTER_LON,
@@ -49,11 +48,19 @@ proj = ccrs.NearsidePerspective(central_longitude=CENTER_LON,
                                  satellite_height=4_000_000)
 pc = ccrs.PlateCarree()
 
-fig = plt.figure(figsize=(12, 8.3), dpi=200)
-fig.patch.set_facecolor(BG_COLOR)
-ax = fig.add_axes([0.04, 0.045, 0.92, 0.80], projection=proj)
+# Full-bleed: no title/margin, the map fills the whole image. Cartopy
+# shrinks the axes to keep the projection's aspect ratio, so measure where
+# it landed and resize the figure to exactly that box.
+FIG_W = 12
+fig = plt.figure(figsize=(FIG_W, FIG_W), dpi=200)
+ax = fig.add_axes([0, 0, 1, 1], projection=proj)
 ax.set_facecolor(WATER_COLOR)
 ax.set_extent(EXTENT, crs=pc)
+fig.canvas.draw()
+_pos = ax.get_position()
+fig.set_size_inches(FIG_W, FIG_W * _pos.height / _pos.width)
+ax.set_position([0, 0, 1, 1])
+fig.patch.set_facecolor(WATER_COLOR)
 
 MAPS_DIR = "../maps"
 clip_box = box(EXTENT[0] - 1, EXTENT[2] - 1, EXTENT[1] + 1, EXTENT[3] + 1)
@@ -121,7 +128,7 @@ for name, lon, lat, ha in islands:
 peaks = [
     (f"Mauna Kea", 13803, -155.4681, 19.8207, "right"),
     (f"Mauna Loa", 13679, -155.6030, 19.4756, "left"),
-    (f"Haleakalā", 10023, -156.2533, 20.7097, "below"),
+    (f"Haleakalā", 10023, -156.2533, 20.7097, "right"),
     (f"Wai{OK}ale{OK}ale", 5148, -159.4975, 22.0750, "left"),
 ]
 for name, elev, lon, lat, side in peaks:
@@ -135,29 +142,12 @@ for name, elev, lon, lat, side in peaks:
 
 # ---------- city labels ----------
 cities = [
-    # Kaua'i
     (f"Līhu{OK}e", -159.3711, 21.9789, "right"),
-    (f"Kapa{OK}a", -159.3188, 22.0881, "right"),
-    ("Waimea", -159.6703, 21.9572, "left"),
-    # O'ahu
     ("Honolulu", -157.8583, 21.3069, "right"),
-    ("Kailua", -157.7394, 21.4022, "right"),
-    ("Kapolei", -158.0865, 21.3354, "left"),
-    (f"Hale{OK}iwa", -158.1048, 21.5928, "left"),
-    # Moloka'i / Lana'i
     ("Kaunakakai", -157.0226, 21.0906, "left"),
-    (f"Lāna{OK}i City", -156.9227, 20.8275, "left"),
-    # Maui
     ("Kahului", -156.4729, 20.8893, "right"),
-    ("Lahaina", -156.6825, 20.8783, "above"),
-    ("Kihei", -156.4469, 20.7644, "left"),
-    ("Hāna", -155.9903, 20.7575, "right"),
-    # Hawai'i (Big Island)
-    ("Hilo", -155.0868, 19.7241, "right"),
     ("Kailua-Kona", -155.9969, 19.6400, "left"),
-    ("Waimea", -155.6713, 20.0230, "left"),
-    (f"Nā{OK}ālehu", -155.5874, 19.0631, "left"),
-    ("Pāhoa", -154.9445, 19.4945, "right"),
+    ("Hilo", -155.0868, 19.7241, "right"),
 ]
 for name, lon, lat, side in cities:
     ax.plot(lon, lat, marker="o", markersize=4, color="black",
@@ -167,16 +157,14 @@ for name, lon, lat, side in cities:
                   fontproperties=f_med, fontsize=11, color="black", zorder=9)
     txt.set_path_effects([pe.withStroke(linewidth=1.65, foreground="white", alpha=0.6)])
 
-# ---------- frame ----------
-ax.spines["geo"].set_edgecolor("black")
-ax.spines["geo"].set_linewidth(1.6)
+# ---------- no frame (full-bleed) ----------
+ax.spines["geo"].set_visible(False)
 
 # Cartopy shrinks the axes box to preserve the projection's aspect ratio;
 # read back where it actually landed so the title/legend/logo align to it.
 fig.canvas.draw()
 map_pos = ax.get_position()
-left_x, right_x, top_y = map_pos.x0, map_pos.x1, map_pos.y1
-center_x = (map_pos.x0 + map_pos.x1) / 2
+left_x = map_pos.x0
 
 # ---------- logo (bottom-right, ~8% of map width, ~22px inset) ----------
 LOGO_PATH = "../assets/ingalls_weather_logo.png"
@@ -198,14 +186,6 @@ if os.path.exists(LOGO_PATH):
 else:
     print(f"NOTE: no logo found at {LOGO_PATH} -- skipping logo placement.")
 
-# ---------- title / subtitle ----------
-subtitle_y = top_y + 0.018
-title_y = subtitle_y + 0.035
-fig.text(left_x, title_y, f"Hawai{OK}i", fontproperties=f_bold, fontsize=22,
-         color="#2b2a26")
-fig.text(left_x, subtitle_y, "The main Hawaiian Islands", fontproperties=f_reg,
-         fontsize=12, color="#5a584f")
-
 # ---------- legend ----------
 legend_handles = [
     Line2D([], [], color=MOTORWAY_COLOR, linewidth=2.2, label="Interstate / primary road"),
@@ -221,11 +201,6 @@ leg = fig.legend(handles=legend_handles, loc="lower left",
                  framealpha=1.0, prop=f_reg, fontsize=10, borderpad=0.8)
 leg.get_frame().set_linewidth(0.8)
 
-# ---------- attribution ----------
-fig.text(center_x, 0.02, "US Census (coastline, counties, roads) — Ingalls Weather",
-         fontproperties=f_reg, fontsize=9, color="#5a584f", ha="center")
-
 os.makedirs("output", exist_ok=True)
-plt.savefig("output/hawaii_map.png", facecolor=fig.get_facecolor(),
-            bbox_inches="tight", pad_inches=0.15)
+plt.savefig("output/hawaii_map.png", facecolor=fig.get_facecolor())
 print("saved output/hawaii_map.png")
