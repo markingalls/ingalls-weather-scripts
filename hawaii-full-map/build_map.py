@@ -18,6 +18,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Circle
 import cartopy.crs as ccrs
 from shapely.geometry import shape
+from pyproj import Geod
 
 # ---------- fonts ----------
 FONT_DIR = "/usr/share/fonts/truetype/google-fonts/"
@@ -168,6 +169,40 @@ _x, _y = proj.transform_point(-157.98, 21.47, pc)
 ax.add_patch(Circle((_x, _y), 52_000, transform=ax.transData, facecolor="none",
                     edgecolor=COUNTY_CIRCLE_COLOR, linewidth=1.8, zorder=6))
 
+# ---------- great circle: downtown Honolulu -> Kure Atoll ----------
+# ccrs.Geodetic() makes cartopy draw the shortest path on the globe (a
+# great circle) rather than a straight line in lon/lat; the distance is
+# the WGS84 geodesic from pyproj.
+GC_START = (-157.8614, 21.3089)   # downtown Honolulu
+GC_END = (-178.3100, 28.3900)     # Kure Atoll
+GC_COLOR = "#2b2a26"
+_, _, gc_m = Geod(ellps="WGS84").inv(*GC_START, *GC_END)
+gc_mi, gc_km = gc_m / 1609.344, gc_m / 1000
+ax.plot([GC_START[0], GC_END[0]], [GC_START[1], GC_END[1]],
+        transform=ccrs.Geodetic(), color=GC_COLOR, linewidth=1.5,
+        linestyle=(0, (6, 3)), zorder=5.5)
+# Distance label partway along the arc (GC_LABEL_FRAC of the way from
+# Honolulu -- the open stretch between Gardner and Laysan; the true
+# midpoint lands on Gardner's ring), rotated to the local direction.
+GC_LABEL_FRAC = 0.66
+_g = Geod(ellps="WGS84")
+_mid_lon, _mid_lat, _ = _g.fwd(*GC_START, _g.inv(*GC_START, *GC_END)[0], gc_m * GC_LABEL_FRAC)
+_a = proj.transform_point(*_g.fwd(_mid_lon, _mid_lat, _g.inv(_mid_lon, _mid_lat, *GC_END)[0], -50_000)[:2], pc)
+_b = proj.transform_point(*_g.fwd(_mid_lon, _mid_lat, _g.inv(_mid_lon, _mid_lat, *GC_END)[0], 50_000)[:2], pc)
+_rot = math.degrees(math.atan2(_b[1] - _a[1], _b[0] - _a[0]))
+if _rot > 90 or _rot < -90:
+    _rot += 180
+_mx, _my = proj.transform_point(_mid_lon, _mid_lat, pc)
+# nudge the label just off the line (perpendicular, toward the north side)
+_off = -45_000
+_nx, _ny = math.sin(math.radians(_rot)), -math.cos(math.radians(_rot))
+t = ax.text(_mx + _nx * _off, _my + _ny * _off,
+            f"{gc_mi:,.0f} mi  \u00b7  {gc_km:,.0f} km",
+            transform=ax.transData, ha="center", va="center", rotation=_rot,
+            rotation_mode="anchor", fontproperties=f_med, fontsize=10.5,
+            color=GC_COLOR, zorder=9)
+t.set_path_effects([pe.withStroke(linewidth=2.2, foreground=WATER_COLOR)])
+
 # Honolulu (state capital)
 ax.plot(-157.8583, 21.3069, marker="*", markersize=11, color="black",
         markeredgecolor="white", markeredgewidth=0.6, transform=pc, zorder=8)
@@ -201,6 +236,8 @@ legend_handles = [
     Line2D([], [], marker="o", linestyle="none", markersize=11, markerfacecolor="none",
            markeredgecolor=COUNTY_CIRCLE_COLOR, markeredgewidth=1.8,
            label="Honolulu County"),
+    Line2D([], [], color=GC_COLOR, linewidth=1.5, linestyle=(0, (6, 3)),
+           label="Great circle, Honolulu to Kure"),
     Line2D([], [], marker="*", linestyle="none", markersize=11, color="black",
            markeredgecolor="white", label="Honolulu (state capital)"),
     Line2D([], [], linestyle="none",

@@ -20,6 +20,13 @@ Atoll is geographically part of the chain but is a U.S. territory, not
 part of Honolulu County or the State of Hawaiʻi, so its ring is dashed
 grey-blue instead of red and the legend says so.
 
+A dashed great-circle line runs from downtown Honolulu to Kure Atoll,
+drawn with cartopy's `ccrs.Geodetic()` transform (the true shortest path
+on the globe, not a straight line in lon/lat) and labelled with its WGS84
+geodesic distance from `pyproj` (1,371 mi / 2,207 km). The label sits
+`GC_LABEL_FRAC` of the way along the arc rather than at its midpoint,
+which falls on Gardner Pinnacles' ring.
+
 ## Usage
 
 Run from inside this directory (paths to `../maps/` and `../assets/` are
