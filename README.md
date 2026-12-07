@@ -66,6 +66,9 @@ workflows. Each project lives in its own directory with its own README.
   Atoll to the Big Island, with every Honolulu County island (Oʻahu and
   the Northwestern Hawaiian Islands) circled in red; same full-bleed
   style, no weather data.
+- [`seattle-distance-map/`](seattle-distance-map/) — the Honolulu-to-Kure
+  distance (1,371 mi) laid out from Seattle along the great circle toward
+  Denver, for scale; it ends in the Oklahoma Panhandle.
 
 ## Shared resources
 
