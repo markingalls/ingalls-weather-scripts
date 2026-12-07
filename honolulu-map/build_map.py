@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 import matplotlib.patheffects as pe
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 import cartopy.crs as ccrs
 from shapely.geometry import shape, box
 
@@ -32,6 +33,8 @@ WATER_COLOR = "#D2E8F3"     # pastel blue, same ocean as tpw-wm6-ensemble-map
 WATER_LABEL_COLOR = "#6f98b0"
 LAND_COLOR = "#e3e1da"
 COAST_COLOR = "#9a978c"
+URBAN_COLOR = "#d5cfbf"      # Census urban area -- a shade darker/warmer than land
+RUNWAY_COLOR = "#7d7a70"
 LOCAL_ROAD_COLOR = "#c4c1b6"  # street grid -- texture, not meant to read individually
 MOTORWAY_COLOR = "#8FB8E0"  # pastel blue -- interstates H-1/H-2/H-3, H-201
 TRUNK_COLOR = "#F2B880"     # pastel orange -- state highways / major arterials
@@ -78,6 +81,22 @@ ax.add_geometries(land, crs=pc, facecolor=LAND_COLOR, edgecolor="none", zorder=1
 ax.add_geometries([g.boundary for g in land], crs=pc, facecolor="none",
                    edgecolor=COAST_COLOR, linewidth=0.8, zorder=4.5)
 
+# ---------- urban area shading ----------
+# 2020 Census urban areas (Honolulu; Kailua--Kane'ohe), clipped to the
+# land polygon so the fill doesn't spill past the shoreline.
+from shapely.ops import unary_union
+land_union = unary_union(land)
+urban = [shape(f["geometry"]).intersection(land_union)
+         for f in load("oahu_urban_areas.geojson")]
+urban = [g for g in urban if not g.is_empty]
+ax.add_geometries(urban, crs=pc, facecolor=URBAN_COLOR, edgecolor="none", zorder=1.5)
+
+# ---------- runways ----------
+# OurAirports runway ends + widths, built into true-width rectangles
+# (water runways and closed runways excluded).
+runways = [shape(f["geometry"]) for f in load("oahu_runways.geojson")]
+ax.add_geometries(runways, crs=pc, facecolor=RUNWAY_COLOR, edgecolor="none", zorder=3)
+
 # ---------- roads ----------
 local = [shape(f["geometry"]) for f in load("honolulu_local_roads.geojson")]
 ax.add_geometries(local, crs=pc, facecolor="none", edgecolor=LOCAL_ROAD_COLOR,
@@ -112,7 +131,6 @@ def label_offset(side, dx, dy):
 
 # ---------- water labels (letter-spaced caps) ----------
 waters = [
-    ("PEARL\nHARBOR", -157.988, 21.366),
     (f"MĀMALA BAY", -157.895, 21.270),
     ("MAUNALUA BAY", -157.735, 21.258),
 ]
@@ -163,14 +181,10 @@ for name, elev, lon, lat, side in peaks:
                 color="#5a584f", linespacing=1.0, zorder=9)
     t.set_path_effects([pe.withStroke(linewidth=1.8, foreground="white", alpha=0.7)])
 
-# ---------- airport ----------
-AIRPORT = ("Daniel K. Inouye\nInt’l Airport (HNL)", -157.9225, 21.3187)
-name, lon, lat = AIRPORT
-ax.plot(lon, lat, marker="s", markersize=7, color="black",
-        markeredgecolor="white", markeredgewidth=0.7, transform=pc, zorder=8)
-t = ax.text(lon, lat - 0.004, name, transform=pc, ha="center", va="top",
-            multialignment="center", fontproperties=f_med, fontsize=10,
-            color="black", linespacing=1.05, zorder=9)
+# ---------- airport (label only -- the runways mark it) ----------
+t = ax.text(-157.926, 21.300, "Daniel K. Inouye\nInt\u2019l Airport (HNL)", transform=pc,
+            ha="center", va="top", multialignment="center", fontproperties=f_med,
+            fontsize=10, color="black", linespacing=1.05, zorder=9)
 t.set_path_effects([pe.withStroke(linewidth=1.8, foreground="white", alpha=0.7)])
 
 fig.canvas.draw()
@@ -203,8 +217,8 @@ legend_handles = [
     Line2D([], [], color=LOCAL_ROAD_COLOR, linewidth=1.2, label="Local street"),
     Line2D([], [], marker="^", linestyle="none", markersize=8, color="#6b675c",
            markeredgecolor="white", label="Summit"),
-    Line2D([], [], marker="s", linestyle="none", markersize=7, color="black",
-           markeredgecolor="white", label="Airport"),
+    Patch(facecolor=URBAN_COLOR, edgecolor="none", label="Urban area"),
+    Patch(facecolor=RUNWAY_COLOR, edgecolor="none", label="Runway"),
 ]
 leg = fig.legend(handles=legend_handles, loc="lower left",
                  bbox_to_anchor=(map_pos.x0 + 0.012, map_pos.y0 + 0.012),

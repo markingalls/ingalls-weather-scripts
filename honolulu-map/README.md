@@ -4,9 +4,10 @@ Styled reference map of urban Honolulu -- Pearl Harbor east to Koko
 Crater -- in the same full-bleed look as [`../hawaii-map/`](../hawaii-map/):
 pastel-blue ocean, Columbia Basin land/road palette, Poppins labels,
 NearsidePerspective projection, legend bottom-left and logo bottom-right,
-no title, frame, or margin. No weather data: land, interstates, state
-highways, the local street grid, neighborhood and water labels, three
-summits (Diamond Head, Koko Crater, Punchbowl), and HNL airport.
+no title, frame, or margin. No weather data: land with Census urban-area
+shading, interstates, state highways, the local street grid, airport
+runways, neighborhood and water labels, three summits (Diamond Head,
+Koko Crater, Punchbowl), and an HNL airport label.
 
 ## Usage
 
@@ -20,8 +21,8 @@ python3 build_map.py   # render output/honolulu_map.png
 
 ## Data
 
-Three Oʻahu basemap files live in [`../maps/`](../maps/), all built from
-US Census TIGER/Line 2023:
+Oʻahu basemap files in [`../maps/`](../maps/) -- all but the runways
+built from US Census TIGER/Line 2023:
 
 - `oahu_land.geojson` -- every 2020 Census block on Oʻahu with land area
   (`tl_2023_15_tabblock20`, `ALAND20 > 0`), dissolved into one land
@@ -35,6 +36,15 @@ US Census TIGER/Line 2023:
   kept in the file but not drawn here.
 - `honolulu_local_roads.geojson` -- local streets (S1400) from the same
   file, clipped to the map's area, drawn as a faint street-grid texture.
+- `oahu_urban_areas.geojson` -- 2020 Census urban areas on Oʻahu
+  (`tl_2023_us_uac20`: Honolulu; Kailua--Kaneohe; Laie--Hauula;
+  Pupukea), clipped to the island. Shaded a shade darker than land, and
+  clipped again to `oahu_land` at render time so the fill stops at the
+  shoreline.
+- `oahu_runways.geojson` -- every open, non-water runway on Oʻahu (HNL,
+  Kalaeloa, Kāneʻohe Bay MCAS, Wheeler, Dillingham, Ford Island), built
+  as true-width rectangles from [OurAirports](https://ourairports.com/data/)'
+  runway end coordinates and widths (public domain).
 
 (OpenStreetMap, the source of the Columbia Basin road files, wasn't
 reachable from the build environment, so these are Census-only.)
