@@ -67,8 +67,8 @@ workflows. Each project lives in its own directory with its own README.
   the Northwestern Hawaiian Islands) circled in red; same full-bleed
   style, no weather data.
 - [`seattle-distance-map/`](seattle-distance-map/) — the Honolulu-to-Kure
-  distance (1,371 mi) laid out from Seattle along the great circle toward
-  Denver, for scale; it ends in the Oklahoma Panhandle.
+  distance (1,371 mi) laid out from Seattle along the great circle,
+  for scale; Seattle to Omaha (1,370 mi) is a near-exact match.
 
 ## Shared resources
 

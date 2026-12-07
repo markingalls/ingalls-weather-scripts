@@ -3,11 +3,14 @@
 Companion to [`../hawaii-full-map/`](../hawaii-full-map/)'s
 Honolulu-to-Kure line, for a sense of scale: the same distance -- the
 WGS84 geodesic from downtown Honolulu to Kure Atoll, **1,371 mi /
-2,207 km** -- laid out from Seattle along the great circle toward Denver.
-Seattle to Denver is only 1,021 mi, so the line runs ~350 mi past Denver
-and ends at **36.52° N, 100.02° W**: the southeast corner of the Oklahoma
-Panhandle (Beaver County, checked against the Census county polygons),
-about 9 mi northeast of Follett, TX.
+2,207 km** -- laid out from Seattle along the great circle toward Omaha.
+Seattle to Omaha is itself 1,370 mi, so the line ends just ~1.5 mi past
+downtown Omaha (across the Missouri in Council Bluffs, IA) -- under a
+pixel at this scale, so Omaha's marker doubles as the line's end.
+
+(An earlier version pointed the line toward Denver instead; Seattle to
+Denver is only 1,021 mi, so it overshot into the Oklahoma Panhandle.
+Omaha makes the cleaner comparison.)
 
 Same full-bleed look as the Hawaii maps: pastel-blue ocean, land tone and
 state lines from the Columbia Basin palette, legend bottom-left, logo
@@ -22,11 +25,11 @@ python3 build_map.py   # render output/seattle_distance_map.png
 
 The distance and end point are computed at render time with `pyproj`
 (`Geod.inv` for Honolulu->Kure, then `Geod.fwd` from Seattle along its
-initial azimuth toward Denver), and the line is drawn with cartopy's
+initial azimuth toward Omaha), and the line is drawn with cartopy's
 `ccrs.Geodetic()` transform, so it is the true great circle, not a
-straight line in lon/lat. Change `SEATTLE` / `DENVER` (or the Honolulu /
-Kure pair) at the top of `build_map.py` to try other routes; the
-end-point label text is hand-written and would need updating.
+straight line in lon/lat. The script prints the Seattle-Omaha distance
+and the computed end point. Change `SEATTLE` / `OMAHA` (or the Honolulu /
+Kure pair) at the top of `build_map.py` to try other routes.
 
 ## Data
 

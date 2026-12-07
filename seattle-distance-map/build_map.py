@@ -1,8 +1,10 @@
 """
 Companion to hawaii-full-map/'s Honolulu-to-Kure line: the same distance
 (the WGS84 geodesic from downtown Honolulu to Kure Atoll, ~1,371 mi),
-laid out from Seattle along the great circle toward Denver -- which it
-overshoots, ending in the Oklahoma Panhandle. Same full-bleed look as the
+laid out from Seattle along the great circle toward Omaha. Seattle to
+Omaha is itself 1,370 mi, so the line ends just ~1.5 mi past downtown
+Omaha, across the Missouri in Council Bluffs, IA -- at this scale, on
+Omaha. Same full-bleed look as the
 Hawaii maps (pastel-blue ocean, legend bottom-left, logo bottom-right, no
 title or frame).
 
@@ -33,7 +35,6 @@ LAND_COLOR = "#e3e1da"
 COUNTRY_EDGE = "#9a978c"
 STATE_EDGE = "#b9b6ac"
 LINE_COLOR = "#2b2a26"
-END_COLOR = "#D7301F"
 CONTEXT_CITY_COLOR = "#5a584f"
 
 # ---------- the line ----------
@@ -41,15 +42,15 @@ GEOD = Geod(ellps="WGS84")
 HONOLULU = (-157.8614, 21.3089)   # downtown Honolulu
 KURE = (-178.3100, 28.3900)       # Kure Atoll
 SEATTLE = (-122.3321, 47.6062)
-DENVER = (-104.9903, 39.7392)
+OMAHA = (-95.9345, 41.2565)
 _, _, DIST_M = GEOD.inv(*HONOLULU, *KURE)
-AZ_TO_DENVER, _, SEA_DEN_M = GEOD.inv(*SEATTLE, *DENVER)
-END_LON, END_LAT, _ = GEOD.fwd(*SEATTLE, AZ_TO_DENVER, DIST_M)
+AZ_TO_OMAHA, _, SEA_OMA_M = GEOD.inv(*SEATTLE, *OMAHA)
+END_LON, END_LAT, _ = GEOD.fwd(*SEATTLE, AZ_TO_OMAHA, DIST_M)
 dist_mi, dist_km = DIST_M / 1609.344, DIST_M / 1000
 
 # ---------- extent / projection ----------
-CENTER_LON, CENTER_LAT = -111.5, 42.0
-EXTENT = [-127.5, -92.5, 32.0, 50.6]
+CENTER_LON, CENTER_LAT = -109.0, 43.5
+EXTENT = [-127.0, -89.0, 36.0, 51.0]
 
 proj = ccrs.NearsidePerspective(central_longitude=CENTER_LON,
                                  central_latitude=CENTER_LAT,
@@ -108,20 +109,20 @@ ax.add_geometries(lakes, crs=pc, facecolor=WATER_COLOR, edgecolor=STATE_EDGE,
 ax.add_geometries(countries, crs=pc, facecolor="none", edgecolor=COUNTRY_EDGE,
                    linewidth=1.0, zorder=4)
 
-# ---------- the line: Seattle -> (through Denver) -> end point ----------
+# ---------- the line: Seattle -> end point (~1.5 mi past downtown Omaha) ----------
 ax.plot([SEATTLE[0], END_LON], [SEATTLE[1], END_LAT], transform=ccrs.Geodetic(),
         color=LINE_COLOR, linewidth=2.0, linestyle=(0, (6, 3)), zorder=6)
 
 # Distance label partway along the line, rotated to its local direction
-# and nudged off it to the north-east side.
+# and nudged off it to the south-west side (Helena sits just north).
 LABEL_FRAC = 0.33
-_lon, _lat, _ = GEOD.fwd(*SEATTLE, AZ_TO_DENVER, DIST_M * LABEL_FRAC)
+_lon, _lat, _ = GEOD.fwd(*SEATTLE, AZ_TO_OMAHA, DIST_M * LABEL_FRAC)
 _az = GEOD.inv(_lon, _lat, END_LON, END_LAT)[0]
 _a = proj.transform_point(*GEOD.fwd(_lon, _lat, _az, -50_000)[:2], pc)
 _b = proj.transform_point(*GEOD.fwd(_lon, _lat, _az, 50_000)[:2], pc)
 _rot = math.degrees(math.atan2(_b[1] - _a[1], _b[0] - _a[0]))
 _mx, _my = proj.transform_point(_lon, _lat, pc)
-_off = -40_000
+_off = 40_000
 _nx, _ny = math.sin(math.radians(_rot)), -math.cos(math.radians(_rot))
 t = ax.text(_mx + _nx * _off, _my + _ny * _off,
             f"{dist_mi:,.0f} mi  ·  {dist_km:,.0f} km",
@@ -135,11 +136,14 @@ CONTEXT = [
     ("Portland", -122.6765, 45.5231, "left"),
     ("Spokane", -117.4260, 47.6588, "right"),
     ("Boise", -116.2023, 43.6150, "left"),
+    ("Helena", -112.0391, 46.5891, "right"),
     ("Salt Lake City", -111.8910, 40.7608, "left"),
-    ("Cheyenne", -104.8202, 41.1400, "right"),
-    ("Amarillo", -101.8313, 35.2220, "left"),
-    ("Wichita", -97.3301, 37.6872, "right"),
-    ("Oklahoma City", -97.5164, 35.4676, "right"),
+    ("Billings", -108.5007, 45.7833, "right"),
+    ("Rapid City", -103.2310, 44.0805, "right"),
+    ("Denver", -104.9903, 39.7392, "left"),
+    ("Sioux Falls", -96.7311, 43.5446, "right"),
+    ("Minneapolis", -93.2650, 44.9778, "right"),
+    ("Kansas City", -94.5786, 39.0997, "right"),
 ]
 for name, lon, lat, side in CONTEXT:
     ax.plot(lon, lat, marker="o", markersize=3.5, color=CONTEXT_CITY_COLOR,
@@ -150,21 +154,16 @@ for name, lon, lat, side in CONTEXT:
                 color=CONTEXT_CITY_COLOR, zorder=8)
     t.set_path_effects([pe.withStroke(linewidth=1.8, foreground="white", alpha=0.6)])
 
-# ---------- Seattle, Denver, and the end point ----------
-for name, (lon, lat), side in [("Seattle", SEATTLE, "left"), ("Denver", DENVER, "left")]:
-    ax.plot(lon, lat, marker="o", markersize=6, color="black", markeredgecolor="white",
+# ---------- Seattle and Omaha ----------
+# The line's true end point is ~1.5 mi past downtown Omaha -- well under a
+# pixel here -- so Omaha's marker doubles as the end of the line.
+for name, (lon, lat), side in [("Seattle", SEATTLE, "left"), ("Omaha", OMAHA, "right")]:
+    ax.plot(lon, lat, marker="o", markersize=7, color="black", markeredgecolor="white",
             markeredgewidth=0.8, transform=pc, zorder=8)
-    t = ax.text(lon - 0.22, lat, name, transform=pc, ha="right", va="center",
-                fontproperties=f_med, fontsize=13, color="black", zorder=9)
+    dx = -0.25 if side == "left" else 0.25
+    t = ax.text(lon + dx, lat, name, transform=pc, ha="right" if side == "left" else "left",
+                va="center", fontproperties=f_med, fontsize=13, color="black", zorder=9)
     t.set_path_effects([pe.withStroke(linewidth=2.2, foreground="white", alpha=0.7)])
-
-ax.plot(END_LON, END_LAT, marker="X", markersize=11, color=END_COLOR,
-        markeredgecolor="white", markeredgewidth=0.9, transform=pc, zorder=8)
-t = ax.text(END_LON + 0.35, END_LAT + 0.05,
-            "Oklahoma Panhandle\n(Beaver County)", transform=pc, ha="left", va="center",
-            multialignment="left", fontproperties=f_med, fontsize=11,
-            color="black", linespacing=1.1, zorder=9)
-t.set_path_effects([pe.withStroke(linewidth=2.2, foreground="white", alpha=0.7)])
 
 fig.canvas.draw()
 map_pos = ax.get_position()
@@ -192,9 +191,7 @@ else:
 # ---------- legend ----------
 legend_handles = [
     Line2D([], [], color=LINE_COLOR, linewidth=2.0, linestyle=(0, (6, 3)),
-           label="Seattle toward Denver,\nsame distance as Honolulu to Kure"),
-    Line2D([], [], marker="X", linestyle="none", markersize=10, color=END_COLOR,
-           markeredgecolor="white", label="End point"),
+           label="Seattle to Omaha,\nsame distance as Honolulu to Kure"),
 ]
 leg = fig.legend(handles=legend_handles, loc="lower left",
                  bbox_to_anchor=(map_pos.x0 + 0.012, map_pos.y0 + 0.012),
@@ -206,6 +203,6 @@ leg.get_frame().set_linewidth(0.8)
 
 os.makedirs("output", exist_ok=True)
 plt.savefig("output/seattle_distance_map.png", facecolor=fig.get_facecolor())
-print(f"Seattle->Denver {SEA_DEN_M/1609.344:,.0f} mi; line {dist_mi:,.0f} mi; "
+print(f"Seattle->Omaha {SEA_OMA_M/1609.344:,.1f} mi; line {dist_mi:,.0f} mi; "
       f"ends {END_LAT:.3f}N {abs(END_LON):.3f}W")
 print("saved output/seattle_distance_map.png")
