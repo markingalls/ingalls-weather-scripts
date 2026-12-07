@@ -59,10 +59,14 @@ workflows. Each project lives in its own directory with its own README.
   Honolulu (Pearl Harbor to Koko Crater) in the same full-bleed style:
   full-resolution Census shoreline, street grid, neighborhoods; no
   weather data.
+- [`oahu-map/`](oahu-map/) — island-scale Oʻahu basemap in the same
+  full-bleed style: towns, ranges, urban-area shading, runways; no
+  weather data.
 
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
   roads) shared across mapping scripts, plus Hawaii-only counties,
-  roads, and Oʻahu land used by `hawaii-map/` and `honolulu-map/`.
+  roads, and Oʻahu land used by `hawaii-map/`, `honolulu-map/`,
+  and `oahu-map/`.
 - [`assets/`](assets/) — shared brand assets (logo, etc.).

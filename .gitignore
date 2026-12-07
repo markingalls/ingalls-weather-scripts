@@ -107,3 +107,4 @@ tpw-wm6-ensemble-map/output/*.npz
 tpw-wm6-ensemble-map/output/*.png
 hawaii-map/output/*.png
 honolulu-map/output/*.png
+oahu-map/output/*.png
