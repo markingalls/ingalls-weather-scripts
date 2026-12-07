@@ -55,10 +55,14 @@ workflows. Each project lives in its own directory with its own README.
 - [`hawaii-map/`](hawaii-map/) — styled reference basemap of the main
   Hawaiian Islands (land, counties, major roads, towns, summits) in the
   same look as the Columbia Basin maps; no weather data.
+- [`honolulu-map/`](honolulu-map/) — companion city-scale basemap of urban
+  Honolulu (Pearl Harbor to Koko Crater) in the same full-bleed style:
+  full-resolution Census shoreline, street grid, neighborhoods; no
+  weather data.
 
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
-  roads) shared across mapping scripts, plus Hawaii-only counties and
-  roads used by `hawaii-map/`.
+  roads) shared across mapping scripts, plus Hawaii-only counties,
+  roads, and Oʻahu land used by `hawaii-map/` and `honolulu-map/`.
 - [`assets/`](assets/) — shared brand assets (logo, etc.).

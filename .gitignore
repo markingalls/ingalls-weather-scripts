@@ -106,3 +106,4 @@ tri-cities-temp-chart/tri_cities_temp_chart*.png
 tpw-wm6-ensemble-map/output/*.npz
 tpw-wm6-ensemble-map/output/*.png
 hawaii-map/output/*.png
+honolulu-map/output/*.png
