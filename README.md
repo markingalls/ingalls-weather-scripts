@@ -52,9 +52,13 @@ workflows. Each project lives in its own directory with its own README.
   precipitable water for a single valid time, from the WindBorne
   WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest
   corner of Saskatchewan.
+- [`hawaii-map/`](hawaii-map/) — styled reference basemap of the main
+  Hawaiian Islands (land, counties, major roads, towns, summits) in the
+  same look as the Columbia Basin maps; no weather data.
 
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
-  roads) shared across mapping scripts.
+  roads) shared across mapping scripts, plus Hawaii-only counties and
+  roads used by `hawaii-map/`.
 - [`assets/`](assets/) — shared brand assets (logo, etc.).
