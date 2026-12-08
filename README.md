@@ -110,6 +110,12 @@ workflows. Each project lives in its own directory with its own README.
   vertical cross section of NOAA RRFS winds from the ground to 700 mb
   along a line (defaults to Irrigon to Tollgate, OR), shaded with the
   Tempest station wind chart's color table, with barbs and terrain.
+
+- [`blue-mountains-downslope-map/`](blue-mountains-downslope-map/) —
+  one-off map of the latest NOAA RTMA 2m temperature with 10m wind
+  streamlines and terrain contours over the Tri-Cities, Walla Walla, and
+  northern Blue Mountains, to show downslope flow off the Blues warming
+  Pendleton and Hermiston.
 - [`tpw-wm6-ensemble-map/`](tpw-wm6-ensemble-map/) — one-off map of total
   precipitable water for a single valid time, from the WindBorne
   WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest
