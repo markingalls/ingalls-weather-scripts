@@ -247,3 +247,10 @@ pressure-gradient-chart/gradient_forecast_chart*.png
 pressure-gradient-chart/*_gradient.png
 pressure-gradient-chart/*_gradient_forecast.png
 pressure-gradient-chart/state/
+
+# --- elida-moisture-pnw-map ---
+# build_map.py fetches WM-6 live and auto-saves a snapshot into output/ for
+# --file re-renders; the rendered PNGs are outputs too -- neither is source.
+elida-moisture-pnw-map/output/*.png
+elida-moisture-pnw-map/output/*.npz
+elida-moisture-pnw-map/data/*.npz

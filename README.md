@@ -93,6 +93,11 @@ workflows. Each project lives in its own directory with its own README.
   from WindBorne MetaMesh (dashed), deployed live at
   `images.ingallswx.com/<slug>_gradient_forecast.png` (refreshed hourly).
 
+- [`elida-moisture-pnw-map/`](elida-moisture-pnw-map/) — one-off map of
+  WM-6's ensemble chance of TPW > 1" (max over the next 10 days) tracking
+  the moisture plume from Tropical Storm Elida up toward the Pacific
+  Northwest.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
