@@ -396,3 +396,9 @@ snow-level-chart/forecast_*.json
 snow-level-chart/snow_level_*.png
 
 county-earthquake-map/output/*.png
+
+# --- rrfs-wind-cross-section ---
+# cross_section.json is live data fetch_cross_section.py regenerates every
+# run, and the rendered chart is an output too -- neither is source.
+rrfs-wind-cross-section/cross_section.json
+rrfs-wind-cross-section/rrfs_wind_cross_section_*.png
