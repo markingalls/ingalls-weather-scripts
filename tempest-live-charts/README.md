@@ -43,7 +43,8 @@ chart and the logo.
 | File | What it is |
 | --- | --- |
 | `server.py` | Data API. Python standard library only, so no venv is needed. |
-| `widget.html` | Everything that goes in the WordPress Custom HTML block. |
+| `widget.html` | What goes in the WordPress Custom HTML block: markup, styles and one `<script src>` line. |
+| `static/hc-widget.js` | The chart code, served at `images.ingallswx.com/widget/hc-widget.js`. It is kept out of the block because WordPress rewrites `&&` in inline scripts (to `&#038;&#038;`), which breaks them on the published page even though the editor preview works. |
 | `static/ingalls_weather_logo.png` | Logo for the charts and exports, served at `/widget/`. |
 | `deploy/tempest-live-charts.service` | systemd unit. |
 | `deploy/.env.example` | Template for `.env` (`TEMPEST_API_KEY`). |
@@ -161,9 +162,13 @@ locations can stay; they cost nothing when idle.
 
 ## Updating later
 
-After `git pull`, run `systemctl restart tempest-live-charts` if
-`server.py` changed. If `widget.html` changed, paste it into the
-WordPress block again.
+After `git pull`:
+
+- If `server.py` changed, run `systemctl restart tempest-live-charts`.
+- If `static/hc-widget.js` changed, nothing else is needed. Browsers pick
+  it up within 5 minutes.
+- If `deploy/nginx-locations.conf` changed, run `nginx -t && systemctl reload nginx`.
+- Only a change to `widget.html` needs pasting into WordPress again.
 
 ## Notes
 
