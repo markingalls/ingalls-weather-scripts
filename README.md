@@ -233,6 +233,11 @@ workflows. Each project lives in its own directory with its own README.
   from WA DNR's 1:100,000 map or DOGAMI's OGDC-7, using the shared
   geology colors.
 
+- [`high-surf-vs-coastal-flood/`](high-surf-vs-coastal-flood/) — static
+  explainer graphic contrasting NWS High Surf and Coastal Flood alerts
+  (cause, threat, who's at risk, what to do, and alert levels in official
+  NWS colors).
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,

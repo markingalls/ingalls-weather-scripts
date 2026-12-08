@@ -443,3 +443,8 @@ county-geology-map/series_cvd/
 # regenerates every run, and the rendered PNG is an output.
 tri-cities-day-table/forecast*.json
 tri-cities-day-table/*_table.png
+
+# --- high-surf-vs-coastal-flood ---
+# the rendered graphic is an output, not source -- regenerate with
+# build_graphic.py rather than tracking it.
+high-surf-vs-coastal-flood/high_surf_vs_coastal_flood*.png
