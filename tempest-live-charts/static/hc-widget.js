@@ -591,8 +591,9 @@
     "#hc-widget .hc-wind-row { display: flex; align-items: center; gap: 14px; }",
     "#hc-widget .hc-wind-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }",
     "#hc-widget .hc-compass { flex: none; width: 64px; height: 64px; }",
+    "#hc-widget .hc-dial { flex: none; width: 150px; height: 140px; }",
     "#hc-widget .hc-uv { display: inline-block; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 5px; margin-left: 4px; }",
-    "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-temp-row .hc-tv, #hc-widget .hc-wind-row .hc-tv { font-size: 24px; } #hc-widget .hc-compass { width: 52px; height: 52px; } #hc-widget .hc-top-title { font-size: 18px; } }"
+    "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-temp-row .hc-tv, #hc-widget .hc-wind-row .hc-tv { font-size: 24px; } #hc-widget .hc-compass { width: 52px; height: 52px; } #hc-widget .hc-dial { width: 124px; height: 116px; } #hc-widget .hc-top-title { font-size: 18px; } }"
   ].join("\n");
 
   var topEl = null, dash = null;
@@ -642,12 +643,42 @@
       var a = i * 22.5 * Math.PI / 180, r1 = i % 4 ? 26 : 24;
       ticks += '<line x1="' + (32 + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (32 - r1 * Math.cos(a)).toFixed(1) + '" x2="' + (32 + 29 * Math.sin(a)).toFixed(1) + '" y2="' + (32 - 29 * Math.cos(a)).toFixed(1) + '" stroke="#9a978d" stroke-width="' + (i % 4 ? 1 : 1.6) + '"/>';
     }
-    // Pointer sits on the rim where the wind comes from and points inward.
+    // A green line from the center out toward where the wind comes from.
     var ptr = deg === null || deg === undefined ? "" :
-      '<g transform="rotate(' + deg + ' 32 32)"><path d="M32 4 L39 17 L32 13.5 L25 17 Z" fill="' + BLUE + '"/><line x1="32" y1="14" x2="32" y2="50" stroke="' + BLUE + '" stroke-width="2" stroke-linecap="round" opacity=".35"/></g>';
+      '<g transform="rotate(' + deg + ' 32 32)"><line x1="32" y1="32" x2="32" y2="5" stroke="' + GREEN + '" stroke-width="3" stroke-linecap="round"/></g>' +
+      '<circle cx="32" cy="32" r="2.6" fill="' + GREEN + '"/>';
     return '<svg class="hc-compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff" stroke="#c9c5b9" stroke-width="1.2"/>' + ticks +
       '<text x="32" y="22.5" text-anchor="middle" font-size="8" font-weight="700" fill="#2b2a26" font-family="Poppins, sans-serif">N</text>' + ptr + "</svg>";
   }
+  // Temperature dial: a 270-degree scale, -40..120 F or -40..50 C, whose
+  // band and tick marks take their colors from TEMP_TABLE.
+  function tempDialSvg(f) {
+    var C = metric(), lo = -40, hi = C ? 50 : 120, minor = C ? 5 : 10, major = C ? 20 : 40;
+    var cx = 60, cy = 60, R = 50;
+    function ang(v) { return (-135 + 270 * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * Math.PI / 180; }
+    function pt(v, r) { var a = ang(v); return (cx + r * Math.sin(a)).toFixed(2) + " " + (cy - r * Math.cos(a)).toFixed(2); }
+    function col(v) { return "rgb(" + interpColor(C ? v + 273.15 : fToK(v), TEMP_TABLE).map(Math.round).join(",") + ")"; }
+    var out = "", step = (hi - lo) / 90, v;
+    for (v = lo; v < hi - 1e-9; v += step)   // colored band, in short arcs
+      out += '<path d="M' + pt(v, R) + " A" + R + " " + R + " 0 0 1 " + pt(Math.min(hi, v + step * 1.08), R) + '" stroke="' + col(v + step / 2) + '" stroke-width="7" fill="none"/>';
+    for (v = lo; v <= hi + 1e-9; v += minor) {
+      var isMajor = (v - lo) % major === 0 || v === hi || v === 0;
+      out += '<path d="M' + pt(v, R - 5) + " L" + pt(v, isMajor ? R - 13 : R - 9) + '" stroke="' + col(v) + '" stroke-width="' + (isMajor ? 2.4 : 1.6) + '" stroke-linecap="round"/>';
+      if ((v - lo) % major === 0 || v === 0) {
+        var a = ang(v), lx = cx + (R - 20) * Math.sin(a), ly = cy - (R - 20) * Math.cos(a) + 2.6;
+        out += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="7.5" fill="#5a584f" font-family="Poppins, sans-serif">' + v + "</text>";
+      }
+    }
+    if (f !== null) {
+      var t = C ? (f - 32) * 5 / 9 : f;
+      out += '<path d="M' + pt(t, 9) + " L" + pt(t, R - 3) + '" stroke="#2b2a26" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#2b2a26"/>' +
+        '<circle cx="' + pt(t, R).split(" ")[0] + '" cy="' + pt(t, R).split(" ")[1] + '" r="5" fill="' + col(t) + '" stroke="#fff" stroke-width="1.6"/>' +
+        '<text x="60" y="104" text-anchor="middle" font-size="17" font-weight="700" fill="#2b2a26" font-family="Poppins, sans-serif">' + (Math.round(t * 10) / 10).toFixed(1) + (C ? "\u00b0C" : "\u00b0F") + "</text>";
+    }
+    return '<svg class="hc-dial" viewBox="0 0 120 112" role="img" aria-label="' + (f === null ? "Temperature unavailable" : "Temperature dial") + '">' + out + "</svg>";
+  }
+
   function tile(label, body, wide) {
     return '<section class="hc-tile' + (wide ? " wide" : "") + '" aria-label="' + esc(label) + '"><div class="hc-tl">' + esc(label) + "</div>" + body + "</section>";
   }
@@ -670,7 +701,7 @@
     var html = "";
 
     html += tile("Temperature",
-      '<div class="hc-temp-row"><div class="hc-tv"' + (tF === null ? "" : chipStyle(chipColors(interpColor(fToK(tF), TEMP_TABLE)))) + ">" + tv(tF) + "</div>" +
+      '<div class="hc-temp-row">' + tempDialSvg(tF) +
       '<div class="hc-tline">Feels like <b>' + tv(fF) + "</b><br>Dew point <b>" + tv(dF) + "</b><br>Humidity <b>" + (c.rh === null ? "\u2014" : c.rh + "%") + "</b></div></div>", true);
 
     var dir = c.dir_deg, card = dir === null || dir === undefined ? "" : DIRS[Math.round(dir / 22.5) % 16];
