@@ -362,3 +362,9 @@ wm6-850mb-map/output/*.png
 # run, and the rendered graphics are outputs too -- neither is source.
 halloween-trick-or-treat-forecast/forecast_*.json
 halloween-trick-or-treat-forecast/*_trick_or_treat_forecast.png
+
+# --- north-america-time-zones / pnw-sunrise-map ---
+# rendered PNGs are outputs, not source.
+north-america-time-zones/output/*.png
+pnw-sunrise-map/output/*.png
+kennewick-longest-day-chart/output/*.png
