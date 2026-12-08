@@ -438,3 +438,8 @@ county-geology-map/*_geology.png
 county-geology-map/series/
 county-geology-map/legend_wording_preview.txt
 county-geology-map/series_cvd/
+
+# tri-cities-day-table: forecast.json is live data fetch_forecast.py
+# regenerates every run, and the rendered PNG is an output.
+tri-cities-day-table/forecast*.json
+tri-cities-day-table/*_table.png
