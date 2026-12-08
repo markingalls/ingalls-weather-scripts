@@ -407,3 +407,11 @@ rrfs-wind-cross-section/rrfs_wind_cross_section_*.png
 # build_map.py fetches RTMA live every run; the rendered PNGs are outputs --
 # not source, so don't track them.
 blue-mountains-downslope-map/output/*.png
+
+# --- tri-cities-equal-temp-reel ---
+# normals.json is fetched data (fetch_normals.py regenerates it), and the
+# rendered reel/still frames are outputs -- neither is source, so don't
+# track them.
+tri-cities-equal-temp-reel/normals.json
+tri-cities-equal-temp-reel/*.mp4
+tri-cities-equal-temp-reel/*.png
