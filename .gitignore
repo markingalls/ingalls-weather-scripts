@@ -382,3 +382,9 @@ pnw-cpc-hazards-map/output/*.png
 # them.
 pnw-snowpack-chart/snowpack.json
 pnw-snowpack-chart/pnw_snowpack_chart*.png
+
+# --- crunchwrap-crawl-forecast ---
+# forecast.json is live data fetch_forecast.py regenerates every run, and
+# the rendered graphic is an output too -- neither is source.
+crunchwrap-crawl-forecast/forecast.json
+crunchwrap-crawl-forecast/crunchwrap_crawl_forecast*.png
