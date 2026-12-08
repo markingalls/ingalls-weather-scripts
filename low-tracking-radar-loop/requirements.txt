@@ -1,0 +1,9 @@
+matplotlib
+numpy
+scipy
+requests
+Pillow
+pyproj
+metpy
+pygrib
+imageio-ffmpeg

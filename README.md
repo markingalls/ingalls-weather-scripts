@@ -262,6 +262,12 @@ workflows. Each project lives in its own directory with its own README.
   over western Washington, with the most recent warning day highlighted
   (built for the 26 Nov 2026 King County warning).
 
+- [`low-tracking-radar-loop/`](low-tracking-radar-loop/) — a 9:16
+  Facebook Reel radar loop (KLGX by default) on a satellite basemap where
+  the camera follows a surface low, tracked in HRRR MSLP, as it makes
+  landfall. The workflow and house style for making new ones are in
+  [`.claude/skills/radar-loop/SKILL.md`](.claude/skills/radar-loop/SKILL.md).
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,

@@ -476,3 +476,9 @@ psc-flight-connections-map/output/*.png
 # track them.
 puget-sound-tornado-warnings-map/tornado_warnings.json
 puget-sound-tornado-warnings-map/puget_sound_tornado_warnings*.png
+
+# --- low-tracking-radar-loop ---
+# build_loop.py fetches radar volumes, HRRR MSLP, and basemap tiles live;
+# output/cache/ holds the processed sweeps/fields/tiles so re-renders skip
+# re-fetching, and the rendered MP4/PNG are outputs -- neither is source.
+low-tracking-radar-loop/output/
