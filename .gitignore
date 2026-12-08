@@ -518,3 +518,9 @@ hermiston-morning-low/hermiston_morning_low*.png
 # regenerates, and the rendered PNG is an output -- neither is source.
 hermiston-geocolor-map/data/
 hermiston-geocolor-map/*.png
+
+hawaii-map/output/*.png
+honolulu-map/output/*.png
+oahu-map/output/*.png
+hawaii-full-map/output/*.png
+seattle-distance-map/output/*.png

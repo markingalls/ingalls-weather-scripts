@@ -1,0 +1,194 @@
+"""
+Companion to hawaii-full-map/'s Honolulu-to-Kure line: the same distance
+(the WGS84 geodesic from downtown Honolulu to Kure Atoll, ~1,371 mi),
+laid out from Seattle along the great circle toward Omaha. Seattle to
+Omaha is itself 1,370 mi, so the line ends just ~1.5 mi past downtown
+Omaha, across the Missouri in Council Bluffs, IA -- at this scale, on
+Omaha. Same full-bleed look as the
+Hawaii maps (pastel-blue ocean, logo bottom-right, no title or frame) --
+but no legend.
+
+    python3 build_map.py          # writes output/seattle_distance_map.png
+"""
+import json
+import math
+import os
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+import matplotlib.patheffects as pe
+import cartopy.crs as ccrs
+import shapely
+from shapely.geometry import shape, box
+from pyproj import Geod
+
+# ---------- fonts ----------
+FONT_DIR = "/usr/share/fonts/truetype/google-fonts/"
+f_reg = fm.FontProperties(fname=FONT_DIR + "Poppins-Regular.ttf")
+f_med = fm.FontProperties(fname=FONT_DIR + "Poppins-Medium.ttf")
+
+# ---------- colors (same palette as the Hawaii maps) ----------
+WATER_COLOR = "#D2E8F3"
+LAND_COLOR = "#e3e1da"
+COUNTRY_EDGE = "#9a978c"
+STATE_EDGE = "#b9b6ac"
+LINE_COLOR = "#2b2a26"
+CONTEXT_CITY_COLOR = "#5a584f"
+
+# ---------- the line ----------
+GEOD = Geod(ellps="WGS84")
+HONOLULU = (-157.8614, 21.3089)   # downtown Honolulu
+KURE = (-178.3100, 28.3900)       # Kure Atoll
+SEATTLE = (-122.3321, 47.6062)
+OMAHA = (-95.9345, 41.2565)
+_, _, DIST_M = GEOD.inv(*HONOLULU, *KURE)
+AZ_TO_OMAHA, _, SEA_OMA_M = GEOD.inv(*SEATTLE, *OMAHA)
+END_LON, END_LAT, _ = GEOD.fwd(*SEATTLE, AZ_TO_OMAHA, DIST_M)
+dist_mi, dist_km = DIST_M / 1609.344, DIST_M / 1000
+
+# ---------- extent / projection ----------
+CENTER_LON, CENTER_LAT = -109.0, 43.5
+EXTENT = [-127.0, -89.0, 36.0, 51.0]
+
+proj = ccrs.NearsidePerspective(central_longitude=CENTER_LON,
+                                 central_latitude=CENTER_LAT,
+                                 satellite_height=4_000_000)
+pc = ccrs.PlateCarree()
+
+# Full-bleed: no title/margin, the map fills the whole image. Cartopy
+# shrinks the axes to keep the projection's aspect ratio, so measure where
+# it landed and resize the figure to exactly that box.
+FIG_W = 12
+fig = plt.figure(figsize=(FIG_W, FIG_W), dpi=200)
+ax = fig.add_axes([0, 0, 1, 1], projection=proj)
+ax.set_facecolor(WATER_COLOR)
+ax.set_extent(EXTENT, crs=pc)
+fig.canvas.draw()
+_pos = ax.get_position()
+fig.set_size_inches(FIG_W, FIG_W * _pos.height / _pos.width)
+ax.set_position([0, 0, 1, 1])
+fig.patch.set_facecolor(WATER_COLOR)
+ax.spines["geo"].set_visible(False)
+
+MAPS_DIR = "../maps"
+
+
+CLIP_BOX = box(EXTENT[0] - 12, EXTENT[2] - 6, EXTENT[1] + 12, EXTENT[3] + 8)
+
+
+def load(name):
+    return json.load(open(f"{MAPS_DIR}/{name}"))["features"]
+
+
+def prep(geom):
+    """Clip to the map's neighbourhood and densify (0.1 deg max segment).
+    Long, near-straight runs like the 49th-parallel border are stored with
+    very few vertices and otherwise draw as straight chords once
+    reprojected into the curved NearsidePerspective view -- the same fix
+    tpw-wm6-ensemble-map/ applies."""
+    g = geom.intersection(CLIP_BOX)
+    return shapely.segmentize(g, 0.1) if not g.is_empty else g
+
+
+# ---------- land (US / Canada / Mexico) ----------
+countries = [prep(shape(f["geometry"])) for f in load("countries_slim.json")]
+ax.add_geometries(countries, crs=pc, facecolor=LAND_COLOR, edgecolor="none", zorder=1)
+
+# ---------- state lines + lakes ----------
+# Same layering as columbia-basin-alerts-map/: state outlines from the
+# TIGER-derived admin1 line set, lakes from states_lakes_slim.json.
+states = [prep(shape(f["geometry"])) for f in load("admin1_boundary_lines.json")]
+ax.add_geometries(states, crs=pc, facecolor="none", edgecolor=STATE_EDGE,
+                   linewidth=0.8, zorder=3)
+lakes = [prep(shape(f["geometry"])) for f in load("states_lakes_slim.json")
+         if "Lake" in f["properties"].get("featurecla", "")]
+ax.add_geometries(lakes, crs=pc, facecolor=WATER_COLOR, edgecolor=STATE_EDGE,
+                   linewidth=0.6, zorder=3)
+ax.add_geometries(countries, crs=pc, facecolor="none", edgecolor=COUNTRY_EDGE,
+                   linewidth=1.0, zorder=4)
+
+# ---------- the line: Seattle -> end point (~1.5 mi past downtown Omaha) ----------
+ax.plot([SEATTLE[0], END_LON], [SEATTLE[1], END_LAT], transform=ccrs.Geodetic(),
+        color=LINE_COLOR, linewidth=2.0, linestyle=(0, (6, 3)), zorder=6)
+
+# Distance label partway along the line, rotated to its local direction
+# and nudged off it to the south-west side (Helena sits just north).
+LABEL_FRAC = 0.33
+_lon, _lat, _ = GEOD.fwd(*SEATTLE, AZ_TO_OMAHA, DIST_M * LABEL_FRAC)
+_az = GEOD.inv(_lon, _lat, END_LON, END_LAT)[0]
+_a = proj.transform_point(*GEOD.fwd(_lon, _lat, _az, -50_000)[:2], pc)
+_b = proj.transform_point(*GEOD.fwd(_lon, _lat, _az, 50_000)[:2], pc)
+_rot = math.degrees(math.atan2(_b[1] - _a[1], _b[0] - _a[0]))
+_mx, _my = proj.transform_point(_lon, _lat, pc)
+_off = 40_000
+_nx, _ny = math.sin(math.radians(_rot)), -math.cos(math.radians(_rot))
+t = ax.text(_mx + _nx * _off, _my + _ny * _off,
+            f"{dist_mi:,.0f} mi  ·  {dist_km:,.0f} km",
+            transform=ax.transData, ha="center", va="center", rotation=_rot,
+            rotation_mode="anchor", fontproperties=f_med, fontsize=12,
+            color=LINE_COLOR, zorder=9)
+t.set_path_effects([pe.withStroke(linewidth=2.4, foreground=LAND_COLOR)])
+
+# ---------- context cities (small, grey) ----------
+CONTEXT = [
+    ("Portland", -122.6765, 45.5231, "left"),
+    ("Spokane", -117.4260, 47.6588, "right"),
+    ("Boise", -116.2023, 43.6150, "left"),
+    ("Helena", -112.0391, 46.5891, "right"),
+    ("Salt Lake City", -111.8910, 40.7608, "left"),
+    ("Billings", -108.5007, 45.7833, "right"),
+    ("Rapid City", -103.2310, 44.0805, "right"),
+    ("Denver", -104.9903, 39.7392, "left"),
+    ("Sioux Falls", -96.7311, 43.5446, "right"),
+    ("Minneapolis", -93.2650, 44.9778, "right"),
+    ("Kansas City", -94.5786, 39.0997, "right"),
+]
+for name, lon, lat, side in CONTEXT:
+    ax.plot(lon, lat, marker="o", markersize=3.5, color=CONTEXT_CITY_COLOR,
+            transform=pc, zorder=7)
+    dx = 0.18 if side == "right" else -0.18
+    t = ax.text(lon + dx, lat, name, transform=pc, ha="left" if side == "right" else "right",
+                va="center", fontproperties=f_reg, fontsize=10,
+                color=CONTEXT_CITY_COLOR, zorder=8)
+    t.set_path_effects([pe.withStroke(linewidth=1.8, foreground="white", alpha=0.6)])
+
+# ---------- Seattle and Omaha ----------
+# The line's true end point is ~1.5 mi past downtown Omaha -- well under a
+# pixel here -- so Omaha's marker doubles as the end of the line.
+for name, (lon, lat), side in [("Seattle", SEATTLE, "left"), ("Omaha", OMAHA, "right")]:
+    ax.plot(lon, lat, marker="o", markersize=7, color="black", markeredgecolor="white",
+            markeredgewidth=0.8, transform=pc, zorder=8)
+    dx = -0.25 if side == "left" else 0.25
+    t = ax.text(lon + dx, lat, name, transform=pc, ha="right" if side == "left" else "left",
+                va="center", fontproperties=f_med, fontsize=13, color="black", zorder=9)
+    t.set_path_effects([pe.withStroke(linewidth=2.2, foreground="white", alpha=0.7)])
+
+fig.canvas.draw()
+map_pos = ax.get_position()
+
+# ---------- logo (bottom-right, ~8% of map width, ~22px inset) ----------
+LOGO_PATH = "../assets/ingalls_weather_logo.png"
+if os.path.exists(LOGO_PATH):
+    logo_img = plt.imread(LOGO_PATH)
+    img_h, img_w = logo_img.shape[0], logo_img.shape[1]
+    fig_w_in, fig_h_in = fig.get_size_inches()
+    dpi = fig.get_dpi()
+    inset_px = 22
+    inset_x = inset_px / (fig_w_in * dpi)
+    inset_y = inset_px / (fig_h_in * dpi)
+    logo_width_fig = 0.08 * (map_pos.x1 - map_pos.x0)
+    logo_height_fig = logo_width_fig * fig_w_in * (img_h / img_w) / fig_h_in
+    logo_ax = fig.add_axes([map_pos.x1 - inset_x - logo_width_fig,
+                            map_pos.y0 + inset_y, logo_width_fig, logo_height_fig],
+                           zorder=20)
+    logo_ax.imshow(logo_img)
+    logo_ax.axis("off")
+else:
+    print(f"NOTE: no logo found at {LOGO_PATH} -- skipping logo placement.")
+
+os.makedirs("output", exist_ok=True)
+plt.savefig("output/seattle_distance_map.png", facecolor=fig.get_facecolor())
+print(f"Seattle->Omaha {SEA_OMA_M/1609.344:,.1f} mi; line {dist_mi:,.0f} mi; "
+      f"ends {END_LAT:.3f}N {abs(END_LON):.3f}W")
+print("saved output/seattle_distance_map.png")

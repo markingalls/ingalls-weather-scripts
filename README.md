@@ -296,6 +296,24 @@ workflows. Each project lives in its own directory with its own README.
   full 0.5 km resolution, from the newest 5-minute scan, with highways and
   cities styled like the geologic maps.
 
+- [`hawaii-map/`](hawaii-map/) — styled reference basemap of the main
+  Hawaiian Islands (land, counties, major roads, towns, summits) in the
+  same look as the Columbia Basin maps; no weather data.
+- [`honolulu-map/`](honolulu-map/) — companion city-scale basemap of urban
+  Honolulu (Pearl Harbor to Koko Crater) in the same full-bleed style:
+  full-resolution Census shoreline, street grid, neighborhoods; no
+  weather data.
+- [`oahu-map/`](oahu-map/) — island-scale Oʻahu basemap in the same
+  full-bleed style: towns, ranges, urban-area shading, runways; no
+  weather data.
+- [`hawaii-full-map/`](hawaii-full-map/) — the entire Hawaiian chain, Kure
+  Atoll to the Big Island, with every Honolulu County island (Oʻahu and
+  the Northwestern Hawaiian Islands) circled in red; same full-bleed
+  style, no weather data.
+- [`seattle-distance-map/`](seattle-distance-map/) — the Honolulu-to-Kure
+  distance (1,371 mi) laid out from Seattle along the great circle,
+  for scale; Seattle to Omaha (1,370 mi) is a near-exact match.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
@@ -308,6 +326,10 @@ workflows. Each project lives in its own directory with its own README.
   keep the same colors across counties and states. Run
   `python3 geology_classes_preview.py` inside `maps/` to render a swatch
   sheet of the whole table.
+
+  roads) shared across mapping scripts, plus Hawaii-only counties,
+  roads, and Oʻahu land used by `hawaii-map/`, `honolulu-map/`,
+  and `oahu-map/`.
 - [`assets/`](assets/) — shared brand assets (logo, etc.).
 
 ## Deployment conventions
