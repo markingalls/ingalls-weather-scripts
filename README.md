@@ -131,6 +131,11 @@ workflows. Each project lives in its own directory with its own README.
   a vertical FB/IG reel (MP4) of a year-clock pie that lights up the
   periods of the year sharing the same 1991-2020 normal daily average
   temperature at KPSC, as a temperature sweeps from coldest to warmest.
+
+- [`pnw-precip-type-map/`](pnw-precip-type-map/) — TV-style "forecast
+  highs and weather" map of the Pacific Northwest for tomorrow: rain / mix /
+  snow shading (light/moderate/heavy) and highs at select cities, from
+  ECMWF IFS.
 - [`tpw-wm6-ensemble-map/`](tpw-wm6-ensemble-map/) — one-off map of total
   precipitable water for a single valid time, from the WindBorne
   WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest
