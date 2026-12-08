@@ -663,7 +663,10 @@
       P.push({ k: "line", x1: n0[0], y1: n0[1], x2: n1[0], y2: n1[1], stroke: INK, w: 2.6 });
       P.push({ k: "circle", cx: cx, cy: cy, r: 4.5, fill: INK });
       P.push({ k: "circle", cx: dot[0], cy: dot[1], r: 5, fill: col(t), stroke: "#fff", w: 1.6 });
-      P.push({ k: "text", x: 60, y: 104, s: (Math.round(t * 10) / 10).toFixed(1) + (C ? "\u00b0C" : "\u00b0F"), size: 17, weight: 700, fill: INK });
+      var reading = (Math.round(t * 10) / 10).toFixed(1) + (C ? "\u00b0C" : "\u00b0F");
+      // Three-digit readings (100+, -10 and below) get a smaller size so they
+      // stay clear of the ends of the scale.
+      P.push({ k: "text", x: 60, y: 104, s: reading, size: reading.length > 6 ? 14 : 17, weight: 700, fill: INK });
     }
     return { w: 120, h: 112, prims: P };
   }
