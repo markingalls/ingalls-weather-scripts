@@ -136,6 +136,10 @@ workflows. Each project lives in its own directory with its own README.
   highs and weather" map of the Pacific Northwest for tomorrow: rain / mix /
   snow shading (light/moderate/heavy) and highs at select cities, from
   ECMWF IFS.
+
+- [`hermiston-monthly-summary/`](hermiston-monthly-summary/) — generates a
+  square monthly weather summary graphic for the Hermiston, OR station from
+  the Hermiston Weather sheet, colored with the sheet's own per-value colors.
 - [`tpw-wm6-ensemble-map/`](tpw-wm6-ensemble-map/) — one-off map of total
   precipitable water for a single valid time, from the WindBorne
   WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest

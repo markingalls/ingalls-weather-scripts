@@ -482,3 +482,9 @@ puget-sound-tornado-warnings-map/puget_sound_tornado_warnings*.png
 # output/cache/ holds the processed sweeps/fields/tiles so re-renders skip
 # re-fetching, and the rendered MP4/PNG are outputs -- neither is source.
 low-tracking-radar-loop/output/
+
+# --- hermiston-monthly-summary ---
+# The exported sheet is a local copy of private data, and the PNGs are
+# outputs -- regenerate with build_graphic.py rather than tracking them.
+hermiston-monthly-summary/*.xlsx
+hermiston-monthly-summary/hermiston_summary_*.png
