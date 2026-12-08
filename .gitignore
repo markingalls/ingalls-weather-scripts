@@ -448,3 +448,5 @@ tri-cities-day-table/*_table.png
 # the rendered graphic is an output, not source -- regenerate with
 # build_graphic.py rather than tracking it.
 high-surf-vs-coastal-flood/high_surf_vs_coastal_flood*.png
+
+pnw-museums-list/output/*.png

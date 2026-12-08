@@ -238,6 +238,10 @@ workflows. Each project lives in its own directory with its own README.
   (cause, threat, who's at risk, what to do, and alert levels in official
   NWS colors).
 
+- [`pnw-museums-list/`](pnw-museums-list/) — generates a styled,
+  to-do-style Instagram graphic of a Pacific Northwest museum bucket
+  list.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
