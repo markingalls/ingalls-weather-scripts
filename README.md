@@ -216,10 +216,30 @@ workflows. Each project lives in its own directory with its own README.
   Washington, Oregon, and Idaho counties shaded by the largest earthquake
   on record in each, from the USGS ComCat catalog.
 
+- [`wallowa-earthquakes-map/`](wallowa-earthquakes-map/) — map of every
+  M3.0+ earthquake on record in and around Wallowa County, OR from USGS
+  ComCat, with the most recent quake in red and circles sized by
+  magnitude.
+- [`wallowa-geology-map/`](wallowa-geology-map/) — geologic map of
+  Wallowa County (USGS SGMC units and faults) with highways, cities, and
+  the most recent M3+ earthquake marked.
+- [`county-geology-map/`](county-geology-map/) — reusable 4:5 geologic
+  map for any Washington or Oregon county (`--state OR --county Baker`),
+  from WA DNR's 1:100,000 map or DOGAMI's OGDC-7, using the shared
+  geology colors.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
   roads, ~3 km Pacific Northwest terrain) shared across mapping scripts.
+
+  roads) shared across mapping scripts, plus the shared geology color
+  table (`geology_classes.json`) and the crosswalks into it from USGS
+  SGMC (`geology_sgmc.py`), WA DNR 1:100k (`geology_wadnr.py`) and
+  DOGAMI OGDC-7 (`geology_ogdc.py`). Every geology map uses these, so rock classes
+  keep the same colors across counties and states. Run
+  `python3 geology_classes_preview.py` inside `maps/` to render a swatch
+  sheet of the whole table.
 - [`assets/`](assets/) — shared brand assets (logo, etc.).
 
 ## Deployment conventions
