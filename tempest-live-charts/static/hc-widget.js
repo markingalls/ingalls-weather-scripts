@@ -110,8 +110,8 @@
       var cur = lastReal(temp), curDew = lastReal(dew);
       var lo = extreme(temp, function (a, b) { return a < b; }), hiPt = extreme(temp, function (a, b) { return a > b; });
       return {
-        title: (d.is_today ? "Today's Temperature" : "Temperature") + " — " + d.station.label,
-        yTitle: "Temperature (°F)",
+        title: (d.is_today ? "Today's Temperature" : "Temperature") + " \u2014 " + d.station.label,
+        yTitle: "Temperature (\u00b0F)",
         hasData: temp.length > 0,
         y: all.length ? niceAxis(Math.min.apply(null, all) - 3, hi + 3, 8) : niceAxis(0, 10),
         datasets: [
@@ -119,13 +119,13 @@
           { label: "Dew point", data: dew, borderColor: GREEN, backgroundColor: GREEN, borderWidth: 2.0, order: 2 }
         ],
         markers: [
-          lo && { p: lo, color: LOW, text: "Low: " + lo.y.toFixed(1) + "°F at " + hm(lo.x / 1000), prefer: "below" },
-          hiPt && { p: hiPt, color: HIGH, text: "High: " + hiPt.y.toFixed(1) + "°F at " + hm(hiPt.x / 1000), prefer: "below" }
+          lo && { p: lo, color: LOW, text: "Low: " + lo.y.toFixed(1) + "\u00b0F at " + hm(lo.x / 1000), prefer: "below" },
+          hiPt && { p: hiPt, color: HIGH, text: "High: " + hiPt.y.toFixed(1) + "\u00b0F at " + hm(hiPt.x / 1000), prefer: "below" }
         ].filter(Boolean),
         labelBox: false,
         stats: d.is_today && cur ? [
-          { label: "Current\nTemperature", value: cur.y.toFixed(1) + "°F", colors: chipColors(interpColor(fToK(cur.y), TEMP_TABLE)) },
-          curDew ? { label: "Current\nDew Point", value: curDew.y.toFixed(1) + "°F", colors: chipColors(interpColor(fToK(curDew.y), DEW_TABLE)) }
+          { label: "Current\nTemperature", value: cur.y.toFixed(1) + "\u00b0F", colors: chipColors(interpColor(fToK(cur.y), TEMP_TABLE)) },
+          curDew ? { label: "Current\nDew Point", value: curDew.y.toFixed(1) + "\u00b0F", colors: chipColors(interpColor(fToK(curDew.y), DEW_TABLE)) }
                  : { label: "Current\nDew Point", value: "N/A", colors: null }
         ] : [],
         last: cur
@@ -145,14 +145,14 @@
         var recent = gust.filter(function (p) { return p.x >= cur.x - 5 * 60 * 1000; }).map(function (p) { return p.y; });
         var g = recent.length ? Math.max.apply(null, recent) : null;
         stats.push(dir !== null
-          ? { label: "Current\nWind", value: DIRS[Math.round(dir / 22.5) % 16] + " " + cur.y.toFixed(1) + " mph", colors: chipColors(interpColor(mphToMs(cur.y), WIND_TABLE)) }
+          ? { label: "Current\nWind", prefix: DIRS[Math.round(dir / 22.5) % 16], value: cur.y.toFixed(1) + " mph", colors: chipColors(interpColor(mphToMs(cur.y), WIND_TABLE)) }
           : { label: "Current\nWind", value: "N/A", colors: null });
         stats.push(g !== null
           ? { label: "Current\nGusts", value: g.toFixed(1) + " mph", colors: chipColors(interpColor(mphToMs(g), WIND_TABLE)) }
           : { label: "Current\nGusts", value: "N/A", colors: null });
       }
       return {
-        title: (d.is_today ? "Today's Wind" : "Wind") + " — " + d.station.label,
+        title: (d.is_today ? "Today's Wind" : "Wind") + " \u2014 " + d.station.label,
         yTitle: "Wind Speed (mph)",
         hasData: speed.length > 0,
         y: niceAxis(0, vals.length ? Math.max(25, Math.max.apply(null, vals) + 3) : 25, 5),
@@ -172,7 +172,7 @@
       var lo = extreme(raw, function (a, b) { return a < b; }), hi = extreme(raw, function (a, b) { return a > b; });
       var cur = lastReal(raw);
       return {
-        title: (d.is_today ? "Today's Sea Level Pressure" : "Sea Level Pressure") + " — " + d.station.label,
+        title: (d.is_today ? "Today's Sea Level Pressure" : "Sea Level Pressure") + " \u2014 " + d.station.label,
         yTitle: "Sea Level Pressure (mb)",
         hasData: raw.length > 0,
         y: vals.length ? niceAxis(Math.min.apply(null, vals) - 1.5, Math.max.apply(null, vals) + 1.5) : niceAxis(1010, 1020),
@@ -308,6 +308,17 @@
   };
 
   // ---------- chart config, shared by screen and export ----------
+  // Tooltip anchor: the first dataset's point (air temperature, wind speed)
+  // rather than Chart.js's default average of every hovered series.
+  function registerTooltipAnchor() {
+    if (Chart.Tooltip.positioners.hcPrimary) return;
+    Chart.Tooltip.positioners.hcPrimary = function (items) {
+      if (!items.length) return false;
+      var it = items.filter(function (i) { return i.datasetIndex === 0; })[0] || items[0];
+      return { x: it.element.x, y: it.element.y };
+    };
+  }
+
   function chartConfig(def, d, opts) {
     var s = opts.scale, narrow = opts.narrow;
     var tickFont = { family: FONT, size: Math.round((narrow ? 10 : 11) * s) };
@@ -350,11 +361,11 @@
             labels: { color: INK2, font: { family: FONT, size: Math.round((narrow ? 11 : 12) * s) }, boxWidth: 22 * s, boxHeight: 3 * s, padding: 10 * s }
           },
           tooltip: {
-            enabled: opts.responsive,
+            enabled: opts.responsive, position: "hcPrimary",
             callbacks: {
               title: function (items) { return items.length ? hm(items[0].parsed.x / 1000) : ""; },
               label: function (item) {
-                var unit = def.yTitle.indexOf("°F") >= 0 ? "°F" : def.yTitle.indexOf("mph") >= 0 ? " mph" : " mb";
+                var unit = def.yTitle.indexOf("\u00b0F") >= 0 ? "\u00b0F" : def.yTitle.indexOf("mph") >= 0 ? " mph" : " mb";
                 return item.dataset.label + ": " + item.parsed.y.toFixed(1) + unit;
               }
             }
@@ -398,14 +409,17 @@
         ctx.font = "400 24px " + FONT;
         var lw = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; }));
         ctx.font = "700 38px " + FONT;
-        var vw = ctx.measureText(st.value).width, chipW = vw + 32, chipH = 62, gap = 18;
+        var vw = ctx.measureText(st.value).width, pw = 0;
+        if (st.prefix) { ctx.font = "500 24px " + FONT; pw = ctx.measureText(st.prefix).width + 11; }
+        var chipW = pw + vw + 32, chipH = 62, gap = 18;
         var startX = M + colW * i + colW / 2 - (lw + gap + chipW) / 2;
         ctx.font = "400 24px " + FONT; ctx.fillStyle = INK; ctx.textAlign = "right"; ctx.textBaseline = "middle";
         ctx.fillText(lines[0], startX + lw, cy - 13); ctx.fillText(lines[1] || "", startX + lw, cy + 14);
         var cx = startX + lw + gap;
         ctx.fillStyle = st.colors ? st.colors.bg : BG; roundRect(ctx, cx, cy - chipH / 2, chipW, chipH, 12); ctx.fill();
-        ctx.font = "700 38px " + FONT; ctx.fillStyle = st.colors ? st.colors.fg : INK2; ctx.textAlign = "left";
-        ctx.fillText(st.value, cx + 16, cy + 2);
+        ctx.fillStyle = st.colors ? st.colors.fg : INK2; ctx.textAlign = "left";
+        if (st.prefix) { ctx.font = "500 24px " + FONT; ctx.fillText(st.prefix, cx + 16, cy + 1); }
+        ctx.font = "700 38px " + FONT; ctx.fillText(st.value, cx + 16 + pw, cy + 2);
       });
       top = 290;
     }
@@ -417,6 +431,7 @@
     var holder = document.createElement("div");
     holder.style.cssText = "position:fixed;left:-99999px;top:0;width:" + chartW + "px;height:" + chartH + "px;";
     holder.appendChild(cnv); document.body.appendChild(holder);
+    registerTooltipAnchor();
     var ch = new Chart(cnv, chartConfig(def, d, { scale: 1.75, narrow: false, responsive: false, dpr: 1, showLogo: true }));
     ctx.drawImage(cnv, M - 24, top, chartW, chartH);
     ch.destroy(); document.body.removeChild(holder);
@@ -471,7 +486,14 @@
     stats.forEach(function (st) {
       var w = document.createElement("div"); w.className = "hc-stat";
       var l = document.createElement("div"); l.className = "hc-stat-label"; l.innerHTML = st.label.replace("\n", "<br>");
-      var v = document.createElement("div"); v.className = "hc-chip"; v.textContent = st.value;
+      var v = document.createElement("div"); v.className = "hc-chip";
+      if (st.prefix) {
+        v.style.display = "flex"; v.style.alignItems = "center"; v.style.gap = "0.3em";
+        var pre = document.createElement("span"); pre.textContent = st.prefix;
+        pre.style.fontWeight = "500"; pre.style.fontSize = "0.62em";
+        var val = document.createElement("span"); val.textContent = st.value;
+        v.appendChild(pre); v.appendChild(val);
+      } else v.textContent = st.value;
       v.style.background = st.colors ? st.colors.bg : "transparent"; v.style.color = st.colors ? st.colors.fg : INK2;
       w.appendChild(l); w.appendChild(v); card.stats.appendChild(w);
     });
@@ -480,8 +502,8 @@
   function drawCharts(d) {
     var dateText = fmtLong.format(ymdToUTCDate(d.date));
     var last = d.obs.t.length ? d.obs.t[d.obs.t.length - 1] : null;
-    lastSubtitle = d.is_today && last ? dateText + " • Updated: " + hm(last) + " PT" : dateText;
-    if (d.stale) lastSubtitle += " • station data delayed";
+    lastSubtitle = d.is_today && last ? dateText + " \u2022 Updated: " + hm(last) + " PT" : dateText;
+    if (d.stale) lastSubtitle += " \u2022 station data delayed";
     lastData = d;
     ORDER.forEach(function (kind) {
       var card = cards[kind], def = KINDS[kind](d);
@@ -493,6 +515,7 @@
       var narrow = card.el.clientWidth < 520;
       card.narrow = narrow;
       if (card.chart) card.chart.destroy();
+      registerTooltipAnchor();
       card.chart = new Chart(card.canvas, chartConfig(def, d, { scale: 1, narrow: narrow, responsive: true, dpr: window.devicePixelRatio || 1, showLogo: true }));
     });
     showMessage("");
@@ -504,7 +527,7 @@
     var fresh = hit && (key !== "today" || Date.now() - hit.at < REFRESH_MS);
     if (hit) drawCharts(hit.data);
     if (fresh && !force) return;
-    if (!hit) showMessage("Loading station data…");
+    if (!hit) showMessage("Loading station data\u2026");
     var url = API + (key === "today" ? "" : "?date=" + encodeURIComponent(key));
     fetch(url, { mode: "cors" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -573,7 +596,7 @@
 
   buildCards();
   renderControls();
-  showMessage("Loading station data…");
+  showMessage("Loading station data\u2026");
   var fontsReady = document.fonts && document.fonts.load
     ? Promise.all(["400", "500", "700"].map(function (w) { return document.fonts.load(w + " 16px Poppins"); })).catch(function () {})
     : Promise.resolve();
