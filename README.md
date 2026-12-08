@@ -139,6 +139,12 @@ workflows. Each project lives in its own directory with its own README.
   change in average frost-free period length between 1961-1975 and
   2006-2020.
 
+- [`pnw-low-landfall-map/`](pnw-low-landfall-map/) — reusable
+  Instagram-portrait map of a Pacific surface low's landfall across the
+  WindBorne WM-6 ensemble. It shows all 128 member tracks, the ensemble
+  mean track (or cluster means when landfall is bimodal), and the chance
+  of landfall within 100 km along the outer coast.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,

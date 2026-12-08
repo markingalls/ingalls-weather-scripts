@@ -324,3 +324,10 @@ tri-cities-jja-calendar/output/*.png
 tri-cities-jja-history/jja_history.json
 tri-cities-jja-history/jja_history_full.json
 tri-cities-jja-history/output/*.png
+
+# --- pnw-low-landfall-map ---
+# build_map.py fetches its member fields live; output/ only holds saved
+# snapshots for a --file override (re-rendering without re-fetching), and the
+# rendered PNGs are outputs -- neither is source, so don't track them.
+pnw-low-landfall-map/output/*.npz
+pnw-low-landfall-map/output/*.png
