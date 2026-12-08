@@ -193,3 +193,30 @@ and `seattle_forecast.png` exist and are fresh, then load
 load padlock-secure, no warnings). Wait for the next scheduled cron time
 (07:15, 12:30, 19:15, or 00:30 UTC) and confirm the file's timestamp
 updates on its own while the URL stays the same.
+
+## Switching an existing droplet to `main`
+
+The droplet originally ran from the `claude/tricities-forecast-digitalocean-je4l7j`
+branch. Everything from that branch (and its follow-ups) now lives on
+`main`, so the checkout at `/opt/ingalls-weather-scripts` should track
+`main` instead. Run on the droplet as root:
+
+```
+cd /opt/ingalls-weather-scripts
+git status --short          # should print nothing but untracked runtime dirs (state/, basemap_cache/, venv/)
+git branch --show-current   # the branch it's on today
+git fetch origin main
+git checkout -B main origin/main
+git branch --set-upstream-to=origin/main main
+git pull --ff-only          # sanity check: "Already up to date."
+```
+
+`git status --short` showing modified tracked files means something was
+edited on the droplet directly -- look at `git diff` and save anything
+worth keeping before switching. The cron lines, each project's `venv/`,
+`.env` files and `state/` directories are untracked, so they carry over
+unchanged; no crontab edits are needed because the paths don't change.
+
+Then check that the next scheduled run of each job succeeds (`tail` its
+`state/*.log` or `cron.log`). After this, shipping a change is just
+merging it to `main` and running `git pull --ff-only` on the droplet.

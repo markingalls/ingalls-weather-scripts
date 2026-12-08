@@ -28,6 +28,10 @@ workflows. Each project lives in its own directory with its own README.
   — real-time companion to `columbia-basin-lightning-map/`: the last 2
   hours of GLM flash detections, with finer 0-30/30-60/60-120 minute
   recency bands for watching an active storm right now.
+- [`columbia-basin-lightning-daily-map/`](columbia-basin-lightning-daily-map/)
+  — 5-day rolling archive of full-day lightning summaries, one map per
+  region per day (Columbia Basin, Portland Metro, Pacific Northwest, BC
+  Interior), from the same GOES-18 GLM data as the 24h/2h maps.
 - [`lower-mainland-victoria-lightning-map/`](lower-mainland-victoria-lightning-map/)
   — one-off map of a single past calendar day's GLM lightning flash
   detections zoomed to Whistler, Hope, Port Renfrew, and Everett (Metro
@@ -144,6 +148,9 @@ workflows. Each project lives in its own directory with its own README.
 - [`hermiston-monthly-summary/`](hermiston-monthly-summary/) — generates a
   square monthly weather summary graphic for the Hermiston, OR station from
   the Hermiston Weather sheet, colored with the sheet's own per-value colors.
+- [`la-alerts-map/`](la-alerts-map/) — one-off square variant of
+  `columbia-basin-alerts-map/` for Greater Los Angeles, including coastal
+  and offshore marine alerts.
 - [`tpw-wm6-ensemble-map/`](tpw-wm6-ensemble-map/) — one-off map of total
   precipitable water for a single valid time, from the WindBorne
   WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest
@@ -313,24 +320,37 @@ workflows. Each project lives in its own directory with its own README.
 - [`seattle-distance-map/`](seattle-distance-map/) — the Honolulu-to-Kure
   distance (1,371 mi) laid out from Seattle along the great circle,
   for scale; Seattle to Omaha (1,370 mi) is a near-exact match.
+- [`image-hit-stats/`](image-hit-stats/) — small self-hosted hit-count
+  dashboard for everything served from `images.ingallswx.com`, built from
+  the droplet's nginx access log.
 
 ## Shared resources
 
-- [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
-  roads, ~3 km Pacific Northwest terrain) shared across mapping scripts.
-
-  roads) shared across mapping scripts, plus the shared geology color
-  table (`geology_classes.json`) and the crosswalks into it from USGS
-  SGMC (`geology_sgmc.py`), WA DNR 1:100k (`geology_wadnr.py`) and
-  DOGAMI OGDC-7 (`geology_ogdc.py`). Every geology map uses these, so rock classes
-  keep the same colors across counties and states. Run
+- [`maps/`](maps/) — reusable basemap data shared across mapping scripts:
+  coastlines, borders, counties, roads, ~3 km Pacific Northwest terrain,
+  and Hawaii-only counties, roads, and Oʻahu land (used by `hawaii-map/`,
+  `honolulu-map/`, and `oahu-map/`). Also holds the shared geology color
+  table (`geology_classes.json`) and the crosswalks into it from USGS SGMC
+  (`geology_sgmc.py`), WA DNR 1:100k (`geology_wadnr.py`) and DOGAMI OGDC-7
+  (`geology_ogdc.py`); every geology map uses these, so rock classes keep
+  the same colors across counties and states. Run
   `python3 geology_classes_preview.py` inside `maps/` to render a swatch
   sheet of the whole table.
-
-  roads) shared across mapping scripts, plus Hawaii-only counties,
-  roads, and Oʻahu land used by `hawaii-map/`, `honolulu-map/`,
-  and `oahu-map/`.
 - [`assets/`](assets/) — shared brand assets (logo, etc.).
+
+## Deployment (DigitalOcean droplet)
+
+The live images at `images.ingallswx.com` are built by cron jobs on a
+DigitalOcean droplet, from a checkout of this repo at
+`/opt/ingalls-weather-scripts` that tracks **`main`**. Each deployed
+project has a `deploy/` folder with its cron entry point and a
+`crontab.example`; `tri-cities-7day-forecast/deploy/DEPLOY.md` is the
+first-time droplet setup walkthrough (droplet, nginx, DNS, SSL, deploy key,
+clone). To ship a change, merge it to `main`, then on the droplet:
+
+```
+cd /opt/ingalls-weather-scripts && git pull --ff-only
+```
 
 ## Deployment conventions
 
