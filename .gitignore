@@ -512,3 +512,9 @@ pnw-first-snowfall-map/output/*.png
 # rendered graphic is an output -- neither is source, so don't track them.
 hermiston-morning-low/*.xlsx
 hermiston-morning-low/hermiston_morning_low*.png
+
+# --- hermiston-geocolor-map ---
+# data/ is live GOES-18 scans and Census downloads fetch_data.py
+# regenerates, and the rendered PNG is an output -- neither is source.
+hermiston-geocolor-map/data/
+hermiston-geocolor-map/*.png
