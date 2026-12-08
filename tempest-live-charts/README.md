@@ -54,7 +54,7 @@ chart and the logo.
 
 - `GET /api/tempest/day`: today, in Pacific time.
 - `GET /api/tempest/day?date=YYYY-MM-DD`: any of the last 7 days.
-- `GET /api/tempest/health`: returns `{"ok": true}`.
+- `GET /api/tempest/health`: returns `ok`.
 
 The day response has the station label, the day's start and end (epoch
 seconds), the NWS forecast high (today only), `fetched_at`, `stale`, and
@@ -87,22 +87,35 @@ Run all of these on the droplet as root.
    curl -s localhost:8095/api/tempest/health; curl -s localhost:8095/api/tempest/day | head -c 300; echo
    ```
 
-   The first command should print `{"ok": true}`, and the second the
+   The first command should print `ok`, and the second the
    start of a JSON day. If it doesn't, check
    `journalctl -u tempest-live-charts -n 50`.
 
 4. **nginx.** Add the cache zone:
 
    ```bash
-   cp /opt/ingalls-weather-scripts/tempest-live-charts/deploy/nginx-cache.conf /etc/nginx/conf.d/tempest-live-charts.conf
+   mkdir -p /var/cache/nginx && cp /opt/ingalls-weather-scripts/tempest-live-charts/deploy/nginx-cache.conf /etc/nginx/conf.d/tempest-live-charts.conf
    ```
 
-   Then open `/etc/nginx/sites-available/images` and paste the two
-   `location` blocks from `deploy/nginx-locations.conf` into the server
-   block that has `listen 443 ssl`, next to `location /`:
+   Ubuntu's nginx doesn't create `/var/cache/nginx`, and `nginx -t`
+   fails without it.
+
+   Then include the two `location` blocks from `deploy/nginx-locations.conf`
+   in the server block that has `listen 443 ssl`. These commands back up
+   the config, add the include line after the first `443 ssl` listen line,
+   and show where it landed:
 
    ```bash
-   nano /etc/nginx/sites-available/images
+   cp /etc/nginx/sites-available/images /root/images.nginx.bak
+   ```
+
+   ```bash
+   sed -i '0,/listen .*443 ssl/{/listen .*443 ssl/a\    include /opt/ingalls-weather-scripts/tempest-live-charts/deploy/nginx-locations.conf;
+   }' /etc/nginx/sites-available/images
+   ```
+
+   ```bash
+   grep -n "listen\|include /opt" /etc/nginx/sites-available/images
    ```
 
    Test the config and reload:
