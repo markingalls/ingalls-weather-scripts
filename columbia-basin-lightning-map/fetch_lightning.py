@@ -1,14 +1,22 @@
 """
 Pulls the last 24 hours of GOES-18 (GOES-West) GLM flash-level lightning
-detections over the Columbia Basin and writes lightning_last24h.json. Run
-this before build_map.py any time you want the map to reflect right-now
-conditions instead of a stale snapshot.
+detections over a domain spanning all eight regions in build_map.py's
+REGIONS (Columbia Basin, Portland, Pacific NW, BC Interior, Offshore
+Pacific NW, Full BC, Puget Sound, Lower Mainland + Victoria) and writes
+lightning_last24h.json. Run this before build_map.py any time you want
+the map(s) to reflect right-now conditions instead of a stale snapshot.
+build_map.py filters down to each region's own (tighter) extent at render
+time, the same way columbia-basin-alerts-map's fetch_alerts.py does one
+shared fetch that every region then crops.
 
 Source: NOAA's public "noaa-goes18" bucket on AWS Open Data
 (GLM-L2-LCFA product), read anonymously -- no API key or AWS account
 needed. GLM-L2-LCFA files are produced every 20 seconds (~4,320/day);
 flash centroid lat/lon/energy are already provided in each file, so no
-satellite-projection math is needed.
+satellite-projection math is needed. Widening the bbox to cover all eight
+regions doesn't add fetch cost: file listing/download is purely a
+function of the time window (GOES covers the full disk in every file),
+not the bbox -- only the cheap post-download numpy mask scales with area.
 """
 import argparse
 import json
@@ -28,11 +36,29 @@ BUCKET = "noaa-goes18"  # GOES-18 is the current operational GOES-West satellite
 PRODUCT = "GLM-L2-LCFA"
 LOOKBACK_HOURS = 24
 
-# Same domain as ../columbia-basin-alerts-map and ../columbia-basin-temps,
-# padded a bit so flashes right at the map edge aren't dropped pre-plot.
+# Union of all eight REGIONS extents in build_map.py (columbia_basin,
+# portland, pnw, bc_interior, offshore_pnw, full_bc, puget_sound,
+# lower_mainland_victoria), padded a bit so flashes right at any region's
+# map edge aren't dropped pre-plot. full_bc is now the widest in both
+# directions: its west edge (-138.6) pushes past offshore_pnw's
+# (-134.5), and its north edge (61.5) pushes well past what bc_interior
+# alone (54.31) would need. Re-verify this union whenever any region's
+# extent changes rather than assuming it still does.
+#
+# The east edge is intentionally pulled well past what any region
+# currently renders rather than trimmed to bc_interior's own render edge:
+# storms east of bc_interior's frame are common and there's no meaningful
+# fetch-cost reason not to grab that data too (file listing/download is a
+# function of the time window, not the bbox), so it's fine to pull more
+# than any map currently displays. -108.0 is comfortably past Calgary
+# (-114.07), not just "roughly Alberta's eastern border" -- and still
+# past full_bc's own east edge (-112.4).
 BBOX_PAD = 0.5
-LON_MIN, LON_MAX = -122.5 - BBOX_PAD, -117.0 + BBOX_PAD
-LAT_MIN, LAT_MAX = 44.4 - BBOX_PAD, 48.0 + BBOX_PAD
+
+# Files downloaded and held in memory at once -- see fetch loop below.
+BATCH_SIZE = 120
+LON_MIN, LON_MAX = -138.6 - BBOX_PAD, -108.0 + BBOX_PAD
+LAT_MIN, LAT_MAX = 40.5 - BBOX_PAD, 61.5 + BBOX_PAD
 
 
 def hour_prefixes(start, end):
@@ -109,14 +135,20 @@ def fetch_last_24h(end=None):
     keys = list_keys_in_window(s3, start, end)
     print(f"Found {len(keys)} GLM-L2-LCFA files between {start.isoformat()} and {end.isoformat()}")
 
-    with ThreadPoolExecutor(max_workers=24) as ex:
-        blobs = list(ex.map(lambda k: download(s3, k), keys))
-
-    # netCDF4/HDF5 isn't thread-safe -- parse sequentially after the
-    # concurrent (I/O-bound) download pass above.
+    # Download and parse in fixed-size batches rather than downloading
+    # every file first: a full day is ~4,320 files, and holding all of
+    # them in memory at once got the process OOM-killed (SIGKILL) on the
+    # 2 GiB droplet. Each batch is downloaded concurrently (I/O-bound, so
+    # threads are safe), then parsed sequentially -- netCDF4/HDF5 isn't
+    # thread-safe -- and its raw bytes are dropped before the next batch.
     records = []
-    for key, blob in zip(keys, blobs):
-        records.extend(extract_flashes(key, blob))
+    with ThreadPoolExecutor(max_workers=24) as ex:
+        for i in range(0, len(keys), BATCH_SIZE):
+            batch = keys[i:i + BATCH_SIZE]
+            blobs = list(ex.map(lambda k: download(s3, k), batch))
+            for key, blob in zip(batch, blobs):
+                records.extend(extract_flashes(key, blob))
+            del blobs
 
     return records, start, end
 
@@ -141,7 +173,7 @@ if __name__ == "__main__":
 
     end = parse_end_pt(args.end_pt).astimezone(timezone.utc) if args.end_pt else None
     records, start, end = fetch_last_24h(end=end)
-    print(f"Flashes within the Columbia Basin domain: {len(records)}")
+    print(f"Flashes within the combined domain: {len(records)}")
     out = {
         "window_start": start.isoformat(),
         "window_end": end.isoformat(),

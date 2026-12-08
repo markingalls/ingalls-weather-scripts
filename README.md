@@ -52,9 +52,68 @@ workflows. Each project lives in its own directory with its own README.
   precipitable water for a single valid time, from the WindBorne
   WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest
   corner of Saskatchewan.
+- [`tempest-temp-chart/`](tempest-temp-chart/) — generates a styled
+  same-day temperature chart from a personal WeatherFlow Tempest station:
+  air temperature and dew point lines across the full 24-hour local
+  calendar day, with current-conditions readouts and the day's low and
+  high circled and labeled. Deployed live at
+  `images.ingallswx.com/hermiston_temp.png` (refreshed every 5 minutes)
+  plus a rolling 5-day look-back archive at `..._day1.png` through
+  `..._day5.png` (rotated nightly).
+- [`tempest-wind-chart/`](tempest-wind-chart/) — sibling to
+  `tempest-temp-chart/`, same station and same styling: a wind speed
+  line plus gust dots across the full 24-hour local calendar day, with
+  current-conditions wind (direction + mph) and gust readouts and the
+  day's peak gust circled and labeled. Deployed live at
+  `images.ingallswx.com/hermiston_wind.png` (refreshed every 5 minutes)
+  plus a rolling 5-day look-back archive at `..._day1.png` through
+  `..._day5.png` (rotated nightly).
+- [`tempest-pressure-chart/`](tempest-pressure-chart/) — sibling to
+  `tempest-temp-chart/`, same station and same styling: a sea-level
+  pressure line (station pressure reduced via the standard barometric
+  formula and the station's own elevation) across the full 24-hour local
+  calendar day, with a current-conditions pressure readout and the day's
+  high and low circled and labeled. Deployed live at
+  `images.ingallswx.com/hermiston_pressure.png` (refreshed every 5
+  minutes) plus a rolling 5-day look-back archive at `..._day1.png`
+  through `..._day5.png` (rotated nightly).
+- [`pressure-gradient-chart/`](pressure-gradient-chart/) — generates
+  styled multi-day (3 days by default) pressure-gradient charts between
+  pairs of NWS stations (station A minus station B pressure), with a
+  dotted zero line labeled "Onshore Flow" above and "Offshore Flow"
+  below. Seven pairs deployed live (see `deploy/pairs.py`): AST-PDX,
+  PDX-DLS, PDX-GEG, PDX-HRI, SEA-ELN, HRI-ALW, DLS-HRI, each bracketing a
+  Pacific Northwest terrain gap or valley. Sourced from `api.weather.gov`'s
+  per-station feed at each station's own ~5-minute reporting cadence
+  (NWS ASOS/AWOS specials, not just the hourly METAR). Deployed live at
+  `images.ingallswx.com/<slug>_gradient.png` per pair (e.g.
+  `pdx_hri_gradient.png`), refreshed every 15 minutes. A second version
+  per pair (`fetch_metamesh_gradient.py` + `build_forecast_chart.py`)
+  plots the past day's observed gradient (solid) plus the next 5 days
+  from WindBorne MetaMesh (dashed), deployed live at
+  `images.ingallswx.com/<slug>_gradient_forecast.png` (refreshed hourly).
 
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
   roads) shared across mapping scripts.
 - [`assets/`](assets/) — shared brand assets (logo, etc.).
+
+## Deployment conventions
+
+Every project's cron entry point (`deploy/publish_*.py`, `deploy/
+build_and_publish.py`, or equivalent) should take an `fcntl.flock`-based
+exclusive, non-blocking lock on a `state/run.lock` file around its whole
+run: try to acquire it, and if a previous invocation still holds it (still
+running when the next scheduled tick fires -- a slow upstream fetch, a
+larger-than-usual render, etc.), log that and exit cleanly instead of
+running a second pass concurrently. This is what keeps a slow tick from
+compounding into several overlapping runs competing for the same CPU.
+Every current cron entry point in this repo follows this pattern --
+`columbia-basin-alerts-map/deploy/publish_alerts.py` is a good short
+reference for the exact shape (open the lock file, try/except
+`BlockingIOError` around `fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)`,
+release in a `finally`). Apply the same pattern to any new project's
+cron entry point when it's built, even if the work itself seems too cheap
+to ever realistically overlap -- consistency here is cheap, and it means
+one less thing to remember to add later once it stops being cheap.

@@ -32,11 +32,59 @@ FIELDS = {
 }
 MAX_FORECAST_HOUR = 48
 
-# Default points
-DEFAULT_LOCATIONS = [
-    {"label": "Kennewick, WA", "lat": 46.2087, "lon": -119.1361},
-    {"label": "Hermiston, OR", "lat": 45.8404, "lon": -119.2895},
-]
+# Regions -- 5 cities each, for build_chart.py's --region to plot as one
+# multi-line chart per region/variable combination. Coordinates reused
+# from other projects' city lists in this repo where a matching label
+# already existed there (Tri-Cities from ../tri-cities-7day-forecast/,
+# the rest from ../wildcad-fires-map/ and ../columbia-basin-*-map/'s
+# CITIES lists), rather than re-deriving new ones, so the same place name
+# always means the same point across the repo.
+REGIONS = {
+    "columbia_basin": {
+        "title": "Columbia Basin",
+        "locations": [
+            {"label": "Tri-Cities", "lat": 46.2647, "lon": -119.1189},
+            {"label": "Hermiston", "lat": 45.8404, "lon": -119.2895},
+            {"label": "Walla Walla", "lat": 46.0646, "lon": -118.3430},
+            {"label": "Yakima", "lat": 46.6021, "lon": -120.5059},
+            {"label": "Moses Lake", "lat": 47.1301, "lon": -119.2781},
+        ],
+    },
+    "willamette": {
+        "title": "Willamette Valley",
+        "locations": [
+            {"label": "Portland", "lat": 45.5152, "lon": -122.6765},
+            {"label": "Hillsboro", "lat": 45.5229, "lon": -122.9898},
+            {"label": "Salem", "lat": 44.9429, "lon": -123.0351},
+            {"label": "Eugene", "lat": 44.0521, "lon": -123.0868},
+            {"label": "Gresham", "lat": 45.5001, "lon": -122.4302},
+        ],
+    },
+    "puget_sound": {
+        "title": "Puget Sound",
+        "locations": [
+            {"label": "Seattle", "lat": 47.6062, "lon": -122.3321},
+            {"label": "Tacoma", "lat": 47.2529, "lon": -122.4443},
+            {"label": "Everett", "lat": 47.9790, "lon": -122.2021},
+            {"label": "Bellevue", "lat": 47.6101, "lon": -122.2015},
+            {"label": "Bellingham", "lat": 48.7519, "lon": -122.4443},
+        ],
+    },
+}
+
+# Default fetch is the union of every region's cities (15 total, all
+# distinct) -- one HRRR pass feeds every region/variable chart
+# build_chart.py can render, rather than fetching per region. --locations
+# still overrides this entirely for an ad hoc single-point fetch.
+DEFAULT_LOCATIONS = [loc for region in REGIONS.values() for loc in region["locations"]]
+
+# Herbie's default source list still tries Utah CHPC's Pando archive
+# (pando-rgw01/02.chpc.utah.edu), which its own maintainers say is "being
+# reduced" now that NOAA publishes HRRR directly on AWS Open Data --
+# confirmed dead (connection reset on both hosts). Pinning the priority
+# list to the sources NOAA/Utah both point people at now skips Pando
+# entirely instead of hanging on it before falling through.
+HRRR_SOURCE_PRIORITY = ["aws", "nomads", "google"]
 
 
 def select_latest_48h_run():
@@ -47,7 +95,7 @@ def select_latest_48h_run():
     for lookback_cycles in range(20):
         candidate = now - timedelta(hours=6 * lookback_cycles)
         H = Herbie(candidate.replace(tzinfo=None), model="hrrr", product="sfc",
-                   fxx=MAX_FORECAST_HOUR, verbose=False)
+                   fxx=MAX_FORECAST_HOUR, priority=HRRR_SOURCE_PRIORITY, verbose=False)
         if H.grib is not None:
             return candidate
     sys.exit("Could not find a complete HRRR 00/06/12/18z run (through F48) on NOAA's servers.")
@@ -71,7 +119,7 @@ def fetch(locations, run_init):
         for search, (var_key, units, scale) in FIELDS.items():
             print(f"Fetching HRRR {run_init:%Y-%m-%d %H}z F{fxx:02d} -- {var_key} ...")
             ds = Herbie(run_init.replace(tzinfo=None), model="hrrr", product="sfc",
-                        fxx=fxx, verbose=False).xarray(search)
+                        fxx=fxx, priority=HRRR_SOURCE_PRIORITY, verbose=False).xarray(search)
 
             if indices is None:
                 lat_grid = ds.latitude.values

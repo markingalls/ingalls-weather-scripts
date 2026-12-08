@@ -34,13 +34,23 @@ columbia-basin-alerts-map/columbia_basin_alerts*.png
 western-us-noaa-outlooks/data/*.kml
 western-us-noaa-outlooks/data/*.kmz
 western-us-noaa-outlooks/output/*.png
+# state/ is the droplet-deploy guard's runtime state (lock file, logs) --
+# created on the server, not source. basemap_cache/ holds the cached
+# basemap raster build_map.py rebuilds automatically (self-invalidating,
+# see _basemap_cache_key) -- regenerable build output, not source.
+western-us-noaa-outlooks/state/
+western-us-noaa-outlooks/basemap_cache/
 
 # --- columbia-basin-temps ---
 # build_map.py fetches its source grids live; data/ only holds saved
 # snapshots for a --file override (testing / avoiding re-fetching), and the
 # rendered PNGs are outputs -- neither is source, so don't track them.
+# basemap_cache/ holds the cached overlay raster build_map.py rebuilds
+# automatically (self-invalidating, see _basemap_cache_key) -- regenerable
+# build output, not source.
 columbia-basin-temps/data/*.npz
 columbia-basin-temps/output/*.png
+columbia-basin-temps/basemap_cache/
 
 # --- 850-700-temp-chart ---
 # forecast.json/climatology.json are live data fetch_forecast.py and
@@ -52,35 +62,72 @@ columbia-basin-temps/output/*.png
 
 # --- columbia-basin-lightning-map ---
 # lightning_last24h.json is live data fetch_lightning.py regenerates every
-# run, and the rendered map image is an output too -- neither is source, so
-# don't track them.
+# run, and the rendered map images (one per REGIONS entry: Columbia Basin,
+# Portland, Pacific NW, BC Interior) are outputs too -- neither is source,
+# so don't track them. state/ is the droplet-deploy guard's runtime state
+# (lock file, logs) -- created on the server, not source. basemap_cache/
+# holds the cached basemap rasters build_map.py rebuilds automatically
+# (self-invalidating, see _basemap_cache_key) -- regenerable build output,
+# same as the rendered PNGs, not source.
 columbia-basin-lightning-map/lightning_last24h.json
-columbia-basin-lightning-map/columbia_basin_lightning*.png
+columbia-basin-lightning-map/*_lightning.png
+columbia-basin-lightning-map/state/
+columbia-basin-lightning-map/basemap_cache/
 
 # --- columbia-basin-lightning-realtime-map ---
 # same reasoning as columbia-basin-lightning-map above.
 columbia-basin-lightning-realtime-map/lightning_last2h.json
-columbia-basin-lightning-realtime-map/columbia_basin_lightning_realtime*.png
+columbia-basin-lightning-realtime-map/*_lightning_realtime.png
+columbia-basin-lightning-realtime-map/state/
+columbia-basin-lightning-realtime-map/basemap_cache/
+
+# --- columbia-basin-lightning-daily-map ---
+# lightning_daily.json is live data fetch_lightning.py regenerates every
+# run. The published day1-5 images normally live on the droplet's
+# WEB_ROOT, not here, but a local test run writes them next to this repo
+# checkout -- neither is source, so don't track them. state/ is the
+# droplet-deploy guard's runtime state (lock file, logs, and the
+# last-rotation-date marker publish_daily.py's idempotency depends on) --
+# created on the server, not source. basemap_cache/ holds the cached
+# basemap rasters build_map.py rebuilds automatically (self-invalidating,
+# see _basemap_cache_key) -- regenerable build output, not source.
+columbia-basin-lightning-daily-map/lightning_daily.json
+columbia-basin-lightning-daily-map/*_lightning_day*.png
+columbia-basin-lightning-daily-map/state/
+columbia-basin-lightning-daily-map/basemap_cache/
 
 # --- dew-point-storm-map ---
 # build_map.py fetches its source grids live; output/ only holds saved
 # snapshots for a --file override (testing / avoiding re-fetching), and the
 # rendered PNGs are outputs -- neither is source, so don't track them.
+# basemap_cache/ holds the cached overlay raster build_map.py rebuilds
+# automatically (self-invalidating, see _basemap_cache_key) -- regenerable
+# build output, not source.
 dew-point-storm-map/output/*.npz
 dew-point-storm-map/output/*.png
+dew-point-storm-map/basemap_cache/
 
 # --- wildcad-fires-map ---
 # build_map.py fetches live fire data; output/ only holds saved snapshots
 # for a --file override (testing / avoiding re-fetching), and the rendered
-# PNGs are outputs -- neither is source, so don't track them.
+# PNGs are outputs -- neither is source, so don't track them. basemap_cache/
+# holds the cached basemap raster build_map.py rebuilds automatically
+# (self-invalidating, see _basemap_cache_key) -- regenerable build output,
+# not source. state/ is the droplet-deploy guard's runtime state (lock
+# file, logs) -- created on the server, not source.
 wildcad-fires-map/output/*.json
 wildcad-fires-map/output/*.png
+wildcad-fires-map/basemap_cache/
+wildcad-fires-map/state/
 
 # --- hrrr-smoke-chart ---
 # smoke.json is live data fetch_smoke.py regenerates every run, and the
 # rendered chart is an output too -- neither is source, so don't track them.
+# state/ is the droplet-deploy guard's runtime state (lock file, logs) --
+# created on the server, not source.
 hrrr-smoke-chart/smoke.json
-hrrr-smoke-chart/hrrr_*_smoke_*.png
+hrrr-smoke-chart/hrrr_*_smoke*.png
+hrrr-smoke-chart/state/
 # --- tri-cities-7day-forecast ---
 # forecast.json/metamesh_forecast.json/openmeteo_forecast.json are live data
 # the fetch_*.py scripts regenerate every run, and the rendered graphic is
@@ -91,6 +138,9 @@ tri-cities-7day-forecast/openmeteo_forecast.json
 tri-cities-7day-forecast/ecmwf_ensemble_forecast.json
 tri-cities-7day-forecast/hrrr_smoke_forecast.json
 tri-cities-7day-forecast/tri_cities_7day_forecast*.png
+# state/ is the droplet-deploy guard's runtime state (last-seen ECMWF run,
+# lock file, logs) -- created on the server, not source.
+tri-cities-7day-forecast/state/
 # --- tri-cities-temp-chart ---
 # observed.json/forecast.json/climatology.json are live data the fetch_*.py
 # scripts regenerate every run, and the rendered chart is an output too --
@@ -103,5 +153,97 @@ tri-cities-temp-chart/tri_cities_temp_chart*.png
 # build_map.py fetches its source grid live; output/ only holds saved
 # snapshots for a --file override (testing / avoiding re-fetching), and the
 # rendered PNGs are outputs -- neither is source, so don't track them.
+# basemap_cache/ holds the cached land-fill and line-overlay rasters
+# build_map.py rebuilds automatically (self-invalidating, see
+# _basemap_cache_key) -- regenerable build output, not source.
 tpw-wm6-ensemble-map/output/*.npz
 tpw-wm6-ensemble-map/output/*.png
+tpw-wm6-ensemble-map/basemap_cache/
+
+# --- columbia-basin-alerts-map ---
+# fetch_alerts.py fetches its source live every run, and the rendered PNGs
+# are outputs -- neither is source, so don't track them. state/ is the
+# droplet-deploy guard's runtime state (lock file, logs) -- created on the
+# server, not source. basemap_cache/ holds the cached basemap rasters
+# build_map.py rebuilds automatically (self-invalidating, see
+# _basemap_cache_key) -- regenerable build output, not source.
+columbia-basin-alerts-map/alerts_with_zones.json
+columbia-basin-alerts-map/*.png
+columbia-basin-alerts-map/state/
+columbia-basin-alerts-map/basemap_cache/
+
+# --- image-hit-stats ---
+# hits.sqlite3/cursor.json are runtime state built up on the server from
+# nginx's own access log, not source -- there's nothing to check in here
+# that a fresh deploy couldn't regenerate from scratch (starting the hit
+# count over at zero, same as the very first deploy).
+image-hit-stats/state/
+
+# --- tempest-temp-chart ---
+# tempest_obs.json/forecast.json are live data fetch_tempest.py and
+# fetch_forecast.py regenerate every run, and the rendered chart is an
+# output too -- none of these are source, so don't track them. Same for
+# publish_daily.py's own tempest_obs_daily.json and the (never actually
+# written) forecast_daily_unused.json it points build_chart.py at, and for
+# build_lookback_charts.py's per-day obs/chart files under lookback/ (a
+# local testing / one-time-backfill tool -- the published day1-5 images
+# normally live on the droplet's WEB_ROOT, not here). state/ is the
+# droplet-deploy guard's runtime state (lock files, logs, and the
+# last-rotation-date marker publish_daily.py's idempotency depends on) --
+# created on the server, not source.
+tempest-temp-chart/tempest_obs.json
+tempest-temp-chart/tempest_obs_daily.json
+tempest-temp-chart/forecast.json
+tempest-temp-chart/forecast_daily_unused.json
+tempest-temp-chart/tempest_temp_chart*.png
+tempest-temp-chart/lookback/
+tempest-temp-chart/state/
+
+# --- tempest-wind-chart ---
+# tempest_wind_obs.json is live data fetch_tempest.py regenerates every
+# run, and the rendered chart is an output too -- neither is source, so
+# don't track them. Same for publish_wind_daily.py's own
+# tempest_wind_obs_daily.json, and for build_lookback_charts.py's per-day
+# obs/chart files under lookback/ (a local testing / one-time-backfill
+# tool -- the published day1-5 images normally live on the droplet's
+# WEB_ROOT, not here). state/ is the droplet-deploy guard's runtime state
+# (lock files, logs, and the last-rotation-date marker
+# publish_wind_daily.py's idempotency depends on) -- created on the
+# server, not source.
+tempest-wind-chart/tempest_wind_obs.json
+tempest-wind-chart/tempest_wind_obs_daily.json
+tempest-wind-chart/tempest_wind_chart*.png
+tempest-wind-chart/lookback/
+tempest-wind-chart/state/
+
+# --- tempest-pressure-chart ---
+# tempest_pressure_obs.json is live data fetch_tempest.py regenerates
+# every run, and the rendered chart is an output too -- neither is
+# source, so don't track them. Same for publish_pressure_daily.py's own
+# tempest_pressure_obs_daily.json, and for build_lookback_charts.py's
+# per-day obs/chart files under lookback/ (a local testing /
+# one-time-backfill tool -- the published day1-5 images normally live on
+# the droplet's WEB_ROOT, not here). state/ is the droplet-deploy guard's
+# runtime state (lock files, logs, and the last-rotation-date marker
+# publish_pressure_daily.py's idempotency depends on) -- created on the
+# server, not source.
+tempest-pressure-chart/tempest_pressure_obs.json
+tempest-pressure-chart/tempest_pressure_obs_daily.json
+tempest-pressure-chart/tempest_pressure_chart*.png
+tempest-pressure-chart/lookback/
+tempest-pressure-chart/state/
+
+# --- pressure-gradient-chart ---
+# gradient_obs*.json/gradient_forecast*.json are live data fetch_gradient.py
+# and fetch_metamesh_gradient.py regenerate every run (one pair per file,
+# e.g. gradient_obs_pdx_hri.json -- see deploy/pairs.py), and the rendered
+# charts are outputs too -- neither is source, so don't track them.
+# state/ is the droplet-deploy guard's runtime state (lock files, logs) --
+# created on the server, not source.
+pressure-gradient-chart/gradient_obs*.json
+pressure-gradient-chart/gradient_forecast*.json
+pressure-gradient-chart/gradient_chart*.png
+pressure-gradient-chart/gradient_forecast_chart*.png
+pressure-gradient-chart/*_gradient.png
+pressure-gradient-chart/*_gradient_forecast.png
+pressure-gradient-chart/state/

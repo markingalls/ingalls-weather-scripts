@@ -1,17 +1,22 @@
 """
 Pulls the last 2 hours of GOES-18 (GOES-West) GLM flash-level lightning
-detections over the Columbia Basin and writes lightning_last2h.json. Run
-this before build_map.py any time you want the map to reflect right-now
-conditions instead of a stale snapshot -- this is the real-time
-companion to ../columbia-basin-lightning-map (24-hour lookback); see
-that project's fetch_lightning.py for the fuller write-up of the data
-source.
+detections over a domain spanning all eight regions in build_map.py's
+REGIONS (Columbia Basin, Portland, Pacific NW, BC Interior, Offshore
+Pacific NW, Full BC, Puget Sound, Lower Mainland + Victoria) and writes
+lightning_last2h.json. Run this before build_map.py any time you want the
+map(s) to reflect right-now conditions instead of a stale snapshot -- this
+is the real-time companion to ../columbia-basin-lightning-map (24-hour
+lookback); see that project's fetch_lightning.py for the fuller write-up
+of the data source.
 
 Source: NOAA's public "noaa-goes18" bucket on AWS Open Data
 (GLM-L2-LCFA product), read anonymously -- no API key or AWS account
 needed. GLM-L2-LCFA files are produced every 20 seconds (~360 in a
 2-hour window); flash centroid lat/lon/energy are already provided in
-each file, so no satellite-projection math is needed.
+each file, so no satellite-projection math is needed. Widening the bbox
+to cover all eight regions doesn't add fetch cost: file listing/download
+is purely a function of the time window (GOES covers the full disk in
+every file), not the bbox.
 """
 import argparse
 import json
@@ -31,11 +36,14 @@ BUCKET = "noaa-goes18"  # GOES-18 is the current operational GOES-West satellite
 PRODUCT = "GLM-L2-LCFA"
 LOOKBACK_HOURS = 2
 
-# Same domain as ../columbia-basin-alerts-map and ../columbia-basin-temps,
-# padded a bit so flashes right at the map edge aren't dropped pre-plot.
+# Union of all eight REGIONS extents in build_map.py (columbia_basin,
+# portland, pnw, bc_interior, offshore_pnw, full_bc, puget_sound,
+# lower_mainland_victoria), padded a bit so flashes right at any region's
+# map edge aren't dropped pre-plot. See ../columbia-basin-
+# lightning-map/fetch_lightning.py for how these bounds were derived.
 BBOX_PAD = 0.5
-LON_MIN, LON_MAX = -122.5 - BBOX_PAD, -117.0 + BBOX_PAD
-LAT_MIN, LAT_MAX = 44.4 - BBOX_PAD, 48.0 + BBOX_PAD
+LON_MIN, LON_MAX = -138.6 - BBOX_PAD, -108.0 + BBOX_PAD
+LAT_MIN, LAT_MAX = 40.5 - BBOX_PAD, 61.5 + BBOX_PAD
 
 
 def hour_prefixes(start, end):
@@ -145,7 +153,7 @@ if __name__ == "__main__":
 
     end = parse_end_pt(args.end_pt).astimezone(timezone.utc) if args.end_pt else None
     records, start, end = fetch_recent(end=end)
-    print(f"Flashes within the Columbia Basin domain: {len(records)}")
+    print(f"Flashes within the combined domain: {len(records)}")
     out = {
         "window_start": start.isoformat(),
         "window_end": end.isoformat(),

@@ -16,9 +16,26 @@ per outlook.
 | `precip_8_14` | Precipitation Outlook, 8–14 Day              | CPC |
 | `temp_wk34`   | Temperature Outlook, Week 3–4                | CPC |
 | `precip_wk34` | Precipitation Outlook, Week 3–4              | CPC |
-| `spc_fire`    | Fire Weather Outlook, Day 1                  | SPC |
-| `spc_fire_day2` | Fire Weather Outlook, Day 2                | SPC |
+| `spc_fire`    | Fire Weather Outlook, Day 1 (categorical)     | SPC |
+| `spc_fire_day2` | Fire Weather Outlook, Day 2 (categorical)   | SPC |
+| `spc_fire_day3` | Fire Weather Outlook, Day 3 (probabilistic Dry T + Wind/RH) | SPC |
+| `spc_fire_day4` | Fire Weather Outlook, Day 4 (probabilistic Dry T + Wind/RH) | SPC |
+| `spc_fire_day5` | Fire Weather Outlook, Day 5 (probabilistic Dry T + Wind/RH) | SPC |
+| `spc_fire_day6` | Fire Weather Outlook, Day 6 (probabilistic Dry T + Wind/RH) | SPC |
+| `spc_fire_day7` | Fire Weather Outlook, Day 7 (probabilistic Dry T + Wind/RH) | SPC |
+| `spc_fire_day8` | Fire Weather Outlook, Day 8 (probabilistic Dry T + Wind/RH) | SPC |
 | `spc_severe`  | Severe Weather (Categorical) Outlook, Day 1  | SPC |
+| `spc_convective_day2` | Severe Weather (Categorical) Outlook, Day 2 | SPC |
+| `spc_convective_day3` | Severe Weather (Categorical) Outlook, Day 3 | SPC |
+| `spc_severe_day4` | Severe Weather Outlook, Day 4 (probabilistic 15%/30%) | SPC |
+| `spc_severe_day5` | Severe Weather Outlook, Day 5 (probabilistic 15%/30%) | SPC |
+| `spc_severe_day6` | Severe Weather Outlook, Day 6 (probabilistic 15%/30%) | SPC |
+| `spc_severe_day7` | Severe Weather Outlook, Day 7 (probabilistic 15%/30%) | SPC |
+| `spc_severe_day8` | Severe Weather Outlook, Day 8 (probabilistic 15%/30%) | SPC |
+| `spc_wind_day1` | Wind Probability Outlook, Day 1            | SPC |
+| `spc_wind_day2` | Wind Probability Outlook, Day 2            | SPC |
+| `spc_hail_day1` | Hail Probability Outlook, Day 1            | SPC |
+| `spc_hail_day2` | Hail Probability Outlook, Day 2            | SPC |
 | `wpc_precip`  | Excessive Rainfall Outlook, Day 1            | WPC |
 | `drought_monitor` | U.S. Drought Monitor (D0–D4)             | NDMC |
 
@@ -48,6 +65,15 @@ testing, or if a source is temporarily down), pass `--file path/to/thing.kml`
   new source), and a style function.
 - `requirements.txt` / `setup.sh` — Python + system dependencies (cartopy
   needs GDAL, which only installs via apt, not pip).
+- `basemap_cache/` — not committed, gitignored, and needs no manual setup
+  — caches the land/state-line/lake/country-line layer as a single raster
+  PNG so a normal run doesn't re-load and re-render it from vector data
+  every time (this is the same static layer no matter which `--product`
+  you render). Self-invalidating; see
+  `../columbia-basin-lightning-map/README.md`'s "Basemap raster caching"
+  Notes entry for the full write-up — same mechanism here (opaque raster
+  drawn first, below every outlook/hazard layer), just a single fixed
+  extent instead of one cache entry per region.
 
 Shared basemap data lives one level up in [`../maps/`](../maps/):
 
@@ -69,8 +95,37 @@ The Ingalls Weather logo (placed bottom-right on the map) lives in
   fill color is sampled from a colormap by probability (blue/orange-red for
   temperature, brown/green for precipitation) rather than a hand-picked
   swatch per tier.
-- SPC and WPC outlooks use small, fixed category sets (e.g. Marginal /
-  Slight / Moderate / High), styled with a hand-picked swatch per category
-  in `build_map.py`.
+- SPC's categorical outlooks (Day 1-3) and Fire Weather outlooks use small,
+  fixed category sets (e.g. Marginal / Slight / Moderate / High), styled
+  with a hand-picked swatch per category in `build_map.py`. The Wind/Hail
+  probability outlooks are a percentage scale (plus a "CIG1" significant-risk
+  tier) instead, so those read the fill/stroke colors NOAA already embeds
+  in the KML rather than a hand-picked map -- see `spc_prob_style()`.
+- SPC only publishes separate Wind and Hail probability outlooks for Day 1
+  and Day 2 -- Day 3 only has a combined all-hazard "Probabilistic" outlook,
+  not split by hazard type, so there's no `spc_wind_day3`/`spc_hail_day3`.
+- Day 3-8 Fire Weather (`spc_fire_day3`..`spc_fire_day8`) is a different
+  product from Day 1/2's categorical outlook, not just a further-out day of
+  it: probabilistic (10/40% Dry Thunderstorm risk, 40/70% Wind/Low-RH risk)
+  rather than the fixed Elevated/Critical/Extreme tiers, issued once daily
+  for all six days at once, and fetched straight from NOAA's own ArcGIS
+  MapServer rather than IEM (which doesn't carry it) -- see
+  `fetch_spc_firewx_prob()`'s comment in `build_map.py`. Uses NOAA's own
+  embedded stroke color per tier, like the Wind/Hail probability outlooks
+  above, but shaded solid rather than SPC's own hatched-outline rendering,
+  matching every other product's style in this file.
+- Day 4-8 Severe Weather (`spc_severe_day4`..`spc_severe_day8`) is likewise
+  a separate product from the Day 1-3 tornado/wind/hail/categorical family,
+  not a further-out day of it: a single combined-severe probability scale
+  (15%/30% only, "equivalent to" but not identical in hex to Day 1-3's own
+  Slight/Enhanced swatches -- see `SPC_DAY4_8_STYLE` in `build_map.py`),
+  issued once daily for all five days at once, fetched from NOAA's ArcGIS
+  MapServer (a different service than the fire outlook above) since IEM
+  doesn't carry it either. A quiet day has no usable valid/expire field at
+  all (unlike the fire outlook's placeholder), so its date subtitle is
+  computed directly from the product's fixed daily schedule instead of a
+  fetched field -- see `date_from_day4_8_schedule()`.
+- WPC's excessive rainfall outlook uses a small, fixed category set too,
+  styled with a hand-picked swatch per category in `build_map.py`.
 - The map domain, city labels, etc. are all defined near the top of
   `build_map.py` — edit directly to adjust.
