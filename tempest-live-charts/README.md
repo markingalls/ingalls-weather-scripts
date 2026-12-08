@@ -33,6 +33,18 @@ WeatherFlow Tempest REST API + NWS forecast high (cached 30 min)
 - The charts themselves are drawn in the visitor's browser, so the
   droplet does no image rendering at all.
 
+Above the charts, a **Current Conditions dashboard** (shown with
+"Current") has tiles for temperature (feels like, dew point, humidity),
+wind (compass, gust, lull), pressure (3-hour trend), rain today, solar
+(W/m², UV, brightness) and lightning (strikes in 3 h, last strike).
+These come from the API's `current` block. It's worked out from the
+station's readings, with Tempest's own station summary used for feels
+like, Rain Check rain totals and lightning history when it answers. A
+**°F / °C** switch at the top changes the dashboard and the charts
+(°C also switches wind to km/h, rain to mm and lightning distance to km).
+Pressure (mb) and solar (W/m²) don't change. The browser remembers the
+choice.
+
 A Chart row (Temperature / Wind / Pressure) shows one chart at a
 time, and the browser remembers the last one picked. While "Current" is
 showing, the page refreshes itself every 5 minutes, timed to just after

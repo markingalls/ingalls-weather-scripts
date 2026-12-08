@@ -16,7 +16,9 @@ the meantime is served from memory. No visitors, no work.
     GET /api/tempest/health           "ok" -- for a quick liveness check
 
 The response carries every series the three charts need (temperature, dew
-point, wind speed/gust/direction, sea level pressure) in one payload, so a
+point, wind speed/gust/direction, sea level pressure), plus for today a
+"current" block of metric dashboard readings (feels like, humidity, pressure
+trend, rain, solar/UV, lightning), in one payload, so a
 page view costs one request, not three, and the Tempest API is called once
 per day-window per cache period, not once per chart.
 
@@ -79,8 +81,16 @@ STATION_LABEL_OVERRIDES = {
 }
 
 # obs_st field indices (WeatherFlow Tempest API, /observations/device)
-I_EPOCH, I_WIND_AVG, I_WIND_GUST, I_WIND_DIR = 0, 2, 3, 4
+I_EPOCH, I_WIND_LULL, I_WIND_AVG, I_WIND_GUST, I_WIND_DIR = 0, 1, 2, 3, 4
 I_STATION_PRESSURE, I_AIR_TEMP, I_RH = 6, 7, 8
+I_LUX, I_UV, I_SOLAR, I_RAIN_MM = 9, 10, 11, 12
+I_STRIKE_KM, I_STRIKES = 14, 15
+I_DAY_RAIN, I_DAY_RAIN_FINAL = 18, 20
+
+# Today's request also fetches this much before midnight, so the dashboard's
+# 3-hour pressure trend and lightning count work in the small hours.
+CURRENT_LOOKBACK_SECONDS = 3 * 3600
+PRESSURE_TREND_MB = 1.0  # change over 3 h that counts as rising/falling
 
 MAGNUS_A, MAGNUS_B = 17.625, 243.04
 LAPSE_RATE_K_PER_M, BAROMETRIC_EXPONENT = 0.0065, 5.257
@@ -135,6 +145,10 @@ def r1(x):
     return None if x is None else round(x, 1)
 
 
+def r2(x):
+    return None if x is None else round(x, 2)
+
+
 def process_observations(rows, elevation_m):
     """obs_st rows -> parallel arrays. A row missing a field keeps its slot
     with null, so every array lines up with "t"."""
@@ -156,6 +170,100 @@ def process_observations(rows, elevation_m):
         out["dir_deg"].append(round(wdir) if wdir is not None else None)
         out["slp_mb"].append(r1(slp))
     return out
+
+
+def field(row, i):
+    return row[i] if row is not None and len(row) > i else None
+
+
+def feels_like_c(temp_c, rh, wind_ms):
+    """NWS wind chill (<= 50 F, wind > 3 mph) or heat index (>= 80 F)."""
+    t_f, mph = c_to_f(temp_c), (wind_ms or 0) * MS_TO_MPH
+    if t_f <= 50 and mph > 3:
+        f = 35.74 + 0.6215 * t_f - 35.75 * mph ** 0.16 + 0.4275 * t_f * mph ** 0.16
+    elif t_f >= 80 and rh is not None:
+        f = (-42.379 + 2.04901523 * t_f + 10.14333127 * rh - 0.22475541 * t_f * rh
+             - 0.00683783 * t_f ** 2 - 0.05481717 * rh ** 2 + 0.00122874 * t_f ** 2 * rh
+             + 0.00085282 * t_f * rh ** 2 - 0.00000199 * t_f ** 2 * rh ** 2)
+    else:
+        f = t_f
+    return (f - 32) * 5 / 9
+
+
+def build_current(rows, day_start, elevation_m):
+    """Dashboard readings (metric) from obs_st rows covering at least the
+    last 3 hours. Tempest's own station summary, when available, is laid
+    over this in DayCache.get."""
+    rows = [r for r in rows or [] if r and r[I_EPOCH] is not None]
+    if not rows:
+        return None
+    last = rows[-1]
+    now = last[I_EPOCH]
+
+    def latest(i):
+        for r in reversed(rows):
+            if field(r, i) is not None:
+                return field(r, i)
+        return None
+
+    temp_c, rh = latest(I_AIR_TEMP), latest(I_RH)
+    wind = field(last, I_WIND_AVG)
+
+    def slp(r):
+        stn, t = field(r, I_STATION_PRESSURE), field(r, I_AIR_TEMP)
+        return sea_level_pressure_mb(stn, elevation_m, t) if stn is not None and t is not None else None
+
+    slp_now = next((slp(r) for r in reversed(rows) if slp(r) is not None), None)
+    # Reading closest to (at or before) 3 h ago, if one is within 30 min of it.
+    then = [r for r in rows if now - CURRENT_LOOKBACK_SECONDS - 1800 <= r[I_EPOCH] <= now - CURRENT_LOOKBACK_SECONDS
+            and slp(r) is not None]
+    change = slp_now - slp(then[-1]) if then and slp_now is not None else None
+    trend = (None if change is None else "rising" if change >= PRESSURE_TREND_MB
+             else "falling" if change <= -PRESSURE_TREND_MB else "steady")
+
+    today_rows = [r for r in rows if r[I_EPOCH] >= day_start]
+    rain_today = field(last, I_DAY_RAIN_FINAL)
+    if rain_today is None:
+        rain_today = field(last, I_DAY_RAIN)
+    if rain_today is None:
+        rain_today = sum(field(r, I_RAIN_MM) or 0 for r in today_rows)
+    rain_1h = sum(field(r, I_RAIN_MM) or 0 for r in rows if r[I_EPOCH] > now - 3600)
+    strikes = [r for r in rows if (field(r, I_STRIKES) or 0) > 0]
+    strikes_3h = sum(field(r, I_STRIKES) for r in strikes if r[I_EPOCH] > now - CURRENT_LOOKBACK_SECONDS)
+    last_strike = strikes[-1] if strikes else None
+    return {
+        "epoch": int(now),
+        "temp_c": r1(temp_c),
+        "feels_c": r1(feels_like_c(temp_c, rh, wind)) if temp_c is not None else None,
+        "dew_c": r1(dew_point_c(temp_c, rh)) if temp_c is not None else None,
+        "rh": round(rh) if rh is not None else None,
+        "wind_ms": r2(wind),
+        "gust_ms": r2(field(last, I_WIND_GUST)),
+        "lull_ms": r2(field(last, I_WIND_LULL)),
+        "dir_deg": field(last, I_WIND_DIR),
+        "slp_mb": r1(slp_now),
+        "slp_change_3h_mb": r1(change),
+        "pressure_trend": trend,
+        "rain_today_mm": round(rain_today, 2),
+        "rain_1h_mm": round(rain_1h, 2),
+        "rain_rate_mmh": round((field(last, I_RAIN_MM) or 0) * 60, 2),
+        "solar_wm2": field(last, I_SOLAR),
+        "uv": field(last, I_UV),
+        "lux": field(last, I_LUX),
+        "strikes_3h": strikes_3h,
+        "last_strike_epoch": int(last_strike[I_EPOCH]) if last_strike else None,
+        "last_strike_km": field(last_strike, I_STRIKE_KM) if last_strike else None,
+    }
+
+
+# Tempest station-summary fields that replace the ones worked out above
+# (they include Rain Check and lightning older than the 3-hour window).
+STATION_SUMMARY_FIELDS = {
+    "feels_like": "feels_c",
+    "lightning_strike_count_last_3hr": "strikes_3h",
+    "lightning_strike_last_epoch": "last_strike_epoch",
+    "lightning_strike_last_distance": "last_strike_km",
+}
 
 
 # ---------- upstream fetchers, each with its own small cache ----------
@@ -197,6 +305,18 @@ class Upstream:
         data = http_get_json(f"{TEMPEST_BASE_URL}/observations/device/{device_id}",
                              {"api_key": self.api_key, "time_start": start, "time_end": end})
         return data.get("obs") or []
+
+    def station_summary(self, station_id):
+        """Tempest's own latest derived values for the station (metric).
+        Best-effort: the dashboard falls back to values worked out from
+        the device observations."""
+        try:
+            data = http_get_json(f"{TEMPEST_BASE_URL}/observations/station/{station_id}",
+                                 {"api_key": self.api_key})
+            return (data.get("obs") or [None])[0] or {}
+        except UpstreamError as e:
+            log(f"station summary unavailable: {e}")
+            return {}
 
     def forecast_high(self, day):
         """Today's NWS daytime-period high, or None once that period has
@@ -264,9 +384,11 @@ class DayCache:
             end = start + timedelta(days=1)
             settled = time.time() > end.timestamp() + ARCHIVE_SETTLE_SECONDS
             ttl = ARCHIVE_CACHE_SECONDS if settled else CACHE_SECONDS_TODAY
+            is_today = day == today
+            fetch_start = int(start.timestamp()) - (CURRENT_LOOKBACK_SECONDS if is_today else 0)
             try:
                 rows = self.upstream.observations(station["device_id"],
-                                                  int(start.timestamp()), int(end.timestamp()))
+                                                  fetch_start, int(end.timestamp()))
             except UpstreamError as e:
                 if entry:
                     log(f"{key}: {e} -- serving the previous copy")
@@ -276,16 +398,32 @@ class DayCache:
                     return stale, 60
                 raise
 
+            current = None
+            if is_today:
+                current = build_current(rows, int(start.timestamp()), station["elevation_m"])
+                summary = self.upstream.station_summary(station["station_id"]) if current else {}
+                for src, dst in STATION_SUMMARY_FIELDS.items():
+                    if summary.get(src) is not None:
+                        current[dst] = summary[src]
+                # Our own 3-hour change decides the trend (so the two agree);
+                # Tempest's word is used only when there's no 3-hour reading.
+                if current and current["pressure_trend"] is None and summary.get("pressure_trend"):
+                    current["pressure_trend"] = summary["pressure_trend"]
+                rain = summary.get("precip_accum_local_day_final", summary.get("precip_accum_local_day"))
+                if current and rain is not None:
+                    current["rain_today_mm"] = rain
+            day_rows = [r for r in rows if r and r[I_EPOCH] is not None and r[I_EPOCH] >= start.timestamp()]
             payload = {
                 "station": {k: station[k] for k in ("label", "timezone", "elevation_m")},
                 "date": key,
-                "is_today": day == today,
+                "is_today": is_today,
                 "day_start": int(start.timestamp()),
                 "day_end": int(end.timestamp()),
                 "forecast_high_f": self.upstream.forecast_high(day) if day == today else None,
                 "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "stale": False,
-                "obs": process_observations(rows, station["elevation_m"]),
+                "current": current,
+                "obs": process_observations(day_rows, station["elevation_m"]),
             }
             self._entries[key] = {"payload": payload, "fetched": time.monotonic(), "ttl": ttl}
             # Drop days that have aged out of the archive window.

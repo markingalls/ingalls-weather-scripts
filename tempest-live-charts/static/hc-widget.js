@@ -43,6 +43,17 @@
   }
   var fToK = function (f) { return (f - 32) * 5 / 9 + 273.15; };
   var mphToMs = function (m) { return m * 0.44704; };
+  // ---------- units: data arrives in F / mph / mm / km; the C setting shows
+  // C, km/h, mm and km. Pressure (mb) and solar (W/m2) never change. ----------
+  function metric() { return state.units === "C"; }
+  function tConv(f) { return metric() ? (f - 32) * 5 / 9 : f; }
+  function tUnit() { return metric() ? "\u00b0C" : "\u00b0F"; }
+  function sConv(mph) { return metric() ? mph * 1.609344 : mph; }
+  function sUnit() { return metric() ? "km/h" : "mph"; }
+  function toK(v) { return metric() ? v + 273.15 : fToK(v); }        // displayed temp -> K
+  function toMs(v) { return metric() ? v / 3.6 : mphToMs(v); }       // displayed speed -> m/s
+  function convPts(pts, fn) { return pts.map(function (p) { return p.y === null ? p : { x: p.x, y: fn(p.y) }; }); }
+  function vals(pts) { return pts.filter(function (p) { return p.y !== null; }).map(function (p) { return p.y; }); }
   var DIRS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
 
   // ---------- time helpers (always 24-hour, station time) ----------
@@ -104,38 +115,39 @@
   // Each returns everything both the on-screen chart and the square export need.
   var KINDS = {
     temp: function (d) {
-      var obs = d.obs, temp = series(obs, "temp_f"), dew = series(obs, "dew_f");
-      var all = temp.concat(dew).filter(function (p) { return p.y !== null; }).map(function (p) { return p.y; });
-      var hi = Math.max.apply(null, temp.filter(function (p) { return p.y !== null; }).map(function (p) { return p.y; }).concat(d.forecast_high_f != null ? [d.forecast_high_f] : []));
+      var obs = d.obs, temp = convPts(series(obs, "temp_f"), tConv), dew = convPts(series(obs, "dew_f"), tConv);
+      var u = tUnit(), pad = metric() ? 2 : 3;
+      var all = vals(temp.concat(dew));
+      var hi = Math.max.apply(null, vals(temp).concat(d.forecast_high_f != null ? [tConv(d.forecast_high_f)] : []));
       var cur = lastReal(temp), curDew = lastReal(dew);
       var lo = extreme(temp, function (a, b) { return a < b; }), hiPt = extreme(temp, function (a, b) { return a > b; });
       return {
         title: (d.is_today ? "Today's Temperature" : "Temperature") + " \u2014 " + d.station.label,
-        yTitle: "Temperature (\u00b0F)",
+        yTitle: "Temperature (" + u + ")", unit: u,
         hasData: temp.length > 0,
-        y: all.length ? niceAxis(Math.min.apply(null, all) - 3, hi + 3, 8) : niceAxis(0, 10),
+        y: all.length ? niceAxis(Math.min.apply(null, all) - pad, hi + pad, 8) : niceAxis(0, 10),
         datasets: [
           { label: "Air temperature", data: temp, borderColor: BLUE, backgroundColor: BLUE, borderWidth: 2.6, order: 1 },
           { label: "Dew point", data: dew, borderColor: GREEN, backgroundColor: GREEN, borderWidth: 2.0, order: 2 }
         ],
         markers: [
-          lo && { p: lo, color: LOW, text: "Low: " + lo.y.toFixed(1) + "\u00b0F at " + hm(lo.x / 1000), prefer: "below" },
-          hiPt && { p: hiPt, color: HIGH, text: "High: " + hiPt.y.toFixed(1) + "\u00b0F at " + hm(hiPt.x / 1000), prefer: "below" }
+          lo && { p: lo, color: LOW, text: "Low: " + lo.y.toFixed(1) + u + " at " + hm(lo.x / 1000), prefer: "below" },
+          hiPt && { p: hiPt, color: HIGH, text: "High: " + hiPt.y.toFixed(1) + u + " at " + hm(hiPt.x / 1000), prefer: "below" }
         ].filter(Boolean),
         labelBox: false,
         stats: d.is_today && cur ? [
-          { label: "Current\nTemperature", value: cur.y.toFixed(1) + "\u00b0F", colors: chipColors(interpColor(fToK(cur.y), TEMP_TABLE)) },
-          curDew ? { label: "Current\nDew Point", value: curDew.y.toFixed(1) + "\u00b0F", colors: chipColors(interpColor(fToK(curDew.y), DEW_TABLE)) }
+          { label: "Current\nTemperature", value: cur.y.toFixed(1) + u, colors: chipColors(interpColor(toK(cur.y), TEMP_TABLE)) },
+          curDew ? { label: "Current\nDew Point", value: curDew.y.toFixed(1) + u, colors: chipColors(interpColor(toK(curDew.y), DEW_TABLE)) }
                  : { label: "Current\nDew Point", value: "N/A", colors: null }
         ] : [],
         last: cur
       };
     },
     wind: function (d) {
-      var obs = d.obs, speed = series(obs, "wind_mph");
+      var obs = d.obs, speed = convPts(series(obs, "wind_mph"), sConv), u = sUnit();
       var gust = [];
-      obs.t.forEach(function (t, i) { if (obs.gust_mph[i] !== null) gust.push({ x: t * 1000, y: obs.gust_mph[i] }); });
-      var vals = speed.concat(gust).filter(function (p) { return p.y !== null; }).map(function (p) { return p.y; });
+      obs.t.forEach(function (t, i) { if (obs.gust_mph[i] !== null) gust.push({ x: t * 1000, y: sConv(obs.gust_mph[i]) }); });
+      var all = vals(speed.concat(gust));
       var peak = extreme(gust, function (a, b) { return a > b; });
       var cur = lastReal(speed), stats = [];
       if (d.is_today && cur) {
@@ -145,22 +157,22 @@
         var recent = gust.filter(function (p) { return p.x >= cur.x - 5 * 60 * 1000; }).map(function (p) { return p.y; });
         var g = recent.length ? Math.max.apply(null, recent) : null;
         stats.push(dir !== null
-          ? { label: "Current\nWind", prefix: DIRS[Math.round(dir / 22.5) % 16], value: cur.y.toFixed(1) + " mph", colors: chipColors(interpColor(mphToMs(cur.y), WIND_TABLE)) }
+          ? { label: "Current\nWind", prefix: DIRS[Math.round(dir / 22.5) % 16], value: cur.y.toFixed(1) + " " + u, colors: chipColors(interpColor(toMs(cur.y), WIND_TABLE)) }
           : { label: "Current\nWind", value: "N/A", colors: null });
         stats.push(g !== null
-          ? { label: "Current\nGusts", value: g.toFixed(1) + " mph", colors: chipColors(interpColor(mphToMs(g), WIND_TABLE)) }
+          ? { label: "Current\nGusts", value: g.toFixed(1) + " " + u, colors: chipColors(interpColor(toMs(g), WIND_TABLE)) }
           : { label: "Current\nGusts", value: "N/A", colors: null });
       }
       return {
         title: (d.is_today ? "Today's Wind" : "Wind") + " \u2014 " + d.station.label,
-        yTitle: "Wind Speed (mph)",
+        yTitle: "Wind Speed (" + u + ")", unit: " " + u,
         hasData: speed.length > 0,
-        y: niceAxis(0, vals.length ? Math.max(25, Math.max.apply(null, vals) + 3) : 25, 5),
+        y: niceAxis(0, all.length ? Math.max(sConv(25), Math.max.apply(null, all) + sConv(3)) : sConv(25), 5),
         datasets: [
           { label: "Wind speed", data: speed, borderColor: BLUE, backgroundColor: BLUE, borderWidth: 2.6, order: 1 },
           { label: "Gust", data: gust, showLine: false, borderColor: GREEN, backgroundColor: GREEN, pointRadius: 1.8, pointHoverRadius: 4, order: 2, pointStyle: "circle" }
         ],
-        markers: peak ? [{ p: peak, color: HIGH, text: "Peak Gust: " + peak.y.toFixed(1) + " mph at " + hm(peak.x / 1000), prefer: "above" }] : [],
+        markers: peak ? [{ p: peak, color: HIGH, text: "Peak Gust: " + peak.y.toFixed(1) + " " + u + " at " + hm(peak.x / 1000), prefer: "above" }] : [],
         labelBox: true,
         stats: stats,
         last: cur
@@ -168,14 +180,14 @@
     },
     pressure: function (d) {
       var raw = series(d.obs, "slp_mb"), line = smooth(raw, 15);
-      var vals = raw.filter(function (p) { return p.y !== null; }).map(function (p) { return p.y; });
+      var pv = vals(raw);
       var lo = extreme(raw, function (a, b) { return a < b; }), hi = extreme(raw, function (a, b) { return a > b; });
       var cur = lastReal(raw);
       return {
         title: (d.is_today ? "Today's Sea Level Pressure" : "Sea Level Pressure") + " \u2014 " + d.station.label,
-        yTitle: "Sea Level Pressure (mb)",
+        yTitle: "Sea Level Pressure (mb)", unit: " mb",
         hasData: raw.length > 0,
-        y: vals.length ? niceAxis(Math.min.apply(null, vals) - 1.5, Math.max.apply(null, vals) + 1.5) : niceAxis(1010, 1020),
+        y: pv.length ? niceAxis(Math.min.apply(null, pv) - 1.5, Math.max.apply(null, pv) + 1.5) : niceAxis(1010, 1020),
         datasets: [{ label: "Sea level pressure", data: line, borderColor: GREEN, backgroundColor: GREEN, borderWidth: 2.6 }],
         markers: [
           lo && { p: lo, color: LOW, text: "Low: " + lo.y.toFixed(1) + " mb at " + hm(lo.x / 1000), prefer: "above" },
@@ -365,8 +377,7 @@
             callbacks: {
               title: function (items) { return items.length ? hm(items[0].parsed.x / 1000) : ""; },
               label: function (item) {
-                var unit = def.yTitle.indexOf("\u00b0F") >= 0 ? "\u00b0F" : def.yTitle.indexOf("mph") >= 0 ? " mph" : " mb";
-                return item.dataset.label + ": " + item.parsed.y.toFixed(1) + unit;
+                return item.dataset.label + ": " + item.parsed.y.toFixed(1) + def.unit;
               }
             }
           },
@@ -450,8 +461,11 @@
 
   // ---------- page state + rendering ----------
   var KIND_NAMES = { temp: "Temperature", wind: "Wind", pressure: "Pressure" };
-  var state = { mode: "current", archive: null, kind: "temp" };
-  try { var savedKind = window.localStorage.getItem("hcKind"); if (KIND_NAMES[savedKind]) state.kind = savedKind; } catch (e) {}
+  var state = { mode: "current", archive: null, kind: "temp", units: "F" };
+  try {
+    var savedKind = window.localStorage.getItem("hcKind"); if (KIND_NAMES[savedKind]) state.kind = savedKind;
+    var savedUnits = window.localStorage.getItem("hcUnits"); if (savedUnits === "C" || savedUnits === "F") state.units = savedUnits;
+  } catch (e) {}
   var cache = {};           // date|"today" -> {data, at}
   var cards = {};           // kind -> {el, chart, ...}
   var lastData = null, lastSubtitle = "";
@@ -507,6 +521,7 @@
     lastSubtitle = d.is_today && last ? dateText + " \u2022 Updated: " + hm(last) + " PT" : dateText;
     if (d.stale) lastSubtitle += " \u2022 station data delayed";
     lastData = d;
+    renderDashboard(d);
     ORDER.forEach(function (kind) {
       var card = cards[kind];
       card.el.style.display = kind === state.kind ? "" : "none";
@@ -546,6 +561,154 @@
         if (key === "today") cache.today = hit ? { data: hit.data, at: hit.at, due: Date.now() + 60 * 1000 } : undefined;
       })
       .then(scheduleRefresh);
+  }
+
+  // ---------- current-conditions dashboard + units switch (above the charts) ----------
+  // Styles live here rather than in widget.html so the WordPress block
+  // doesn't need re-pasting when the dashboard changes.
+  var DASH_CSS = [
+    "#hc-widget { container-type: inline-size; }",
+    "#hc-widget .hc-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }",
+    "#hc-widget .hc-top-title { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 700; color: #2b2a26; }",
+    "#hc-widget .hc-top-sub { margin-top: 2px; font-size: 13px; color: #5a584f; }",
+    "#hc-widget .hc-units { display: inline-flex; border: 1px solid #ccc; border-radius: 6px; overflow: hidden; margin-left: auto; }",
+    "#hc-widget .hc-units button { border: 0; background: #f7f6f2; color: #333; font: inherit; font-size: 14px; padding: 6px 14px; cursor: pointer; }",
+    "#hc-widget .hc-units button + button { border-left: 1px solid #ccc; }",
+    "#hc-widget .hc-units button.active { background: #1a4d7a; color: #fff; font-weight: 600; }",
+    "#hc-widget .hc-dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }",
+    "@container (min-width: 640px) { #hc-widget .hc-dash { grid-template-columns: repeat(4, minmax(0, 1fr)); } }",
+    "#hc-widget .hc-tile { background: #f7f6f2; border: 1px solid #e0ddd4; border-radius: 10px; padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }",
+    "#hc-widget .hc-tile.wide { grid-column: span 2; }",
+    "#hc-widget .hc-tl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #666; }",
+    "#hc-widget .hc-tv { align-self: flex-start; font-weight: 700; font-size: 24px; line-height: 1; padding: 7px 10px; border-radius: 9px; white-space: nowrap; }",
+    "#hc-widget .hc-tv.plain { padding: 7px 0; color: #2b2a26; }",
+    "#hc-widget .hc-tv small { font-size: .6em; font-weight: 500; }",
+    "#hc-widget .hc-tline { font-size: 13px; color: #5a584f; line-height: 1.35; }",
+    "#hc-widget .hc-tline b { color: #2b2a26; font-weight: 600; }",
+    "#hc-widget .hc-temp-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }",
+    "#hc-widget .hc-temp-row .hc-tv, #hc-widget .hc-wind-row .hc-tv { font-size: 30px; padding: 9px 13px; }",
+    "#hc-widget .hc-wind-row .hc-tv { font-size: 26px; }",
+    "#hc-widget .hc-wind-row { display: flex; align-items: center; gap: 14px; }",
+    "#hc-widget .hc-wind-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }",
+    "#hc-widget .hc-compass { flex: none; width: 64px; height: 64px; }",
+    "#hc-widget .hc-uv { display: inline-block; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 5px; margin-left: 4px; }",
+    "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-temp-row .hc-tv, #hc-widget .hc-wind-row .hc-tv { font-size: 24px; } #hc-widget .hc-compass { width: 52px; height: 52px; } #hc-widget .hc-top-title { font-size: 18px; } }"
+  ].join("\n");
+
+  var topEl = null, dash = null;
+  function buildTop() {
+    var st = document.createElement("style"); st.textContent = DASH_CSS; root.appendChild(st);
+    topEl = document.createElement("div"); topEl.className = "hc-top";
+    topEl.innerHTML = '<div class="hc-top-text"><h3 class="hc-top-title"></h3><div class="hc-top-sub"></div></div>' +
+      '<div class="hc-units" role="group" aria-label="Units"></div>';
+    dash = document.createElement("div"); dash.className = "hc-dash"; dash.style.display = "none";
+    var first = root.querySelector(".hc-label");
+    root.insertBefore(topEl, first); root.insertBefore(dash, first);
+    renderUnits();
+  }
+  function renderUnits() {
+    var box = topEl.querySelector(".hc-units"); box.innerHTML = "";
+    [["F", "\u00b0F"], ["C", "\u00b0C"]].forEach(function (u) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = u[1];
+      b.className = state.units === u[0] ? "active" : "";
+      b.setAttribute("aria-pressed", state.units === u[0] ? "true" : "false");
+      b.setAttribute("aria-label", u[0] === "F" ? "Fahrenheit, mph, inches, miles" : "Celsius, km/h, millimeters, kilometers");
+      b.addEventListener("click", function () {
+        if (state.units === u[0]) return;
+        state.units = u[0];
+        try { window.localStorage.setItem("hcUnits", u[0]); } catch (e) {}
+        renderUnits();
+        if (lastData) drawCharts(lastData);
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function n1(v) { return v === null || v === undefined ? null : Math.round(v * 10) / 10; }
+  function chipStyle(c) { return c ? ' style="background:' + c.bg + ";color:" + c.fg + '"' : ""; }
+  function rainText(mm, rate) {
+    if (mm === null || mm === undefined) return "\u2014";
+    return metric() ? mm.toFixed(1) + (rate ? " mm/h" : " mm") : (mm / 25.4).toFixed(2) + (rate ? " in/h" : " in");
+  }
+  function distText(km) { return km === null || km === undefined ? "" : metric() ? Math.round(km) + " km" : Math.round(km / 1.609344) + " mi"; }
+  function uvBand(uv) {
+    return uv < 3 ? ["Low", "#4eb400", "#000"] : uv < 6 ? ["Moderate", "#f7e400", "#000"] : uv < 8 ? ["High", "#f85900", "#000"]
+      : uv < 11 ? ["Very High", "#d8001d", "#fff"] : ["Extreme", "#6b49c8", "#fff"];
+  }
+  function compassSvg(deg) {
+    var ticks = "", i;
+    for (i = 0; i < 16; i++) {
+      var a = i * 22.5 * Math.PI / 180, r1 = i % 4 ? 26 : 24;
+      ticks += '<line x1="' + (32 + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (32 - r1 * Math.cos(a)).toFixed(1) + '" x2="' + (32 + 29 * Math.sin(a)).toFixed(1) + '" y2="' + (32 - 29 * Math.cos(a)).toFixed(1) + '" stroke="#9a978d" stroke-width="' + (i % 4 ? 1 : 1.6) + '"/>';
+    }
+    // Pointer sits on the rim where the wind comes from and points inward.
+    var ptr = deg === null || deg === undefined ? "" :
+      '<g transform="rotate(' + deg + ' 32 32)"><path d="M32 4 L39 17 L32 13.5 L25 17 Z" fill="' + BLUE + '"/><line x1="32" y1="14" x2="32" y2="50" stroke="' + BLUE + '" stroke-width="2" stroke-linecap="round" opacity=".35"/></g>';
+    return '<svg class="hc-compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff" stroke="#c9c5b9" stroke-width="1.2"/>' + ticks +
+      '<text x="32" y="22.5" text-anchor="middle" font-size="8" font-weight="700" fill="#2b2a26" font-family="Poppins, sans-serif">N</text>' + ptr + "</svg>";
+  }
+  function tile(label, body, wide) {
+    return '<section class="hc-tile' + (wide ? " wide" : "") + '" aria-label="' + esc(label) + '"><div class="hc-tl">' + esc(label) + "</div>" + body + "</section>";
+  }
+
+  function renderDashboard(d) {
+    var c = d && d.current;
+    var show = state.mode === "current" && d && d.is_today && c;
+    dash.style.display = show ? "" : "none";
+    topEl.querySelector(".hc-top-title").textContent = show ? "Current Conditions" : "";
+    topEl.querySelector(".hc-top-sub").textContent = show
+      ? d.station.label + " \u2022 Updated: " + hm(c.epoch) + " PT" + (d.stale ? " \u2022 station data delayed" : "") : "";
+    if (!show) { dash.innerHTML = ""; return; }
+
+    var u = tUnit(), su = sUnit();
+    var tF = c.temp_c === null ? null : c.temp_c * 9 / 5 + 32;
+    var dF = c.dew_c === null ? null : c.dew_c * 9 / 5 + 32;
+    var fF = c.feels_c === null ? null : c.feels_c * 9 / 5 + 32;
+    function tv(f) { return f === null ? "\u2014" : n1(tConv(f)).toFixed(1) + u; }
+    function sv(ms) { return ms === null || ms === undefined ? "\u2014" : n1(sConv(ms * 2.23694)).toFixed(1) + " " + su; }
+    var html = "";
+
+    html += tile("Temperature",
+      '<div class="hc-temp-row"><div class="hc-tv"' + (tF === null ? "" : chipStyle(chipColors(interpColor(fToK(tF), TEMP_TABLE)))) + ">" + tv(tF) + "</div>" +
+      '<div class="hc-tline">Feels like <b>' + tv(fF) + "</b><br>Dew point <b>" + tv(dF) + "</b><br>Humidity <b>" + (c.rh === null ? "\u2014" : c.rh + "%") + "</b></div></div>", true);
+
+    var dir = c.dir_deg, card = dir === null || dir === undefined ? "" : DIRS[Math.round(dir / 22.5) % 16];
+    html += tile("Wind",
+      '<div class="hc-wind-row">' + compassSvg(c.wind_ms > 0 ? dir : null) +
+      '<div class="hc-wind-col"><div class="hc-tv"' + (c.wind_ms === null ? "" : chipStyle(chipColors(interpColor(c.wind_ms, WIND_TABLE)))) + ">" +
+      (card && c.wind_ms > 0 ? "<small>" + card + "</small> " : "") + sv(c.wind_ms) + "</div>" +
+      '<div class="hc-tline">Gust <b>' + sv(c.gust_ms) + "</b> \u2022 Lull <b>" + sv(c.lull_ms) + "</b>" +
+      (card && c.wind_ms > 0 ? "<br>From <b>" + card + "</b> (" + Math.round(dir) + "\u00b0)" : c.wind_ms === 0 ? "<br>Calm" : "") + "</div></div></div>", true);
+
+    var trend = c.pressure_trend, arrow = trend === "rising" ? "\u2197" : trend === "falling" ? "\u2198" : trend === "steady" ? "\u2192" : "";
+    html += tile("Pressure",
+      '<div class="hc-tv"' + (c.slp_mb === null ? "" : chipStyle(chipColors(interpColor(c.slp_mb * 100, PRESSURE_TABLE)))) + ">" +
+      (c.slp_mb === null ? "\u2014" : c.slp_mb.toFixed(1) + " <small>mb</small>") + "</div>" +
+      '<div class="hc-tline">' + (trend ? arrow + " <b>" + trend.charAt(0).toUpperCase() + trend.slice(1) + "</b>" : "Trend unavailable") +
+      (c.slp_change_3h_mb !== null && c.slp_change_3h_mb !== undefined ? "<br>" + (c.slp_change_3h_mb > 0 ? "+" : c.slp_change_3h_mb < 0 ? "\u2212" : "") + Math.abs(c.slp_change_3h_mb).toFixed(1) + " mb in 3 h" : "") + "</div>");
+
+    html += tile("Rain Today",
+      '<div class="hc-tv plain">' + rainText(c.rain_today_mm) + "</div>" +
+      '<div class="hc-tline">Rate <b>' + rainText(c.rain_rate_mmh, true) + "</b><br>Past hour <b>" + rainText(c.rain_1h_mm) + "</b></div>");
+
+    var uv = c.uv, band = uv === null || uv === undefined ? null : uvBand(uv);
+    html += tile("Solar",
+      '<div class="hc-tv plain">' + (c.solar_wm2 === null || c.solar_wm2 === undefined ? "\u2014" : Math.round(c.solar_wm2) + " <small>W/m\u00b2</small>") + "</div>" +
+      '<div class="hc-tline">UV <b>' + (band ? uv.toFixed(1) + '</b><span class="hc-uv" style="background:' + band[1] + ";color:" + band[2] + '">' + band[0] + "</span>" : "\u2014</b>") +
+      (c.lux === null || c.lux === undefined ? "" : "<br>Brightness <b>" + Math.round(c.lux).toLocaleString("en-US") + " lux</b>") + "</div>");
+
+    var ls = c.last_strike_epoch, lsText = "No strikes recorded";
+    if (ls) {
+      var sameDay = fmtYMD.format(new Date(ls * 1000)) === d.date;
+      lsText = "Last strike <b>" + (sameDay ? "" : fmtShort.format(ymdToUTCDate(fmtYMD.format(new Date(ls * 1000)))) + ", ") + hm(ls) + "</b>" +
+        (c.last_strike_km !== null && c.last_strike_km !== undefined ? " \u2022 " + distText(c.last_strike_km) : "");
+    }
+    html += tile("Lightning",
+      '<div class="hc-tv plain">' + (c.strikes_3h === null || c.strikes_3h === undefined ? "\u2014" : c.strikes_3h + " <small>strike" + (c.strikes_3h === 1 ? "" : "s") + " in 3 h</small>") + "</div>" +
+      '<div class="hc-tline">' + lsText + "</div>");
+
+    dash.innerHTML = html;
   }
 
   function renderKindRow() {
@@ -642,6 +805,7 @@
   }
 
   buildCards();
+  buildTop();
   ORDER.forEach(function (k) { cards[k].el.style.display = k === state.kind ? "" : "none"; });
   renderKindRow();
   renderControls();
