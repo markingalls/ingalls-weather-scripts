@@ -277,6 +277,16 @@ workflows. Each project lives in its own directory with its own README.
   triangulated from GOES-18 and GOES-19 GLM detections and drawn over
   the GOES-18 infrared image.
 
+- [`thanksgiving-snow-climatology-map/`](thanksgiving-snow-climatology-map/)
+  — gridded map of how often the Pacific Northwest has had snow on Thanksgiving
+  (measurable snowfall, or snow on the ground), built from every ACIS
+  station's full period of record plus terrain, with major cities labeled.
+- [`pnw-first-snowfall-map/`](pnw-first-snowfall-map/) — companion
+  gridded map of the date by which half of winters have had their first
+  measurable snowfall (NOAA's "first dates" method, 1991–2020) across the
+  same Pacific Northwest domain, from ACIS stations plus terrain, with
+  "Rare" where snow skips most winters.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
