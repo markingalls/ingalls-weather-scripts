@@ -40,7 +40,15 @@ humidity, and the day's high and low), wind (a compass with a green line
 toward where the wind comes from, gust, lull, and the day's peak gust), pressure (3-hour trend), rain today, solar
 (W/m², UV, brightness) and lightning (strikes in 3 h, last strike).
 An image button next to the units switch saves the dashboard as a
-square 1080×1080 PNG. These come from the API's `current` block. It's worked out from the
+square 1080×1080 PNG. On phones and tablets every save button (dashboard
+and charts) opens the share sheet instead, where **Save Image** puts it
+in Photos; computers still download the file. A full-screen button
+shows just the dashboard (true full screen where the browser allows it,
+otherwise a full-window overlay, as on iPhone), keeps the screen awake
+where supported, and refreshes every minute just after HH:MM:00. Adding
+`?pdial=1` to the page address shows a pressure dial (950-1050 mb, with a
+gray needle for 3 hours ago) in place of the pressure chip; it's a
+mockup for now. These come from the API's `current` block. It's worked out from the
 station's readings, with Tempest's own station summary used for feels
 like, Rain Check rain totals and lightning history when it answers. A
 **°F / °C** switch at the top changes the dashboard and the charts
@@ -76,6 +84,10 @@ chart and the logo.
 
 - `GET /api/tempest/day`: today, in Pacific time.
 - `GET /api/tempest/day?date=YYYY-MM-DD`: any of the last 7 days.
+- `GET /api/tempest/day?live=1`: today, cached only until the next
+  HH:MM:00, for the full-screen dashboard's once-a-minute refresh. Every
+  viewer shares at most one Tempest fetch per minute. nginx's cache key
+  includes `live`, so after this was added nginx needed a reload.
 - `GET /api/tempest/health`: returns `ok`.
 
 The day response has the station label, the day's start and end (epoch

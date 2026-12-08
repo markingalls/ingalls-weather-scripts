@@ -452,7 +452,21 @@
 
     saveCanvas(out, "hermiston-" + (kind === "temp" ? "temperature" : kind) + "-" + d.date + ".png");
   }
-  function saveCanvas(out, name) {
+  // Phones and tablets get the system share sheet, whose "Save Image" puts
+  // the picture in Photos; computers download the file. The PNG is built
+  // synchronously so the share still counts as part of the tap (Safari
+  // refuses a share that starts after an asynchronous step).
+  function useShareSheet() {
+    var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    var iPad = navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent);
+    return (coarse || iPad) && !!navigator.share && !!navigator.canShare;
+  }
+  function pngFile(out, name) {
+    var b64 = out.toDataURL("image/png").split(",")[1], bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new File([bytes], name, { type: "image/png" });
+  }
+  function downloadCanvas(out, name) {
     out.toBlob(function (blob) {
       if (!blob) return;
       var url = URL.createObjectURL(blob), a = document.createElement("a");
@@ -460,10 +474,24 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     }, "image/png");
   }
+  function saveCanvas(out, name) {
+    if (useShareSheet()) {
+      try {
+        var file = pngFile(out, name);
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file] }).catch(function (e) {
+            if (!e || e.name !== "AbortError") downloadCanvas(out, name);   // cancelled = do nothing
+          });
+          return;
+        }
+      } catch (e) { /* fall through to a download */ }
+    }
+    downloadCanvas(out, name);
+  }
 
   // ---------- page state + rendering ----------
   var KIND_NAMES = { temp: "Temperature", wind: "Wind", pressure: "Pressure" };
-  var state = { mode: "current", archive: null, kind: "temp", units: "F" };
+  var state = { mode: "current", archive: null, kind: "temp", units: "F", fs: false };
   try {
     var savedKind = window.localStorage.getItem("hcKind"); if (KIND_NAMES[savedKind]) state.kind = savedKind;
     var savedUnits = window.localStorage.getItem("hcUnits"); if (savedUnits === "C" || savedUnits === "F") state.units = savedUnits;
@@ -550,7 +578,7 @@
     if (hit) drawCharts(hit.data);
     if (fresh && !force) { scheduleRefresh(); return; }
     if (!hit) showMessage("Loading station data\u2026");
-    var url = API + (key === "today" ? "" : "?date=" + encodeURIComponent(key));
+    var url = API + (key === "today" ? (state.fs ? "?live=1" : "") : "?date=" + encodeURIComponent(key));
     fetch(url, { mode: "cors" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (data) {
@@ -579,6 +607,21 @@
     "#hc-widget .hc-units button { border: 0; background: #f7f6f2; color: #333; font: inherit; font-size: 14px; padding: 6px 14px; cursor: pointer; }",
     "#hc-widget .hc-units button + button { border-left: 1px solid #ccc; }",
     "#hc-widget .hc-units button.active { background: #1a4d7a; color: #fff; font-weight: 600; }",
+    "#hc-widget .hc-dashwrap { container-type: inline-size; }",
+    "#hc-widget .hc-dashwrap.hc-fs { position: fixed; inset: 0; z-index: 2147483000; background: #fff; overflow: auto; padding: clamp(14px, 3vw, 44px); display: flex; flex-direction: column; }",
+    "#hc-widget .hc-dashwrap.hc-fs > :first-child { margin-top: auto; }",
+    "#hc-widget .hc-dashwrap.hc-fs > :last-child { margin-bottom: auto; }",
+    "#hc-widget .hc-dashwrap.hc-fs > * { width: 100%; max-width: 1400px; margin-left: auto; margin-right: auto; }",
+    "#hc-widget .hc-fs .hc-top-title { font-size: clamp(20px, 2.6vw, 38px); }",
+    "#hc-widget .hc-fs .hc-top-sub { font-size: clamp(13px, 1.3vw, 19px); }",
+    "#hc-widget .hc-fs .hc-dash { gap: clamp(8px, 1.2vw, 18px); }",
+    "#hc-widget .hc-fs .hc-tile { padding: clamp(10px, 1.4vw, 22px); gap: clamp(6px, .8vw, 12px); }",
+    "#hc-widget .hc-fs .hc-tl { font-size: clamp(12px, 1.1vw, 16px); }",
+    "#hc-widget .hc-fs .hc-tline { font-size: clamp(13px, 1.35vw, 20px); }",
+    "#hc-widget .hc-fs .hc-tv, #hc-widget .hc-fs .hc-wind-col .hc-tv { font-size: clamp(22px, 2.9vw, 42px); }",
+    "#hc-widget .hc-fs .hc-dial { width: clamp(130px, 19vw, 290px); height: auto; }",
+    "#hc-widget .hc-fs .hc-compass { width: clamp(70px, 10vw, 160px); height: auto; }",
+    "#hc-widget .hc-fs .hc-pdial { width: clamp(110px, 13vw, 210px); height: auto; }",
     "#hc-widget .hc-dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }",
     "@container (min-width: 640px) { #hc-widget .hc-dash { grid-template-columns: repeat(4, minmax(0, 1fr)); } }",
     "#hc-widget .hc-tile { background: #f7f6f2; border: 1px solid #e0ddd4; border-radius: 10px; padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }",
@@ -593,22 +636,72 @@
     "#hc-widget .hc-wind-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }",
     "#hc-widget .hc-compass { flex: none; width: 84px; height: 84px; }",
     "#hc-widget .hc-dial { flex: none; width: 150px; height: 140px; }",
+    "#hc-widget .hc-pdial { flex: none; width: 118px; height: 110px; }",
     "#hc-widget .hc-uv { display: inline-block; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 5px; margin-left: 4px; }",
     "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-wind-col .hc-tv { font-size: 22px; } #hc-widget .hc-compass { width: 64px; height: 64px; } #hc-widget .hc-dial { width: 124px; height: 116px; } #hc-widget .hc-top-title { font-size: 18px; } }"
   ].join("\n");
 
-  var topEl = null, dash = null, dashBtn = null;
+  var topEl = null, dash = null, dashBtn = null, fsBtn = null, wrap = null;
+  var FS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+  var FS_EXIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
+
+  // Full screen: the real Fullscreen API where the browser has it for page
+  // elements (computers, iPad), otherwise a fixed overlay (iPhone). While
+  // full screen, Current refreshes every minute just after HH:MM:00 from the
+  // API's live mode, and the screen is kept awake where supported.
+  var wakeLock = null, savedOverflow = "";
+  function nativeFsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function enterFullscreen() {
+    state.fs = true;
+    wrap.classList.add("hc-fs");
+    savedOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    var req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+    if (req) { try { var r = req.call(wrap); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
+    if (navigator.wakeLock && navigator.wakeLock.request)
+      navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }).catch(function () {});
+    updateFsButton();
+    load(true);
+  }
+  function exitFullscreen() {
+    if (!state.fs) return;
+    state.fs = false;
+    wrap.classList.remove("hc-fs");
+    document.documentElement.style.overflow = savedOverflow;
+    if (nativeFsElement()) { var ex = document.exitFullscreen || document.webkitExitFullscreen; try { var r = ex.call(document); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
+    if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
+    updateFsButton();
+    scheduleRefresh();
+  }
+  function updateFsButton() {
+    fsBtn.innerHTML = state.fs ? FS_EXIT_ICON : FS_ICON;
+    fsBtn.title = state.fs ? "Exit full screen" : "Full screen";
+    fsBtn.setAttribute("aria-label", fsBtn.title);
+  }
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
+    document.addEventListener(ev, function () { if (state.fs && !nativeFsElement() && wrap.classList.contains("hc-fs") && wasNativeFs) exitFullscreen(); wasNativeFs = !!nativeFsElement(); });
+  });
+  var wasNativeFs = false;
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && state.fs) exitFullscreen(); });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && state.fs && !wakeLock && navigator.wakeLock && navigator.wakeLock.request)
+      navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }).catch(function () {});
+  });
   function buildTop() {
     var st = document.createElement("style"); st.textContent = DASH_CSS; root.appendChild(st);
     topEl = document.createElement("div"); topEl.className = "hc-top";
     topEl.innerHTML = '<div class="hc-top-text"><h3 class="hc-top-title"></h3><div class="hc-top-sub"></div></div>' +
       '<div class="hc-top-tools"><div class="hc-units" role="group" aria-label="Units"></div>' +
-      '<button type="button" class="hc-export" title="Save square image of current conditions" aria-label="Save square image of current conditions">' + ICON + "</button></div>";
+      '<button type="button" class="hc-export" title="Save square image of current conditions" aria-label="Save square image of current conditions">' + ICON + "</button>" +
+      '<button type="button" class="hc-export hc-fs-btn" title="Full screen" aria-label="Full screen">' + FS_ICON + "</button></div>";
     dash = document.createElement("div"); dash.className = "hc-dash"; dash.style.display = "none";
     dashBtn = topEl.querySelector(".hc-export"); dashBtn.style.display = "none";
     dashBtn.addEventListener("click", exportDashboard);
-    var first = root.querySelector(".hc-label");
-    root.insertBefore(topEl, first); root.insertBefore(dash, first);
+    fsBtn = topEl.querySelector(".hc-fs-btn"); fsBtn.style.display = "none";
+    fsBtn.addEventListener("click", function () { if (state.fs) exitFullscreen(); else enterFullscreen(); });
+    wrap = document.createElement("div"); wrap.className = "hc-dashwrap";
+    wrap.appendChild(topEl); wrap.appendChild(dash);
+    root.insertBefore(wrap, root.querySelector(".hc-label"));
     renderUnits();
   }
   function renderUnits() {
@@ -644,31 +737,59 @@
   // ---------- dial + compass, as drawing primitives so the page (SVG) and
   // the square export (canvas) draw exactly the same thing ----------
   // Angles are radians clockwise from straight up.
-  function dialPrims(f) {
-    var C = metric(), lo = -40, hi = C ? 50 : 120, minor = C ? 5 : 10, major = C ? 20 : 40;
-    var cx = 60, cy = 60, R = 50, P = [];
+  // A 270-degree gauge: o = { lo, hi, minor, isMajor(v), isLabel(v), col(v),
+  // value, reading, ghost }. ghost is an optional second, gray needle.
+  function gaugePrims(o) {
+    var cx = 60, cy = 60, R = 50, P = [], lo = o.lo, hi = o.hi;
     function ang(v) { return (-135 + 270 * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * Math.PI / 180; }
     function at(v, r) { var a = ang(v); return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; }
-    function col(v) { return "rgb(" + interpColor(C ? v + 273.15 : fToK(v), TEMP_TABLE).map(Math.round).join(",") + ")"; }
     var step = (hi - lo) / 90, v;
     for (v = lo; v < hi - 1e-9; v += step)
-      P.push({ k: "arc", cx: cx, cy: cy, r: R, a0: ang(v), a1: ang(Math.min(hi, v + step * 1.08)), stroke: col(v + step / 2), w: 7 });
-    for (v = lo; v <= hi + 1e-9; v += minor) {
-      var isMajor = (v - lo) % major === 0 || v === hi || v === 0, p1 = at(v, R - 5), p2 = at(v, isMajor ? R - 13 : R - 9);
-      P.push({ k: "line", x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: col(v), w: isMajor ? 2.4 : 1.6 });
-      if ((v - lo) % major === 0 || v === 0) { var lp = at(v, R - 20); P.push({ k: "text", x: lp[0], y: lp[1] + 2.6, s: String(v), size: 7.5, weight: 400, fill: INK2 }); }
+      P.push({ k: "arc", cx: cx, cy: cy, r: R, a0: ang(v), a1: ang(Math.min(hi, v + step * 1.08)), stroke: o.col(v + step / 2), w: 7 });
+    for (v = lo; v <= hi + 1e-9; v += o.minor) {
+      var major = o.isMajor(v), p1 = at(v, R - 5), p2 = at(v, major ? R - 13 : R - 9);
+      P.push({ k: "line", x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: o.col(v), w: major ? 2.4 : 1.6 });
+      if (o.isLabel(v)) { var lp = at(v, R - 20); P.push({ k: "text", x: lp[0], y: lp[1] + 2.6, s: String(v), size: o.labelSize || 7.5, weight: 400, fill: INK2 }); }
     }
-    if (f !== null && f !== undefined) {
-      var t = C ? (f - 32) * 5 / 9 : f, n0 = at(t, 9), n1 = at(t, R - 3), dot = at(t, R);
+    if (o.ghost !== null && o.ghost !== undefined) {
+      var g0 = at(o.ghost, 9), g1 = at(o.ghost, R - 8);
+      P.push({ k: "line", x1: g0[0], y1: g0[1], x2: g1[0], y2: g1[1], stroke: "#a9a598", w: 1.8 });
+    }
+    if (o.value !== null && o.value !== undefined) {
+      var t = o.value, n0 = at(t, 9), n1 = at(t, R - 3), dot = at(t, R);
       P.push({ k: "line", x1: n0[0], y1: n0[1], x2: n1[0], y2: n1[1], stroke: INK, w: 2.6 });
       P.push({ k: "circle", cx: cx, cy: cy, r: 4.5, fill: INK });
-      P.push({ k: "circle", cx: dot[0], cy: dot[1], r: 5, fill: col(t), stroke: "#fff", w: 1.6 });
-      var reading = (Math.round(t * 10) / 10).toFixed(1) + (C ? "\u00b0C" : "\u00b0F");
-      // Three-digit readings (100+, -10 and below) get a smaller size so they
+      P.push({ k: "circle", cx: dot[0], cy: dot[1], r: 5, fill: o.col(t), stroke: "#fff", w: 1.6 });
+      // Long readings (100+ degrees, pressures) get a smaller size so they
       // stay clear of the ends of the scale.
-      P.push({ k: "text", x: 60, y: 104, s: reading, size: reading.length > 6 ? 14 : 17, weight: 700, fill: INK });
+      P.push({ k: "text", x: 60, y: 104, s: o.reading, size: o.reading.length > 6 ? 14 : 17, weight: 700, fill: INK });
+      if (o.unitLabel) P.push({ k: "text", x: 60, y: 80, s: o.unitLabel, size: 8, weight: 500, fill: INK2 });
     }
     return { w: 120, h: 112, prims: P };
+  }
+  // Temperature: -40..120 F or -40..50 C, colored from TEMP_TABLE.
+  function dialPrims(f) {
+    var C = metric(), major = C ? 20 : 40, t = f === null || f === undefined ? null : (C ? (f - 32) * 5 / 9 : f);
+    return gaugePrims({
+      lo: -40, hi: C ? 50 : 120, minor: C ? 5 : 10,
+      isMajor: function (v) { return (v + 40) % major === 0 || v === (C ? 50 : 120) || v === 0; },
+      isLabel: function (v) { return (v + 40) % major === 0 || v === 0; },
+      col: function (v) { return "rgb(" + interpColor(C ? v + 273.15 : fToK(v), TEMP_TABLE).map(Math.round).join(",") + ")"; },
+      value: t, reading: t === null ? "" : (Math.round(t * 10) / 10).toFixed(1) + (C ? "\u00b0C" : "\u00b0F")
+    });
+  }
+  // Pressure (mockup, on with ?pdial=1): 950..1050 mb, colored from
+  // PRESSURE_TABLE; the gray needle is where it stood 3 hours ago.
+  var PRESSURE_DIAL = /[?&]pdial=1(&|$)/.test(window.location.search) || root.getAttribute("data-pressure-dial") === "1";
+  function pressureDialPrims(mb, change3h) {
+    return gaugePrims({
+      lo: 950, hi: 1050, minor: 5, labelSize: 6.8,
+      isMajor: function (v) { return v % 25 === 0; },
+      isLabel: function (v) { return v % 25 === 0; },
+      col: function (v) { return "rgb(" + interpColor(v * 100, PRESSURE_TABLE).map(Math.round).join(",") + ")"; },
+      value: mb, reading: mb === null || mb === undefined ? "" : mb.toFixed(1), unitLabel: "mb",
+      ghost: mb !== null && mb !== undefined && change3h !== null && change3h !== undefined ? mb - change3h : null
+    });
   }
   function compassPrims(deg) {
     var P = [{ k: "circle", cx: 32, cy: 32, r: 29, fill: "#fff", stroke: "#c9c5b9", w: 1.2 }];
@@ -775,6 +896,7 @@
       },
       tiles: [
         { label: "Pressure",
+          dial: PRESSURE_DIAL && c.slp_mb !== null ? pressureDialPrims(c.slp_mb, chg) : null,
           value: { main: c.slp_mb === null ? "\u2014" : c.slp_mb.toFixed(1), small: c.slp_mb === null ? "" : "mb", colors: c.slp_mb === null ? null : chipColors(interpColor(c.slp_mb * 100, PRESSURE_TABLE)) },
           lines: [trend ? [N(arrow), B(trend.charAt(0).toUpperCase() + trend.slice(1))] : [N("Trend unavailable")]]
             .concat(chg !== null && chg !== undefined ? [[N((chg > 0 ? "+" : chg < 0 ? "\u2212" : "") + Math.abs(chg).toFixed(1) + " mb in 3 h")]] : []) },
@@ -813,6 +935,8 @@
     var show = state.mode === "current" && d && d.is_today && d.current;
     dash.style.display = show ? "" : "none";
     dashBtn.style.display = show ? "" : "none";
+    fsBtn.style.display = show ? "" : "none";
+    if (!show && state.fs) exitFullscreen();
     lastModel = show ? dashModel(d) : null;
     topEl.querySelector(".hc-top-title").textContent = show ? lastModel.title : "";
     topEl.querySelector(".hc-top-sub").textContent = show ? lastModel.sub : "";
@@ -821,7 +945,10 @@
     html += tile("Temperature", '<div class="hc-center">' + primsSvg(dialPrims(m.temp.f), "hc-dial", "Temperature dial") + linesHtml(m.temp.lines) + "</div>", true);
     html += tile("Wind", '<div class="hc-center">' + primsSvg(compassPrims(m.wind.dir), "hc-compass") +
       '<div class="hc-wind-col">' + valueHtml(m.wind.value) + linesHtml(m.wind.lines) + "</div></div>", true);
-    m.tiles.forEach(function (t) { html += tile(t.label, valueHtml(t.value) + linesHtml(t.lines)); });
+    m.tiles.forEach(function (t) {
+      html += tile(t.label, t.dial ? '<div class="hc-center">' + primsSvg(t.dial, "hc-pdial", t.label + " dial") + linesHtml(t.lines) + "</div>"
+        : valueHtml(t.value) + linesHtml(t.lines));
+    });
     dash.innerHTML = html;
   }
 
@@ -925,6 +1052,13 @@
     m.tiles.forEach(function (t, i) {
       var tx = i % 2 ? x1 : x0, ty = top + h1 + G + Math.floor(i / 2) * (h2 + G);
       tileFrame(ctx, tx, ty, colW, h2, t.label);
+      if (t.dial) {
+        var pk = (h2 - 58) / t.dial.h, pw = t.dial.w * pk;
+        var plw = linesWidth(ctx, t.lines, 21), px = tx + (colW - (pw + 24 + plw)) / 2;
+        primsDraw(ctx, t.dial, px, ty + 48, pk);
+        drawLines(ctx, t.lines, px + pw + 24, ty + 48 + t.dial.h * pk / 2 - (t.lines.length - 1) * 31 / 2 + 7, 21, 31);
+        return;
+      }
       drawValue(ctx, t.value, tx + 24, ty + 88, 38);
       drawLines(ctx, t.lines, tx + 24, ty + 146, 21, 31);
     });
@@ -1006,7 +1140,9 @@
   // (fetched_at + 5 min), so each refresh brings new data rather than the
   // same cached copy. Hidden tabs skip refreshes and catch up when shown.
   var refreshTimer = null;
+  function nextMinute() { return (Math.floor(Date.now() / 60000) + 1) * 60000 + 1000; }   // HH:MM:01
   function nextDue(data) {
+    if (state.fs) return nextMinute();
     var now = Date.now(), f = Date.parse(data.fetched_at);
     if (data.stale || isNaN(f)) return now + 60 * 1000;
     return Math.min(now + REFRESH_MS + 5000, Math.max(now + 30 * 1000, f + REFRESH_MS + 5000));
@@ -1014,7 +1150,7 @@
   function scheduleRefresh() {
     clearTimeout(refreshTimer); refreshTimer = null;
     if (state.mode !== "current") return;
-    var hit = cache.today, wait = hit ? Math.max(1000, hit.due - Date.now()) : 60 * 1000;
+    var hit = cache.today, wait = state.fs ? nextMinute() - Date.now() : hit ? Math.max(1000, hit.due - Date.now()) : 60 * 1000;
     refreshTimer = setTimeout(function () { if (!document.hidden && state.mode === "current") load(false); }, wait);
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && state.mode === "current") load(false); });

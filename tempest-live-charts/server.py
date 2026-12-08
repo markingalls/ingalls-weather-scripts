@@ -13,6 +13,8 @@ the meantime is served from memory. No visitors, no work.
     GET /api/tempest/day              today's observations (station-local day)
     GET /api/tempest/day?date=YYYY-MM-DD
                                       a past day, up to ARCHIVE_DAYS back
+    GET /api/tempest/day?live=1       today, cached only until the next minute
+                                      (the full-screen dashboard)
     GET /api/tempest/health           "ok" -- for a quick liveness check
 
 The response carries every series the three charts need (temperature, dew
@@ -360,15 +362,20 @@ class DayCache:
     def _remaining(entry):
         return entry["ttl"] - (time.monotonic() - entry["fetched"])
 
-    def get(self, day_str):
-        """Returns (payload dict, seconds the response may be cached)."""
+    def get(self, day_str, live=False):
+        """Returns (payload dict, seconds the response may be cached).
+
+        live=True (today only) is the full-screen dashboard's once-a-minute
+        mode: its copy expires at the top of each minute instead of after
+        5 minutes, so every viewer shares at most one fetch per minute."""
         station = self.upstream.station()
         tz = ZoneInfo(station["timezone"])
         today = datetime.now(tz).date()
         day = today if day_str is None else date.fromisoformat(day_str)
         if not (today - timedelta(days=ARCHIVE_DAYS) <= day <= today):
             raise ValueError(f"date must be within the last {ARCHIVE_DAYS} days")
-        key = day.isoformat()
+        live = live and day == today
+        key = day.isoformat() + ("|live" if live else "")
 
         entry = self._entries.get(key)
         if entry and self._remaining(entry) > 0:
@@ -384,6 +391,8 @@ class DayCache:
             end = start + timedelta(days=1)
             settled = time.time() > end.timestamp() + ARCHIVE_SETTLE_SECONDS
             ttl = ARCHIVE_CACHE_SECONDS if settled else CACHE_SECONDS_TODAY
+            if live:
+                ttl = max(1.0, 60 - time.time() % 60)  # until the next HH:MM:00
             is_today = day == today
             fetch_start = int(start.timestamp()) - (CURRENT_LOOKBACK_SECONDS if is_today else 0)
             try:
@@ -394,8 +403,9 @@ class DayCache:
                     log(f"{key}: {e} -- serving the previous copy")
                     stale = dict(entry["payload"], stale=True)
                     # Retry upstream again in a minute, not a full period.
-                    self._entries[key] = {"payload": stale, "fetched": time.monotonic(), "ttl": 60}
-                    return stale, 60
+                    retry = max(1.0, 60 - time.time() % 60) if live else 60
+                    self._entries[key] = {"payload": stale, "fetched": time.monotonic(), "ttl": retry}
+                    return stale, retry
                 raise
 
             current = None
@@ -415,7 +425,7 @@ class DayCache:
             day_rows = [r for r in rows if r and r[I_EPOCH] is not None and r[I_EPOCH] >= start.timestamp()]
             payload = {
                 "station": {k: station[k] for k in ("label", "timezone", "elevation_m")},
-                "date": key,
+                "date": day.isoformat(),
                 "is_today": is_today,
                 "day_start": int(start.timestamp()),
                 "day_end": int(end.timestamp()),
@@ -428,9 +438,9 @@ class DayCache:
             self._entries[key] = {"payload": payload, "fetched": time.monotonic(), "ttl": ttl}
             # Drop days that have aged out of the archive window.
             oldest = (today - timedelta(days=ARCHIVE_DAYS)).isoformat()
-            for k in [k for k in self._entries if k < oldest]:
+            for k in [k for k in self._entries if k[:10] < oldest]:
                 self._entries.pop(k, None)
-            log(f"{key}: fetched {len(payload['obs']['t'])} obs, cached {ttl}s")
+            log(f"{key}: fetched {len(payload['obs']['t'])} obs, cached {ttl:.0f}s")
             return payload, ttl
 
 
@@ -468,8 +478,9 @@ def make_handler(cache):
             day_str = (query.get("date") or [None])[0]
             if day_str is not None and not DATE_RE.match(day_str):
                 return self._send(400, {"error": "date must be YYYY-MM-DD"})
+            live = (query.get("live") or [""])[0] == "1"
             try:
-                payload, max_age = cache.get(day_str)
+                payload, max_age = cache.get(day_str, live=live)
             except ValueError as e:
                 return self._send(400, {"error": str(e)})
             except UpstreamError as e:
