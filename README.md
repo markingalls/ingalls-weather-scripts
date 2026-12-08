@@ -252,6 +252,11 @@ workflows. Each project lives in its own directory with its own README.
   to-do-style Instagram graphic of a Pacific Northwest museum bucket
   list.
 
+- [`psc-flight-connections-map/`](psc-flight-connections-map/) — US +
+  southern Canada and world maps of every airport reachable from PSC with
+  0 or 1 layovers, colored by layover airport, scraped from Wikipedia's
+  airport "Airlines and destinations" tables.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,

@@ -462,3 +462,10 @@ thanksgiving-forecast/thanksgiving_forecast*.png
 # rendered PNGs in output/ are outputs, not source.
 pnw-precip-type-map/output/*.npz
 pnw-precip-type-map/output/*.png
+
+# --- psc-flight-connections-map ---
+# build_map.py scrapes Wikipedia live; output/ only holds saved snapshots for
+# a --file override (re-render without re-fetching) and the rendered PNGs --
+# neither is source, so don't track them.
+psc-flight-connections-map/output/*.json
+psc-flight-connections-map/output/*.png
