@@ -196,6 +196,10 @@ workflows. Each project lives in its own directory with its own README.
   marked, from the WindBorne WeatherMesh-6 global ensemble mean, using the
   standard Ingalls temperature color table.
 
+- [`county-earthquake-map/`](county-earthquake-map/) — one-off map of
+  Washington, Oregon, and Idaho counties shaded by the largest earthquake
+  on record in each, from the USGS ComCat catalog.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
