@@ -257,6 +257,11 @@ workflows. Each project lives in its own directory with its own README.
   0 or 1 layovers, colored by layover airport, scraped from Wikipedia's
   airport "Airlines and destinations" tables.
 
+- [`puget-sound-tornado-warnings-map/`](puget-sound-tornado-warnings-map/)
+  — one-off map of every polygon-era (2007+) NWS Seattle Tornado Warning,
+  over western Washington, with the most recent warning day highlighted
+  (built for the 26 Nov 2026 King County warning).
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
