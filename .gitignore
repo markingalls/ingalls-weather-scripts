@@ -351,3 +351,8 @@ fire-history-map/output/*.png
 # (The terrain grid it reads is cached in ../maps/ and *is* tracked.)
 pnw-mslp-precip-map/output/*.npz
 pnw-mslp-precip-map/output/*.png
+
+# --- wm6-850mb-map ---
+# same reasoning as tpw-wm6-ensemble-map above.
+wm6-850mb-map/output/*.npz
+wm6-850mb-map/output/*.png

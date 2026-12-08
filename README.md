@@ -158,6 +158,11 @@ workflows. Each project lives in its own directory with its own README.
   time, from WindBorne WM-6, with snow colors wherever ~3 km terrain sits
   above the model's freezing level.
 
+- [`wm6-850mb-map/`](wm6-850mb-map/) — one-off map of 850 mb temperature
+  and geopotential heights over the Pacific Northwest, with closed lows
+  marked, from the WindBorne WeatherMesh-6 global ensemble mean, using the
+  standard Ingalls temperature color table.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,
