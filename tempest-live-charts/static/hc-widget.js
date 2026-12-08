@@ -450,7 +450,9 @@
     ctx.font = "400 20px " + FONT; ctx.fillStyle = INK2; ctx.textAlign = "center";
     ctx.fillText("Ingalls Weather", S / 2, S - 26);
 
-    var name = "hermiston-" + (kind === "temp" ? "temperature" : kind) + "-" + d.date + ".png";
+    saveCanvas(out, "hermiston-" + (kind === "temp" ? "temperature" : kind) + "-" + d.date + ".png");
+  }
+  function saveCanvas(out, name) {
     out.toBlob(function (blob) {
       if (!blob) return;
       var url = URL.createObjectURL(blob), a = document.createElement("a");
@@ -571,7 +573,9 @@
     "#hc-widget .hc-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }",
     "#hc-widget .hc-top-title { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 700; color: #2b2a26; }",
     "#hc-widget .hc-top-sub { margin-top: 2px; font-size: 13px; color: #5a584f; }",
-    "#hc-widget .hc-units { display: inline-flex; border: 1px solid #ccc; border-radius: 6px; overflow: hidden; margin-left: auto; }",
+    "#hc-widget .hc-top-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }",
+    "#hc-widget .hc-units { display: inline-flex; border: 1px solid #ccc; border-radius: 6px; overflow: hidden; }",
+    "#hc-widget .hc-center { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px 20px; flex-wrap: wrap; }",
     "#hc-widget .hc-units button { border: 0; background: #f7f6f2; color: #333; font: inherit; font-size: 14px; padding: 6px 14px; cursor: pointer; }",
     "#hc-widget .hc-units button + button { border-left: 1px solid #ccc; }",
     "#hc-widget .hc-units button.active { background: #1a4d7a; color: #fff; font-weight: 600; }",
@@ -585,24 +589,24 @@
     "#hc-widget .hc-tv small { font-size: .6em; font-weight: 500; }",
     "#hc-widget .hc-tline { font-size: 13px; color: #5a584f; line-height: 1.35; }",
     "#hc-widget .hc-tline b { color: #2b2a26; font-weight: 600; }",
-    "#hc-widget .hc-temp-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }",
-    "#hc-widget .hc-temp-row .hc-tv, #hc-widget .hc-wind-row .hc-tv { font-size: 30px; padding: 9px 13px; }",
-    "#hc-widget .hc-wind-row .hc-tv { font-size: 26px; }",
-    "#hc-widget .hc-wind-row { display: flex; align-items: center; gap: 14px; }",
+    "#hc-widget .hc-wind-col .hc-tv { font-size: 26px; padding: 9px 13px; }",
     "#hc-widget .hc-wind-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }",
-    "#hc-widget .hc-compass { flex: none; width: 64px; height: 64px; }",
+    "#hc-widget .hc-compass { flex: none; width: 84px; height: 84px; }",
     "#hc-widget .hc-dial { flex: none; width: 150px; height: 140px; }",
     "#hc-widget .hc-uv { display: inline-block; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 5px; margin-left: 4px; }",
-    "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-temp-row .hc-tv, #hc-widget .hc-wind-row .hc-tv { font-size: 24px; } #hc-widget .hc-compass { width: 52px; height: 52px; } #hc-widget .hc-dial { width: 124px; height: 116px; } #hc-widget .hc-top-title { font-size: 18px; } }"
+    "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-wind-col .hc-tv { font-size: 22px; } #hc-widget .hc-compass { width: 64px; height: 64px; } #hc-widget .hc-dial { width: 124px; height: 116px; } #hc-widget .hc-top-title { font-size: 18px; } }"
   ].join("\n");
 
-  var topEl = null, dash = null;
+  var topEl = null, dash = null, dashBtn = null;
   function buildTop() {
     var st = document.createElement("style"); st.textContent = DASH_CSS; root.appendChild(st);
     topEl = document.createElement("div"); topEl.className = "hc-top";
     topEl.innerHTML = '<div class="hc-top-text"><h3 class="hc-top-title"></h3><div class="hc-top-sub"></div></div>' +
-      '<div class="hc-units" role="group" aria-label="Units"></div>';
+      '<div class="hc-top-tools"><div class="hc-units" role="group" aria-label="Units"></div>' +
+      '<button type="button" class="hc-export" title="Save square image of current conditions" aria-label="Save square image of current conditions">' + ICON + "</button></div>";
     dash = document.createElement("div"); dash.className = "hc-dash"; dash.style.display = "none";
+    dashBtn = topEl.querySelector(".hc-export"); dashBtn.style.display = "none";
+    dashBtn.addEventListener("click", exportDashboard);
     var first = root.querySelector(".hc-label");
     root.insertBefore(topEl, first); root.insertBefore(dash, first);
     renderUnits();
@@ -626,7 +630,6 @@
   }
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function n1(v) { return v === null || v === undefined ? null : Math.round(v * 10) / 10; }
   function chipStyle(c) { return c ? ' style="background:' + c.bg + ";color:" + c.fg + '"' : ""; }
   function rainText(mm, rate) {
     if (mm === null || mm === undefined) return "\u2014";
@@ -637,109 +640,296 @@
     return uv < 3 ? ["Low", "#4eb400", "#000"] : uv < 6 ? ["Moderate", "#f7e400", "#000"] : uv < 8 ? ["High", "#f85900", "#000"]
       : uv < 11 ? ["Very High", "#d8001d", "#fff"] : ["Extreme", "#6b49c8", "#fff"];
   }
-  function compassSvg(deg) {
-    var ticks = "", i;
-    for (i = 0; i < 16; i++) {
-      var a = i * 22.5 * Math.PI / 180, r1 = i % 4 ? 26 : 24;
-      ticks += '<line x1="' + (32 + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (32 - r1 * Math.cos(a)).toFixed(1) + '" x2="' + (32 + 29 * Math.sin(a)).toFixed(1) + '" y2="' + (32 - 29 * Math.cos(a)).toFixed(1) + '" stroke="#9a978d" stroke-width="' + (i % 4 ? 1 : 1.6) + '"/>';
-    }
-    // A green line from the center out toward where the wind comes from.
-    var ptr = deg === null || deg === undefined ? "" :
-      '<g transform="rotate(' + deg + ' 32 32)"><line x1="32" y1="32" x2="32" y2="5" stroke="' + GREEN + '" stroke-width="3" stroke-linecap="round"/></g>' +
-      '<circle cx="32" cy="32" r="2.6" fill="' + GREEN + '"/>';
-    return '<svg class="hc-compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff" stroke="#c9c5b9" stroke-width="1.2"/>' + ticks +
-      '<text x="32" y="22.5" text-anchor="middle" font-size="8" font-weight="700" fill="#2b2a26" font-family="Poppins, sans-serif">N</text>' + ptr + "</svg>";
-  }
-  // Temperature dial: a 270-degree scale, -40..120 F or -40..50 C, whose
-  // band and tick marks take their colors from TEMP_TABLE.
-  function tempDialSvg(f) {
+
+  // ---------- dial + compass, as drawing primitives so the page (SVG) and
+  // the square export (canvas) draw exactly the same thing ----------
+  // Angles are radians clockwise from straight up.
+  function dialPrims(f) {
     var C = metric(), lo = -40, hi = C ? 50 : 120, minor = C ? 5 : 10, major = C ? 20 : 40;
-    var cx = 60, cy = 60, R = 50;
+    var cx = 60, cy = 60, R = 50, P = [];
     function ang(v) { return (-135 + 270 * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * Math.PI / 180; }
-    function pt(v, r) { var a = ang(v); return (cx + r * Math.sin(a)).toFixed(2) + " " + (cy - r * Math.cos(a)).toFixed(2); }
+    function at(v, r) { var a = ang(v); return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; }
     function col(v) { return "rgb(" + interpColor(C ? v + 273.15 : fToK(v), TEMP_TABLE).map(Math.round).join(",") + ")"; }
-    var out = "", step = (hi - lo) / 90, v;
-    for (v = lo; v < hi - 1e-9; v += step)   // colored band, in short arcs
-      out += '<path d="M' + pt(v, R) + " A" + R + " " + R + " 0 0 1 " + pt(Math.min(hi, v + step * 1.08), R) + '" stroke="' + col(v + step / 2) + '" stroke-width="7" fill="none"/>';
+    var step = (hi - lo) / 90, v;
+    for (v = lo; v < hi - 1e-9; v += step)
+      P.push({ k: "arc", cx: cx, cy: cy, r: R, a0: ang(v), a1: ang(Math.min(hi, v + step * 1.08)), stroke: col(v + step / 2), w: 7 });
     for (v = lo; v <= hi + 1e-9; v += minor) {
-      var isMajor = (v - lo) % major === 0 || v === hi || v === 0;
-      out += '<path d="M' + pt(v, R - 5) + " L" + pt(v, isMajor ? R - 13 : R - 9) + '" stroke="' + col(v) + '" stroke-width="' + (isMajor ? 2.4 : 1.6) + '" stroke-linecap="round"/>';
-      if ((v - lo) % major === 0 || v === 0) {
-        var a = ang(v), lx = cx + (R - 20) * Math.sin(a), ly = cy - (R - 20) * Math.cos(a) + 2.6;
-        out += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="7.5" fill="#5a584f" font-family="Poppins, sans-serif">' + v + "</text>";
+      var isMajor = (v - lo) % major === 0 || v === hi || v === 0, p1 = at(v, R - 5), p2 = at(v, isMajor ? R - 13 : R - 9);
+      P.push({ k: "line", x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: col(v), w: isMajor ? 2.4 : 1.6 });
+      if ((v - lo) % major === 0 || v === 0) { var lp = at(v, R - 20); P.push({ k: "text", x: lp[0], y: lp[1] + 2.6, s: String(v), size: 7.5, weight: 400, fill: INK2 }); }
+    }
+    if (f !== null && f !== undefined) {
+      var t = C ? (f - 32) * 5 / 9 : f, n0 = at(t, 9), n1 = at(t, R - 3), dot = at(t, R);
+      P.push({ k: "line", x1: n0[0], y1: n0[1], x2: n1[0], y2: n1[1], stroke: INK, w: 2.6 });
+      P.push({ k: "circle", cx: cx, cy: cy, r: 4.5, fill: INK });
+      P.push({ k: "circle", cx: dot[0], cy: dot[1], r: 5, fill: col(t), stroke: "#fff", w: 1.6 });
+      P.push({ k: "text", x: 60, y: 104, s: (Math.round(t * 10) / 10).toFixed(1) + (C ? "\u00b0C" : "\u00b0F"), size: 17, weight: 700, fill: INK });
+    }
+    return { w: 120, h: 112, prims: P };
+  }
+  function compassPrims(deg) {
+    var P = [{ k: "circle", cx: 32, cy: 32, r: 29, fill: "#fff", stroke: "#c9c5b9", w: 1.2 }];
+    for (var i = 0; i < 16; i++) {
+      var a = i * 22.5 * Math.PI / 180, r1 = i % 4 ? 26 : 24;
+      P.push({ k: "line", x1: 32 + r1 * Math.sin(a), y1: 32 - r1 * Math.cos(a), x2: 32 + 29 * Math.sin(a), y2: 32 - 29 * Math.cos(a), stroke: "#9a978d", w: i % 4 ? 1 : 1.6, cap: "butt" });
+    }
+    P.push({ k: "text", x: 32, y: 22.5, s: "N", size: 8, weight: 700, fill: INK });
+    if (deg !== null && deg !== undefined) {   // green line from the center toward where the wind comes from
+      var r = deg * Math.PI / 180;
+      P.push({ k: "line", x1: 32, y1: 32, x2: 32 + 27 * Math.sin(r), y2: 32 - 27 * Math.cos(r), stroke: GREEN, w: 3 });
+      P.push({ k: "circle", cx: 32, cy: 32, r: 2.6, fill: GREEN });
+    }
+    return { w: 64, h: 64, prims: P };
+  }
+  function primsSvg(g, cls, label) {
+    var f = function (n) { return (Math.round(n * 100) / 100).toString(); }, out = "";
+    g.prims.forEach(function (p) {
+      if (p.k === "arc") {
+        var x0 = p.cx + p.r * Math.sin(p.a0), y0 = p.cy - p.r * Math.cos(p.a0), x1 = p.cx + p.r * Math.sin(p.a1), y1 = p.cy - p.r * Math.cos(p.a1);
+        out += '<path d="M' + f(x0) + " " + f(y0) + " A" + p.r + " " + p.r + " 0 " + (p.a1 - p.a0 > Math.PI ? 1 : 0) + " 1 " + f(x1) + " " + f(y1) + '" stroke="' + p.stroke + '" stroke-width="' + p.w + '" fill="none"/>';
+      } else if (p.k === "line") {
+        out += '<line x1="' + f(p.x1) + '" y1="' + f(p.y1) + '" x2="' + f(p.x2) + '" y2="' + f(p.y2) + '" stroke="' + p.stroke + '" stroke-width="' + p.w + '" stroke-linecap="' + (p.cap || "round") + '"/>';
+      } else if (p.k === "circle") {
+        out += '<circle cx="' + f(p.cx) + '" cy="' + f(p.cy) + '" r="' + p.r + '" fill="' + (p.fill || "none") + '"' + (p.stroke ? ' stroke="' + p.stroke + '" stroke-width="' + p.w + '"' : "") + "/>";
+      } else {
+        out += '<text x="' + f(p.x) + '" y="' + f(p.y) + '" text-anchor="middle" font-size="' + p.size + '" font-weight="' + p.weight + '" fill="' + p.fill + '" font-family="Poppins, sans-serif">' + esc(p.s) + "</text>";
       }
-    }
-    if (f !== null) {
-      var t = C ? (f - 32) * 5 / 9 : f;
-      out += '<path d="M' + pt(t, 9) + " L" + pt(t, R - 3) + '" stroke="#2b2a26" stroke-width="2.6" stroke-linecap="round"/>' +
-        '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#2b2a26"/>' +
-        '<circle cx="' + pt(t, R).split(" ")[0] + '" cy="' + pt(t, R).split(" ")[1] + '" r="5" fill="' + col(t) + '" stroke="#fff" stroke-width="1.6"/>' +
-        '<text x="60" y="104" text-anchor="middle" font-size="17" font-weight="700" fill="#2b2a26" font-family="Poppins, sans-serif">' + (Math.round(t * 10) / 10).toFixed(1) + (C ? "\u00b0C" : "\u00b0F") + "</text>";
-    }
-    return '<svg class="hc-dial" viewBox="0 0 120 112" role="img" aria-label="' + (f === null ? "Temperature unavailable" : "Temperature dial") + '">' + out + "</svg>";
+    });
+    return '<svg class="' + cls + '" viewBox="0 0 ' + g.w + " " + g.h + '"' + (label ? ' role="img" aria-label="' + esc(label) + '"' : ' aria-hidden="true"') + ">" + out + "</svg>";
+  }
+  function primsDraw(ctx, g, x, y, k) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    g.prims.forEach(function (p) {
+      if (p.k === "arc") {
+        ctx.beginPath(); ctx.arc(p.cx, p.cy, p.r, p.a0 - Math.PI / 2, p.a1 - Math.PI / 2);
+        ctx.strokeStyle = p.stroke; ctx.lineWidth = p.w; ctx.lineCap = "butt"; ctx.stroke();
+      } else if (p.k === "line") {
+        ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2);
+        ctx.strokeStyle = p.stroke; ctx.lineWidth = p.w; ctx.lineCap = p.cap || "round"; ctx.stroke();
+      } else if (p.k === "circle") {
+        ctx.beginPath(); ctx.arc(p.cx, p.cy, p.r, 0, 2 * Math.PI);
+        if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(); }
+        if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.w; ctx.stroke(); }
+      } else {
+        ctx.font = p.weight + " " + p.size + "px " + FONT; ctx.fillStyle = p.fill;
+        ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(p.s, p.x, p.y);
+      }
+    });
+    ctx.restore();
   }
 
+  // ---------- dashboard content, shared by the page and the export ----------
+  // A "line" is a list of segments: {t} plain, {t, b: 1} bold, {t, badge: [bg, fg]}.
+  function dashModel(d) {
+    var c = d.current, u = tUnit(), su = sUnit();
+    function F(v) { return v === null || v === undefined ? null : v * 9 / 5 + 32; }
+    function tv(f) { return f === null || f === undefined ? "\u2014" : (Math.round(tConv(f) * 10) / 10).toFixed(1) + u; }
+    function smph(mph) { return mph === null || mph === undefined ? "\u2014" : (Math.round(sConv(mph) * 10) / 10).toFixed(1) + " " + su; }
+    function sms(ms) { return ms === null || ms === undefined ? "\u2014" : smph(ms * 2.23694); }
+    function N(t) { return { t: t }; }
+    function B(t) { return { t: t, b: 1 }; }
+    var tF = F(c.temp_c), fF = F(c.feels_c), dF = F(c.dew_c);
+
+    var temps = series(d.obs, "temp_f");
+    var hi = extreme(temps, function (a, b) { return a > b; }), lo = extreme(temps, function (a, b) { return a < b; });
+    var gusts = [];
+    d.obs.t.forEach(function (t, i) { if (d.obs.gust_mph[i] !== null) gusts.push({ x: t * 1000, y: d.obs.gust_mph[i] }); });
+    var peak = extreme(gusts, function (a, b) { return a > b; });
+
+    var dir = c.dir_deg, moving = c.wind_ms > 0 && dir !== null && dir !== undefined;
+    var card = moving ? DIRS[Math.round(dir / 22.5) % 16] : "";
+    var trend = c.pressure_trend, chg = c.slp_change_3h_mb;
+    var arrow = trend === "rising" ? "\u2197 " : trend === "falling" ? "\u2198 " : trend === "steady" ? "\u2192 " : "";
+    var uv = c.uv, band = uv === null || uv === undefined ? null : uvBand(uv);
+    var ls = c.last_strike_epoch, strikeLine = [N("No strikes recorded")];
+    if (ls) {
+      var lsDay = fmtYMD.format(new Date(ls * 1000));
+      strikeLine = [N("Last strike "), B((lsDay === d.date ? "" : fmtShort.format(ymdToUTCDate(lsDay)) + ", ") + hm(ls))];
+      if (c.last_strike_km !== null && c.last_strike_km !== undefined) strikeLine.push(N(" \u2022 " + distText(c.last_strike_km)));
+    }
+    return {
+      title: "Current Conditions",
+      sub: d.station.label + " \u2022 Updated: " + hm(c.epoch) + " PT" + (d.stale ? " \u2022 station data delayed" : ""),
+      date: fmtLong.format(ymdToUTCDate(d.date)),
+      temp: {
+        f: tF,
+        lines: [
+          [N("Feels like "), B(tv(fF))],
+          [N("Dew point "), B(tv(dF))],
+          [N("Humidity "), B(c.rh === null || c.rh === undefined ? "\u2014" : c.rh + "%")],
+          hi ? [N("High "), B(tv(hi.y)), N(" at " + hm(hi.x / 1000))] : [N("High \u2014")],
+          lo ? [N("Low "), B(tv(lo.y)), N(" at " + hm(lo.x / 1000))] : [N("Low \u2014")]
+        ]
+      },
+      wind: {
+        dir: moving ? dir : null,
+        value: { prefix: card, main: sms(c.wind_ms), colors: c.wind_ms === null || c.wind_ms === undefined ? null : chipColors(interpColor(c.wind_ms, WIND_TABLE)) },
+        lines: [
+          [N("Gust "), B(sms(c.gust_ms)), N(" \u2022 Lull "), B(sms(c.lull_ms))],
+          moving ? [N("From "), B(card), N(" (" + Math.round(dir) + "\u00b0)")] : [N(c.wind_ms === 0 ? "Calm" : "Direction \u2014")],
+          peak ? [N("Peak gust "), B(smph(peak.y)), N(" at " + hm(peak.x / 1000))] : [N("Peak gust \u2014")]
+        ]
+      },
+      tiles: [
+        { label: "Pressure",
+          value: { main: c.slp_mb === null ? "\u2014" : c.slp_mb.toFixed(1), small: c.slp_mb === null ? "" : "mb", colors: c.slp_mb === null ? null : chipColors(interpColor(c.slp_mb * 100, PRESSURE_TABLE)) },
+          lines: [trend ? [N(arrow), B(trend.charAt(0).toUpperCase() + trend.slice(1))] : [N("Trend unavailable")]]
+            .concat(chg !== null && chg !== undefined ? [[N((chg > 0 ? "+" : chg < 0 ? "\u2212" : "") + Math.abs(chg).toFixed(1) + " mb in 3 h")]] : []) },
+        { label: "Rain Today",
+          value: { main: rainText(c.rain_today_mm) },
+          lines: [[N("Rate "), B(rainText(c.rain_rate_mmh, true))], [N("Past hour "), B(rainText(c.rain_1h_mm))]] },
+        { label: "Solar",
+          value: { main: c.solar_wm2 === null || c.solar_wm2 === undefined ? "\u2014" : String(Math.round(c.solar_wm2)), small: c.solar_wm2 === null || c.solar_wm2 === undefined ? "" : "W/m\u00b2" },
+          lines: [band ? [N("UV "), B(uv.toFixed(1)), N(" "), { t: band[0], badge: [band[1], band[2]] }] : [N("UV \u2014")]]
+            .concat(c.lux === null || c.lux === undefined ? [] : [[N("Brightness "), B(Math.round(c.lux).toLocaleString("en-US") + " lux")]]) },
+        { label: "Lightning",
+          value: { main: c.strikes_3h === null || c.strikes_3h === undefined ? "\u2014" : String(c.strikes_3h), small: c.strikes_3h === null || c.strikes_3h === undefined ? "" : (c.strikes_3h === 1 ? "strike" : "strikes") + " in 3 h" },
+          lines: [strikeLine] }
+      ]
+    };
+  }
+
+  function valueHtml(v) {
+    return '<div class="hc-tv' + (v.colors ? "" : " plain") + '"' + chipStyle(v.colors) + ">" +
+      (v.prefix ? "<small>" + esc(v.prefix) + "</small> " : "") + esc(v.main) + (v.small ? " <small>" + esc(v.small) + "</small>" : "") + "</div>";
+  }
+  function linesHtml(lines) {
+    return '<div class="hc-tline">' + lines.map(function (segs) {
+      return segs.map(function (g) {
+        return g.badge ? '<span class="hc-uv" style="background:' + g.badge[0] + ";color:" + g.badge[1] + '">' + esc(g.t) + "</span>"
+          : g.b ? "<b>" + esc(g.t) + "</b>" : esc(g.t);
+      }).join("");
+    }).join("<br>") + "</div>";
+  }
   function tile(label, body, wide) {
     return '<section class="hc-tile' + (wide ? " wide" : "") + '" aria-label="' + esc(label) + '"><div class="hc-tl">' + esc(label) + "</div>" + body + "</section>";
   }
 
+  var lastModel = null;
   function renderDashboard(d) {
-    var c = d && d.current;
-    var show = state.mode === "current" && d && d.is_today && c;
+    var show = state.mode === "current" && d && d.is_today && d.current;
     dash.style.display = show ? "" : "none";
-    topEl.querySelector(".hc-top-title").textContent = show ? "Current Conditions" : "";
-    topEl.querySelector(".hc-top-sub").textContent = show
-      ? d.station.label + " \u2022 Updated: " + hm(c.epoch) + " PT" + (d.stale ? " \u2022 station data delayed" : "") : "";
+    dashBtn.style.display = show ? "" : "none";
+    lastModel = show ? dashModel(d) : null;
+    topEl.querySelector(".hc-top-title").textContent = show ? lastModel.title : "";
+    topEl.querySelector(".hc-top-sub").textContent = show ? lastModel.sub : "";
     if (!show) { dash.innerHTML = ""; return; }
-
-    var u = tUnit(), su = sUnit();
-    var tF = c.temp_c === null ? null : c.temp_c * 9 / 5 + 32;
-    var dF = c.dew_c === null ? null : c.dew_c * 9 / 5 + 32;
-    var fF = c.feels_c === null ? null : c.feels_c * 9 / 5 + 32;
-    function tv(f) { return f === null ? "\u2014" : n1(tConv(f)).toFixed(1) + u; }
-    function sv(ms) { return ms === null || ms === undefined ? "\u2014" : n1(sConv(ms * 2.23694)).toFixed(1) + " " + su; }
-    var html = "";
-
-    html += tile("Temperature",
-      '<div class="hc-temp-row">' + tempDialSvg(tF) +
-      '<div class="hc-tline">Feels like <b>' + tv(fF) + "</b><br>Dew point <b>" + tv(dF) + "</b><br>Humidity <b>" + (c.rh === null ? "\u2014" : c.rh + "%") + "</b></div></div>", true);
-
-    var dir = c.dir_deg, card = dir === null || dir === undefined ? "" : DIRS[Math.round(dir / 22.5) % 16];
-    html += tile("Wind",
-      '<div class="hc-wind-row">' + compassSvg(c.wind_ms > 0 ? dir : null) +
-      '<div class="hc-wind-col"><div class="hc-tv"' + (c.wind_ms === null ? "" : chipStyle(chipColors(interpColor(c.wind_ms, WIND_TABLE)))) + ">" +
-      (card && c.wind_ms > 0 ? "<small>" + card + "</small> " : "") + sv(c.wind_ms) + "</div>" +
-      '<div class="hc-tline">Gust <b>' + sv(c.gust_ms) + "</b> \u2022 Lull <b>" + sv(c.lull_ms) + "</b>" +
-      (card && c.wind_ms > 0 ? "<br>From <b>" + card + "</b> (" + Math.round(dir) + "\u00b0)" : c.wind_ms === 0 ? "<br>Calm" : "") + "</div></div></div>", true);
-
-    var trend = c.pressure_trend, arrow = trend === "rising" ? "\u2197" : trend === "falling" ? "\u2198" : trend === "steady" ? "\u2192" : "";
-    html += tile("Pressure",
-      '<div class="hc-tv"' + (c.slp_mb === null ? "" : chipStyle(chipColors(interpColor(c.slp_mb * 100, PRESSURE_TABLE)))) + ">" +
-      (c.slp_mb === null ? "\u2014" : c.slp_mb.toFixed(1) + " <small>mb</small>") + "</div>" +
-      '<div class="hc-tline">' + (trend ? arrow + " <b>" + trend.charAt(0).toUpperCase() + trend.slice(1) + "</b>" : "Trend unavailable") +
-      (c.slp_change_3h_mb !== null && c.slp_change_3h_mb !== undefined ? "<br>" + (c.slp_change_3h_mb > 0 ? "+" : c.slp_change_3h_mb < 0 ? "\u2212" : "") + Math.abs(c.slp_change_3h_mb).toFixed(1) + " mb in 3 h" : "") + "</div>");
-
-    html += tile("Rain Today",
-      '<div class="hc-tv plain">' + rainText(c.rain_today_mm) + "</div>" +
-      '<div class="hc-tline">Rate <b>' + rainText(c.rain_rate_mmh, true) + "</b><br>Past hour <b>" + rainText(c.rain_1h_mm) + "</b></div>");
-
-    var uv = c.uv, band = uv === null || uv === undefined ? null : uvBand(uv);
-    html += tile("Solar",
-      '<div class="hc-tv plain">' + (c.solar_wm2 === null || c.solar_wm2 === undefined ? "\u2014" : Math.round(c.solar_wm2) + " <small>W/m\u00b2</small>") + "</div>" +
-      '<div class="hc-tline">UV <b>' + (band ? uv.toFixed(1) + '</b><span class="hc-uv" style="background:' + band[1] + ";color:" + band[2] + '">' + band[0] + "</span>" : "\u2014</b>") +
-      (c.lux === null || c.lux === undefined ? "" : "<br>Brightness <b>" + Math.round(c.lux).toLocaleString("en-US") + " lux</b>") + "</div>");
-
-    var ls = c.last_strike_epoch, lsText = "No strikes recorded";
-    if (ls) {
-      var sameDay = fmtYMD.format(new Date(ls * 1000)) === d.date;
-      lsText = "Last strike <b>" + (sameDay ? "" : fmtShort.format(ymdToUTCDate(fmtYMD.format(new Date(ls * 1000)))) + ", ") + hm(ls) + "</b>" +
-        (c.last_strike_km !== null && c.last_strike_km !== undefined ? " \u2022 " + distText(c.last_strike_km) : "");
-    }
-    html += tile("Lightning",
-      '<div class="hc-tv plain">' + (c.strikes_3h === null || c.strikes_3h === undefined ? "\u2014" : c.strikes_3h + " <small>strike" + (c.strikes_3h === 1 ? "" : "s") + " in 3 h</small>") + "</div>" +
-      '<div class="hc-tline">' + lsText + "</div>");
-
+    var m = lastModel, html = "";
+    html += tile("Temperature", '<div class="hc-center">' + primsSvg(dialPrims(m.temp.f), "hc-dial", "Temperature dial") + linesHtml(m.temp.lines) + "</div>", true);
+    html += tile("Wind", '<div class="hc-center">' + primsSvg(compassPrims(m.wind.dir), "hc-compass") +
+      '<div class="hc-wind-col">' + valueHtml(m.wind.value) + linesHtml(m.wind.lines) + "</div></div>", true);
+    m.tiles.forEach(function (t) { html += tile(t.label, valueHtml(t.value) + linesHtml(t.lines)); });
     dash.innerHTML = html;
+  }
+
+  // ---------- square PNG of the dashboard ----------
+  function segsWidth(ctx, segs, size) {
+    return segs.reduce(function (w, g) {
+      ctx.font = (g.b || g.badge ? 600 : 400) + " " + (g.badge ? size * 0.85 : size) + "px " + FONT;
+      return w + ctx.measureText(g.t).width + (g.badge ? size * 0.7 : 0);
+    }, 0);
+  }
+  function drawSegs(ctx, segs, x, y, size) {
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    segs.forEach(function (g) {
+      if (g.badge) {
+        ctx.font = "600 " + size * 0.85 + "px " + FONT;
+        var w = ctx.measureText(g.t).width + size * 0.6;
+        ctx.fillStyle = g.badge[0]; roundRect(ctx, x + size * 0.1, y - size * 0.82, w, size * 1.12, size * 0.25); ctx.fill();
+        ctx.fillStyle = g.badge[1]; ctx.fillText(g.t, x + size * 0.4, y - size * 0.02);
+        x += w + size * 0.1;
+      } else {
+        ctx.font = (g.b ? 600 : 400) + " " + size + "px " + FONT; ctx.fillStyle = g.b ? INK : INK2;
+        ctx.fillText(g.t, x, y); x += ctx.measureText(g.t).width;
+      }
+    });
+  }
+  function drawLines(ctx, lines, x, y, size, lh) { lines.forEach(function (segs, i) { drawSegs(ctx, segs, x, y + i * lh, size); }); }
+  function linesWidth(ctx, lines, size) { return Math.max.apply(null, lines.map(function (s) { return segsWidth(ctx, s, size); })); }
+  // Draws a value chip (or plain value); returns its width. y is the vertical center.
+  function drawValue(ctx, v, x, y, size) {
+    var small = size * 0.6, padX = v.colors ? size * 0.38 : 0, w = 0, parts = [];
+    if (v.prefix) parts.push([v.prefix + " ", "500 " + small]);
+    parts.push([v.main, "700 " + size]);
+    if (v.small) parts.push([" " + v.small, "500 " + small]);
+    parts.forEach(function (p) { ctx.font = p[1] + "px " + FONT; p.push(ctx.measureText(p[0]).width); w += p[2]; });
+    var h = size * 1.5;
+    if (v.colors) { ctx.fillStyle = v.colors.bg; roundRect(ctx, x, y - h / 2, w + 2 * padX, h, size * 0.3); ctx.fill(); }
+    ctx.fillStyle = v.colors ? v.colors.fg : INK; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    var cx = x + padX;
+    parts.forEach(function (p) { ctx.font = p[1] + "px " + FONT; ctx.fillText(p[0], cx, y + size * 0.04); cx += p[2]; });
+    ctx.textBaseline = "alphabetic";
+    return w + 2 * padX;
+  }
+  function valueWidth(ctx, v, size) {
+    var w = 0;
+    if (v.prefix) { ctx.font = "500 " + size * 0.6 + "px " + FONT; w += ctx.measureText(v.prefix + " ").width; }
+    ctx.font = "700 " + size + "px " + FONT; w += ctx.measureText(v.main).width;
+    if (v.small) { ctx.font = "500 " + size * 0.6 + "px " + FONT; w += ctx.measureText(" " + v.small).width; }
+    return w + (v.colors ? size * 0.76 : 0);
+  }
+  function tileFrame(ctx, x, y, w, h, label) {
+    ctx.fillStyle = "#fff"; roundRect(ctx, x, y, w, h, 16); ctx.fill();
+    ctx.strokeStyle = "#e0ddd4"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = "500 19px " + FONT; ctx.fillStyle = "#666"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "2px";
+    ctx.fillText(label.toUpperCase(), x + 24, y + 38);
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+  }
+  function exportDashboard() {
+    var m = lastModel; if (!m) return;
+    var S = EXPORT_SIZE, M = 56, G = 18;
+    var out = document.createElement("canvas"); out.width = S; out.height = S;
+    var ctx = out.getContext("2d");
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, S, S);
+    var title = m.title + " \u2014 " + lastData.station.label;
+    fitFont(ctx, title, "700", 42, S - 2 * M); ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.fillText(title, M, 92);
+    ctx.font = "400 24px " + FONT; ctx.fillStyle = INK2;
+    ctx.fillText(m.date + " \u2022 " + m.sub.split(" \u2022 ").slice(1).join(" \u2022 "), M, 132);
+
+    var top = 166, bottom = S - 84, colW = (S - 2 * M - G) / 2;
+    var h1 = 390, h2 = (bottom - top - h1 - 2 * G) / 2;
+    var x0 = M, x1 = M + colW + G;
+
+    // Temperature and Wind: each group is laid out at a base size, then
+    // scaled down if needed and centered in the tile below its label.
+    function fitGroup(x, w, gw, gh, draw) {
+      var k = Math.min(1, (w - 56) / gw, (h1 - 80) / gh), cy = top + 52 + (h1 - 52) / 2;
+      ctx.save(); ctx.translate(x + (w - gw * k) / 2, cy - gh * k / 2); ctx.scale(k, k); draw(); ctx.restore();
+    }
+    tileFrame(ctx, x0, top, colW, h1, "Temperature");
+    var dial = dialPrims(m.temp.f), dk = 2.2, dw = dial.w * dk, dh = dial.h * dk;
+    var lsz = 22, lh = 35, lw = linesWidth(ctx, m.temp.lines, lsz), lH = (m.temp.lines.length - 1) * lh;
+    fitGroup(x0, colW, dw + 22 + lw, dh, function () {
+      primsDraw(ctx, dial, 0, 0, dk);
+      drawLines(ctx, m.temp.lines, dw + 22, dh / 2 - lH / 2 + lsz * 0.35, lsz, lh);
+    });
+
+    tileFrame(ctx, x1, top, colW, h1, "Wind");
+    var comp = compassPrims(m.wind.dir), ck = 2.2, cw = comp.w * ck;
+    var vsz = 38, wsz = 21, wlh = 32;
+    var colWd = Math.max(valueWidth(ctx, m.wind.value, vsz), linesWidth(ctx, m.wind.lines, wsz));
+    var colH = vsz * 1.5 + 16 + (m.wind.lines.length - 1) * wlh + wsz * 0.4;
+    var gH = Math.max(cw, colH);
+    fitGroup(x1, colW, cw + 24 + colWd, gH, function () {
+      primsDraw(ctx, comp, 0, gH / 2 - cw / 2, ck);
+      var t0 = gH / 2 - colH / 2;
+      drawValue(ctx, m.wind.value, cw + 24, t0 + vsz * 0.75, vsz);
+      drawLines(ctx, m.wind.lines, cw + 24, t0 + vsz * 1.5 + 16 + wsz * 0.4, wsz, wlh);
+    });
+
+    // The four smaller tiles, two per row
+    m.tiles.forEach(function (t, i) {
+      var tx = i % 2 ? x1 : x0, ty = top + h1 + G + Math.floor(i / 2) * (h2 + G);
+      tileFrame(ctx, tx, ty, colW, h2, t.label);
+      drawValue(ctx, t.value, tx + 24, ty + 88, 38);
+      drawLines(ctx, t.lines, tx + 24, ty + 146, 21, 31);
+    });
+
+    ctx.font = "400 20px " + FONT; ctx.fillStyle = INK2; ctx.textAlign = "center";
+    ctx.fillText("Ingalls Weather", S / 2, S - 30);
+    if (logoImg) ctx.drawImage(logoImg, S - M - 58, S - 74, 58, 58);
+    saveCanvas(out, "hermiston-current-conditions-" + lastData.date + "-" + hm(lastData.current.epoch).replace(":", "") + ".png");
   }
 
   function renderKindRow() {

@@ -36,10 +36,11 @@ WeatherFlow Tempest REST API + NWS forecast high (cached 30 min)
 Above the charts, a **Current Conditions dashboard** (shown with
 "Current") has tiles for temperature (a dial from -40 to 120 °F or -40 to 50 °C,
 colored like the temperature color table, plus feels like, dew point and
-humidity), wind (a compass with a green line toward where the wind comes
-from, gust, lull), pressure (3-hour trend), rain today, solar
+humidity, and the day's high and low), wind (a compass with a green line
+toward where the wind comes from, gust, lull, and the day's peak gust), pressure (3-hour trend), rain today, solar
 (W/m², UV, brightness) and lightning (strikes in 3 h, last strike).
-These come from the API's `current` block. It's worked out from the
+An image button next to the units switch saves the dashboard as a
+square 1080×1080 PNG. These come from the API's `current` block. It's worked out from the
 station's readings, with Tempest's own station summary used for feels
 like, Rain Check rain totals and lightning history when it answers. A
 **°F / °C** switch at the top changes the dashboard and the charts
