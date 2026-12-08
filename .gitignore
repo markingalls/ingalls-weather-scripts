@@ -450,3 +450,9 @@ tri-cities-day-table/*_table.png
 high-surf-vs-coastal-flood/high_surf_vs_coastal_flood*.png
 
 pnw-museums-list/output/*.png
+
+# --- thanksgiving-forecast ---
+# forecast.json is live data fetch_forecast.py regenerates every run, and
+# the rendered graphic is an output too -- neither is source.
+thanksgiving-forecast/forecast.json
+thanksgiving-forecast/thanksgiving_forecast*.png
