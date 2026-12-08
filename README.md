@@ -272,6 +272,11 @@ workflows. Each project lives in its own directory with its own README.
   landfall. The workflow and house style for making new ones are in
   [`.claude/skills/radar-loop/SKILL.md`](.claude/skills/radar-loop/SKILL.md).
 
+- [`lake-county-fireball-map/`](lake-county-fireball-map/) — one-off
+  square graphic of the Dec 2, 2026 fireball over Lake County, OR,
+  triangulated from GOES-18 and GOES-19 GLM detections and drawn over
+  the GOES-18 infrared image.
+
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data (coastlines, borders, counties,

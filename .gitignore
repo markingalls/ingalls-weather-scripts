@@ -488,3 +488,9 @@ low-tracking-radar-loop/output/
 # outputs -- regenerate with build_graphic.py rather than tracking them.
 hermiston-monthly-summary/*.xlsx
 hermiston-monthly-summary/hermiston_summary_*.png
+
+# lake-county-fireball-map: the downloaded GOES netCDF cache, the
+# triangulation dump, and the rendered PNG are all outputs, not source.
+lake-county-fireball-map/output/cache/
+lake-county-fireball-map/output/*.json
+lake-county-fireball-map/output/*.png
