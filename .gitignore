@@ -310,3 +310,17 @@ pnw-frost-free-days-change-map/output/*.png
 # fetches -- not output either script writes by design, so don't track.
 pnw-frost-free-days-map/fetch.log
 pnw-frost-free-days-change-map/fetch.log
+
+# --- tri-cities-jja-calendar ---
+# jja_highs.json is live data fetch_jja_highs.py regenerates every run, and
+# the rendered calendar in output/ is an output too -- neither is source,
+# so don't track them.
+tri-cities-jja-calendar/jja_highs.json
+tri-cities-jja-calendar/output/*.png
+# --- tri-cities-jja-history ---
+# jja_history.json is live data fetch_jja_history.py regenerates every
+# run, and the rendered grid in output/ is an output too -- neither is
+# source, so don't track them.
+tri-cities-jja-history/jja_history.json
+tri-cities-jja-history/jja_history_full.json
+tri-cities-jja-history/output/*.png
