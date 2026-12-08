@@ -356,3 +356,9 @@ pnw-mslp-precip-map/output/*.png
 # same reasoning as tpw-wm6-ensemble-map above.
 wm6-850mb-map/output/*.npz
 wm6-850mb-map/output/*.png
+
+# --- halloween-trick-or-treat-forecast ---
+# forecast_<location>.json is live data fetch_forecast.py regenerates every
+# run, and the rendered graphics are outputs too -- neither is source.
+halloween-trick-or-treat-forecast/forecast_*.json
+halloween-trick-or-treat-forecast/*_trick_or_treat_forecast.png
