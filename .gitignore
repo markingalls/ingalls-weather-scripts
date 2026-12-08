@@ -506,3 +506,9 @@ thanksgiving-snow-climatology-map/output/*.png
 # don't track them.
 pnw-first-snowfall-map/output/*.json
 pnw-first-snowfall-map/output/*.png
+
+# --- hermiston-morning-low ---
+# the sheet export is personal station data refreshed every run, and the
+# rendered graphic is an output -- neither is source, so don't track them.
+hermiston-morning-low/*.xlsx
+hermiston-morning-low/hermiston_morning_low*.png
