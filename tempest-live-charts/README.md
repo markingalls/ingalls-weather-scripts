@@ -1,0 +1,172 @@
+# tempest-live-charts
+
+Live, interactive Chart.js versions of the Hermiston Tempest charts
+(temperature and dew point, wind and gusts, sea-level pressure) for
+<https://ingallswx.com/graphics/current-conditions/>. This replaces the
+`tempest-temp-chart`, `tempest-wind-chart` and `tempest-pressure-chart`
+PNG cron jobs, which rebuilt six images every 5 minutes and every hour
+whether or not anyone was looking.
+
+Now nothing runs until someone opens the page:
+
+```
+browser (WordPress page, Custom HTML block: widget.html)
+   │  GET https://images.ingallswx.com/api/tempest/day?date=YYYY-MM-DD
+   ▼
+nginx on the droplet ── proxy_cache: serves its copy while still fresh
+   │  (only on a miss)
+   ▼
+server.py (127.0.0.1:8095, systemd) ── its own per-day cache
+   │  (only when that copy is older than 5 minutes)
+   ▼
+WeatherFlow Tempest REST API + NWS forecast high (cached 30 min)
+```
+
+- **Today:** data is at most 5 minutes old. The first visitor after the
+  5 minutes are up triggers one fetch, and everyone else shares it.
+  Simultaneous visitors share a single fetch too, through
+  `proxy_cache_lock` and server.py's per-day lock.
+- **Archive days** (the 5 "Archive Date" buttons): cached for 6 hours
+  once the day has been over for 2 hours.
+- **If Tempest is down:** the last good copy is served, and the subtitle
+  says "station data delayed".
+- The charts themselves are drawn in the visitor's browser, so the
+  droplet does no image rendering at all.
+
+The page works at any width. On screens narrower than 520 px the time
+axis switches from 3-hour to 6-hour ticks. Each chart has an image-icon
+button that saves a square 1080×1080 PNG: title, current readouts, the
+chart and the logo.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `server.py` | Data API. Python standard library only, so no venv is needed. |
+| `widget.html` | Everything that goes in the WordPress Custom HTML block. |
+| `static/ingalls_weather_logo.png` | Logo for the charts and exports, served at `/widget/`. |
+| `deploy/tempest-live-charts.service` | systemd unit. |
+| `deploy/.env.example` | Template for `.env` (`TEMPEST_API_KEY`). |
+| `deploy/nginx-cache.conf` | `proxy_cache_path`, goes in `/etc/nginx/conf.d/`. |
+| `deploy/nginx-locations.conf` | `/api/tempest/` and `/widget/` locations for the 443 server block. |
+
+### API
+
+- `GET /api/tempest/day`: today, in Pacific time.
+- `GET /api/tempest/day?date=YYYY-MM-DD`: any of the last 7 days.
+- `GET /api/tempest/health`: returns `{"ok": true}`.
+
+The day response has the station label, the day's start and end (epoch
+seconds), the NWS forecast high (today only), `fetched_at`, `stale`, and
+`obs` arrays: `t`, `temp_f`, `dew_f`, `wind_mph`, `gust_mph`, `dir_deg`
+and `slp_mb`.
+
+## Switching over
+
+Run all of these on the droplet as root.
+
+1. **Pull.** The checkout tracks `main`.
+
+   ```bash
+   cd /opt/ingalls-weather-scripts && git pull --ff-only
+   ```
+
+2. **Key.** Use the same `TEMPEST_API_KEY` value that is in `crontab -l`.
+
+   ```bash
+   cd /opt/ingalls-weather-scripts/tempest-live-charts && cp deploy/.env.example .env && chmod 600 .env && nano .env
+   ```
+
+3. **Service.**
+
+   ```bash
+   cp /opt/ingalls-weather-scripts/tempest-live-charts/deploy/tempest-live-charts.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now tempest-live-charts
+   ```
+
+   ```bash
+   curl -s localhost:8095/api/tempest/health; curl -s localhost:8095/api/tempest/day | head -c 300; echo
+   ```
+
+   The first command should print `{"ok": true}`, and the second the
+   start of a JSON day. If it doesn't, check
+   `journalctl -u tempest-live-charts -n 50`.
+
+4. **nginx.** Add the cache zone:
+
+   ```bash
+   cp /opt/ingalls-weather-scripts/tempest-live-charts/deploy/nginx-cache.conf /etc/nginx/conf.d/tempest-live-charts.conf
+   ```
+
+   Then open `/etc/nginx/sites-available/images` and paste the two
+   `location` blocks from `deploy/nginx-locations.conf` into the server
+   block that has `listen 443 ssl`, next to `location /`:
+
+   ```bash
+   nano /etc/nginx/sites-available/images
+   ```
+
+   Test the config and reload:
+
+   ```bash
+   nginx -t && systemctl reload nginx
+   ```
+
+   To check, run this twice. The first run should show
+   `X-Cache-Status: MISS` and the second `HIT`, and both should show
+   `Access-Control-Allow-Origin: *`.
+
+   ```bash
+   curl -s -o /dev/null -D - https://images.ingallswx.com/api/tempest/day | grep -i "x-cache\|access-control"
+   ```
+
+5. **WordPress.** Start with a draft page: add a Custom HTML block, paste
+   all of `widget.html` into it, and preview. Once it looks right, open
+   the Current Conditions page, replace the old Custom HTML block (the one
+   with the PNG `<img>` tags and the Same Time/Archive Date script) with
+   the contents of `widget.html`, and update the page.
+
+6. **Retire the PNG jobs.** Delete the six Tempest lines:
+
+   - `publish_tempest.py`, `publish_wind.py` and `publish_pressure.py`
+     (every 5 minutes).
+   - `publish_daily.py`, `publish_wind_daily.py` and
+     `publish_pressure_daily.py` (hourly at :10).
+
+   Keep the `TEMPEST_API_KEY=` line if any other job still uses it.
+
+   ```bash
+   crontab -e
+   ```
+
+   The old `hermiston_*.png` files in `/var/www/images` then stop
+   updating. Leave them for a few days in case anything else embeds them,
+   then delete them.
+
+To **roll back**, put the old Custom HTML block back (WordPress keeps
+page revisions) and restore the cron lines. The service and nginx
+locations can stay; they cost nothing when idle.
+
+## Updating later
+
+After `git pull`, run `systemctl restart tempest-live-charts` if
+`server.py` changed. If `widget.html` changed, paste it into the
+WordPress block again.
+
+## Notes
+
+- `image-hit-stats` counted the PNG loads. Page views now show up as
+  `/api/tempest/day` requests in `images-access.log`. Only cache misses
+  reach Python, but nginx logs every request.
+- The widget loads Chart.js 4.6.3 from jsDelivr, with a pinned SRI hash,
+  and Poppins from Google Fonts.
+- Times are 24-hour Pacific throughout.
+
+## Testing locally
+
+```bash
+TEMPEST_API_KEY=... LISTEN_PORT=8095 python3 server.py
+```
+
+Then point a copy of `widget.html` at it by setting the root div's
+`data-api` to `http://127.0.0.1:8095/api/tempest/day`. `TEMPEST_BASE_URL`
+and `NWS_BASE_URL` can be pointed at a mock server.

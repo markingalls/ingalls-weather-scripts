@@ -1,3 +1,7 @@
+# RETIRED: the droplet no longer runs these jobs; the Current Conditions
+# charts now come from tempest-live-charts/ (see its README). Kept for
+# reference and local use only.
+#
 # Add these lines to the droplet's existing crontab (crontab -e) alongside
 # everything else already there.
 #
