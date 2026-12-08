@@ -388,3 +388,9 @@ pnw-snowpack-chart/pnw_snowpack_chart*.png
 # the rendered graphic is an output too -- neither is source.
 crunchwrap-crawl-forecast/forecast.json
 crunchwrap-crawl-forecast/crunchwrap_crawl_forecast*.png
+
+# --- snow-level-chart ---
+# forecast_<site>.json is live data fetch_forecast.py regenerates every run,
+# and the rendered charts are outputs -- neither is source.
+snow-level-chart/forecast_*.json
+snow-level-chart/snow_level_*.png
