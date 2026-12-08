@@ -6,8 +6,8 @@ North Bend, WA down to the Baker City, OR corridor). Supersedes the old
 `columbia-basin-wm6-temps/` (WM-6 3km-only, high-only) — everything that
 could do is one mode of this script.
 
-Supports four forecast sources, all at full native resolution, and three
-temperature metrics:
+Supports four forecast sources, all at full native resolution, and five
+metrics:
 
 | `--source`     | Model                          | Native resolution | Via |
 |----------------|---------------------------------|--------------------|-----|
@@ -21,6 +21,8 @@ temperature metrics:
 | `high` (default)  | Max hourly 2m temp, 8am-8pm local time — the daytime window that reliably contains the daily peak. |
 | `low`             | Min hourly 2m temp, 2am-9am local time — the pre-dawn window that reliably contains the daily trough. Not a true overnight low spanning midnight into the next morning; see Notes. |
 | `time`            | Temp at one specific local hour, via `--hour H` (0-23). |
+| `fire`            | Peak SPC-style fire weather risk (None/Elevated/Critical/Extreme) over all 24 local hours. `wm6-3km` only -- see Notes and Fire weather below. |
+| `min_rh`          | Lowest 2m relative humidity over all 24 local hours. `wm6-3km` only -- same continuous colormap/colorbar style as `high`/`low`/`time`, just %RH instead of °F/°C. See Notes. |
 
 ## Usage
 
@@ -31,6 +33,8 @@ python build_map.py                                         # WM-6 3km high, com
 python build_map.py --source hrrr --metric low --date 2026-07-12
 python build_map.py --source ecmwf-ifs --metric time --hour 17 --date 2026-07-12
 python build_map.py --source ecmwf-aifs --date 2026-07-12
+python build_map.py --metric fire --date 2026-07-12
+python build_map.py --metric min_rh --date 2026-07-12
 ```
 
 `wm6-3km` fetches hourly gridded forecasts directly from the WindBorne API
@@ -55,12 +59,74 @@ the one requested; a console note explains the substitution when one
 happens. `high`/`low` just reduce over whichever native steps fall in the
 window (so IFS gets ~4-5 samples across the daytime window, AIFS ~2).
 
+### Fire weather (`--metric fire`)
+
+Plots peak fire weather risk instead of temperature, using [SPC's Fire
+Weather Outlook criteria](https://www.spc.noaa.gov/misc/about.html#FireWx):
+a cell reaches **Elevated**, **Critical**, or **Extreme** once that tier's
+sustained 10m wind, 2m relative humidity, and 2m temperature thresholds
+are all met *simultaneously* in any single hour of the 24 local hours of
+the target date (`compute_fire_category_grid()`; relative humidity is
+derived from `temperature_2m`/`dewpoint_2m` via the Magnus formula, wind
+from `wind_u_10m`/`wind_v_10m`). SPC's own criteria also require this to
+hold for >= 3 consecutive hours; this script doesn't enforce that minimum
+duration, so it will flag brief spikes SPC's own product wouldn't:
+
+| Tier | Sustained wind | RH | Temp |
+|------|-----------------|-----|------|
+| Elevated | ≥ 15 mph | ≤ 25% | ≥ 55°F |
+| Critical | ≥ 20 mph | ≤ 20% | ≥ 60°F |
+| Extreme  | ≥ 30 mph | ≤ 13% | ≥ 70°F |
+
+SPC's RH thresholds are regional (it publishes a critical-RH-by-region
+map); this domain sits in the Columbia Basin's own "≤20%" critical band,
+so that's what's fixed into `FIRE_CATEGORIES` rather than sampled
+per-pixel. The western fringe of this map's domain (Portland/Salem/Puget
+Sound, west of the Cascades) is technically in a more humid SPC region
+(≤25%/≤30%), so fire risk there may be modestly under-reported.
+
+Needs all 24 hourly wm6-3km grids (rather than high/low's 13/8-hour
+window), and only wm6-3km, since Herbie's hrrr/ecmwf-ifs/ecmwf-aifs paths
+fetch just `temperature_2m` — no dewpoint or wind components (yet).
+
+Since most of the map has no fire risk on a given day, this metric styles
+its basemap like `../columbia-basin-alerts-map/build_map.py` instead of
+the temperature metrics' bare-white-water/no-fill-land look: land is
+filled `#e3e1da` (below the risk raster, via `draw_land()`'s `zorder`
+param) and state/international borders use that map's softer beige-gray
+(`#b9b6ac`/`#9a978c`) instead of the temperature metrics' dark brown, so
+a plain "no risk anywhere" area still reads as a finished map rather than
+missing data. It also saves with `bbox_inches="tight"` (same as the
+alerts map), since its single legend row needs less room below the frame
+than the temperature metrics' colorbar-plus-tick-labels do -- without it
+the fixed canvas leaves a dead strip at the bottom.
+
+### Lowest relative humidity (`--metric min_rh`)
+
+Plots the day's lowest 2m relative humidity instead of temperature, using
+the same continuous-colormap rendering as `high`/`low`/`time` (fixed color
+scale, colorbar with tick labels below the map, bare-outline coastline,
+dark-brown borders) rather than `fire`'s discrete swatch style — just %RH
+in place of °F/°C. Relative humidity is derived from
+`temperature_2m`/`dewpoint_2m` via the Magnus formula
+(`compute_min_rh_grid()`), reduced to each cell's minimum across all 24
+local hours of the target date. `RH_COLOR_TABLE` is a fixed 0-100% scale
+(not rescaled per map): dry reads red/orange, wet reads blue, so the same
+shade always means the same %RH across every map this script renders.
+
+Needs all 24 hourly wm6-3km grids (like `fire`), and only wm6-3km, since
+Herbie's hrrr/ecmwf-ifs/ecmwf-aifs paths fetch just `temperature_2m` — no
+dewpoint.
+
 Output PNG lands in `output/`. To render from a previously-saved grid
 instead of fetching live (useful for testing, or to avoid re-fetching),
 pass `--file path/to/snapshot.npz` — see `fetch_wm6_3km()` /
-`fetch_hrrr()` / `fetch_ecmwf()` in `build_map.py` for the npz layout
-(`lat`, `lon`, `temp_k`, plus `meta_kind`/`meta_value` for the subtitle's
-"Init ..." line — omit both and it reads "unknown"). `--source` /
+`fetch_hrrr()` / `fetch_ecmwf()` / `fetch_wm6_3km_24h()` in
+`build_map.py` for the npz layout: `lat`, `lon`, plus `temp_k`
+(high/low/time), `category` (fire, already reduced via
+`compute_fire_category_grid()`), or `rh_pct` (min_rh, already reduced via
+`compute_min_rh_grid()`), plus `meta_kind`/`meta_value` for the subtitle's
+"Init ..." line — omit both and it reads "unknown". `--source` /
 `--metric` / `--hour` still need to be passed alongside `--file` since the
 snapshot only holds the grid, not the labels.
 
@@ -174,6 +240,11 @@ Notes. The Ingalls Weather logo lives in
   measuring the frame's actual left/right pixel margins (a black-pixel row
   scan) and the title's left inset, then solving for the scale factor that
   makes the frame width equal `image_width - 2 * title_inset_px`.
+- `fire` and `min_rh` need all 24 local hours of the target date
+  (`fetch_wm6_3km_24h()`), but a same-day request's earliest hours can
+  already be in the past relative to the current run's `forecast_zero` --
+  those hours are skipped (with a console note) rather than erroring, and
+  the day's peak/lowest value is reduced over whichever hours remain.
 - wm-6-3km's forecast horizon is short (currently 72 hours); HRRR's is ~48
   hours (18 for non-synoptic-hour init cycles, `select_hrrr_run()` picks
   whichever recent cycle actually covers the requested window); IFS/AIFS
