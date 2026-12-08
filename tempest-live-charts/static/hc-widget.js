@@ -449,7 +449,9 @@
   }
 
   // ---------- page state + rendering ----------
-  var state = { mode: "current", archive: null };
+  var KIND_NAMES = { temp: "Temperature", wind: "Wind", pressure: "Pressure" };
+  var state = { mode: "current", archive: null, kind: "temp" };
+  try { var savedKind = window.localStorage.getItem("hcKind"); if (KIND_NAMES[savedKind]) state.kind = savedKind; } catch (e) {}
   var cache = {};           // date|"today" -> {data, at}
   var cards = {};           // kind -> {el, chart, ...}
   var lastData = null, lastSubtitle = "";
@@ -506,7 +508,10 @@
     if (d.stale) lastSubtitle += " \u2022 station data delayed";
     lastData = d;
     ORDER.forEach(function (kind) {
-      var card = cards[kind], def = KINDS[kind](d);
+      var card = cards[kind];
+      card.el.style.display = kind === state.kind ? "" : "none";
+      if (kind !== state.kind) { if (card.chart) { card.chart.destroy(); card.chart = null; } return; }
+      var def = KINDS[kind](d);
       card.title.textContent = def.title;
       card.sub.textContent = lastSubtitle;
       card.canvas.setAttribute("aria-label", def.title + ", " + lastSubtitle);
@@ -524,21 +529,49 @@
   function load(force) {
     var key = state.mode === "current" ? "today" : state.archive;
     var hit = cache[key];
-    var fresh = hit && (key !== "today" || Date.now() - hit.at < REFRESH_MS);
+    var fresh = hit && (key !== "today" || Date.now() < hit.due);
     if (hit) drawCharts(hit.data);
-    if (fresh && !force) return;
+    if (fresh && !force) { scheduleRefresh(); return; }
     if (!hit) showMessage("Loading station data\u2026");
     var url = API + (key === "today" ? "" : "?date=" + encodeURIComponent(key));
     fetch(url, { mode: "cors" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (data) {
-        cache[key] = { data: data, at: Date.now() };
+        cache[key] = { data: data, at: Date.now(), due: nextDue(data) };
         var nowKey = state.mode === "current" ? "today" : state.archive;
         if (nowKey === key) drawCharts(data);
       })
       .catch(function () {
         if (!hit) showMessage("Station data is unavailable right now. Please try again in a few minutes.");
+        if (key === "today") cache.today = hit ? { data: hit.data, at: hit.at, due: Date.now() + 60 * 1000 } : undefined;
+      })
+      .then(scheduleRefresh);
+  }
+
+  function renderKindRow() {
+    var row = document.getElementById("hc-kind-row");
+    if (!row) {
+      var lbl = document.createElement("div"); lbl.className = "hc-label"; lbl.textContent = "Chart";
+      row = document.createElement("div"); row.className = "hc-row"; row.id = "hc-kind-row";
+      row.setAttribute("role", "group"); row.setAttribute("aria-label", "Chart");
+      var first = root.querySelector(".hc-label");
+      root.insertBefore(lbl, first); root.insertBefore(row, first);
+    }
+    row.innerHTML = "";
+    ORDER.forEach(function (k) {
+      var b = document.createElement("button"); b.type = "button";
+      b.className = "hc-btn" + (state.kind === k ? " active" : ""); b.textContent = KIND_NAMES[k];
+      b.setAttribute("aria-pressed", state.kind === k ? "true" : "false");
+      b.addEventListener("click", function () {
+        if (state.kind === k) return;
+        state.kind = k;
+        try { window.localStorage.setItem("hcKind", k); } catch (e) {}
+        renderKindRow();
+        if (lastData) drawCharts(lastData);
+        else ORDER.forEach(function (kk) { cards[kk].el.style.display = kk === k ? "" : "none"; });
       });
+      row.appendChild(b);
+    });
   }
 
   function renderControls() {
@@ -552,7 +585,7 @@
         state.mode = t[0];
         var dates = archiveDates();
         if (state.mode === "archive" && dates.indexOf(state.archive) < 0) state.archive = dates[0];
-        renderControls(); load(false);
+        renderControls(); load(false); scheduleRefresh();
       });
       timeRow.appendChild(b);
     });
@@ -576,13 +609,27 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       if (!lastData) return;
-      var changed = ORDER.some(function (k) { return (cards[k].el.clientWidth < 520) !== cards[k].narrow; });
+      var c = cards[state.kind], changed = (c.el.clientWidth < 520) !== c.narrow;
       if (changed) drawCharts(lastData);
     }, 200);
   });
 
-  // Keep "Current" live while the page is open and visible.
-  setInterval(function () { if (state.mode === "current" && !document.hidden) load(false); }, 60 * 1000);
+  // Auto-refresh "Current" every 5 minutes while the page stays open. The
+  // next fetch is timed to just after the server's 5-minute cache expires
+  // (fetched_at + 5 min), so each refresh brings new data rather than the
+  // same cached copy. Hidden tabs skip refreshes and catch up when shown.
+  var refreshTimer = null;
+  function nextDue(data) {
+    var now = Date.now(), f = Date.parse(data.fetched_at);
+    if (data.stale || isNaN(f)) return now + 60 * 1000;
+    return Math.min(now + REFRESH_MS + 5000, Math.max(now + 30 * 1000, f + REFRESH_MS + 5000));
+  }
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer); refreshTimer = null;
+    if (state.mode !== "current") return;
+    var hit = cache.today, wait = hit ? Math.max(1000, hit.due - Date.now()) : 60 * 1000;
+    refreshTimer = setTimeout(function () { if (!document.hidden && state.mode === "current") load(false); }, wait);
+  }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && state.mode === "current") load(false); });
 
   function loadChartJs() {
@@ -595,6 +642,8 @@
   }
 
   buildCards();
+  ORDER.forEach(function (k) { cards[k].el.style.display = k === state.kind ? "" : "none"; });
+  renderKindRow();
   renderControls();
   showMessage("Loading station data\u2026");
   var fontsReady = document.fonts && document.fonts.load

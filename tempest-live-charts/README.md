@@ -33,6 +33,12 @@ WeatherFlow Tempest REST API + NWS forecast high (cached 30 min)
 - The charts themselves are drawn in the visitor's browser, so the
   droplet does no image rendering at all.
 
+A Chart row (Temperature / Wind / Pressure) shows one chart at a
+time, and the browser remembers the last one picked. While "Current" is
+showing, the page refreshes itself every 5 minutes, timed to just after
+the server's cache expires; a hidden tab skips refreshes and catches up
+when shown again.
+
 The page works at any width. On screens narrower than 520 px the time
 axis switches from 3-hour to 6-hour ticks. Each chart has an image-icon
 button that saves a square 1080×1080 PNG: title, current readouts, the
