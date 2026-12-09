@@ -581,8 +581,15 @@
     if (fresh && !force) { scheduleRefresh(); return; }
     if (!hit) showMessage("Loading station data\u2026");
     var url = API + (key === "today" ? (state.fs ? "?live=1" : "") : "?date=" + encodeURIComponent(key));
-    fetch(url, { mode: "cors", cache: key === "today" ? "no-store" : "default" })
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    function get(mode) {
+      return fetch(url, { mode: "cors", cache: mode }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    }
+    get(key === "today" ? "no-store" : "default")
+      .then(function (data) {
+        // A past day saved by the browser before the Daily Almanac existed
+        // has no "daily" field at all: fetch it again past the browser cache.
+        return key !== "today" && !("daily" in data) ? get("reload").catch(function () { return data; }) : data;
+      })
       .then(function (data) {
         cache[key] = { data: data, at: Date.now(), due: nextDue(data) };
         var nowKey = state.mode === "current" ? "today" : state.archive;
