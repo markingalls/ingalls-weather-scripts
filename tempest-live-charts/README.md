@@ -81,7 +81,7 @@ shows just the dashboard (true full screen where the browser allows it,
 otherwise a full-window overlay, as on iPhone), keeps the screen awake
 where supported, has a sun/moon button for dark mode (remembered; with no
 saved choice it follows the device's light/dark setting; saved images
-stay light), shrinks everything to fit the window's height (an iPad
+stay light), switches to a two-column layout on a tall screen (an iPad in portrait: Temperature and Wind full width, the other four two by two, sized up to fill it), shrinks everything to fit the window's height (an iPad
 with the browser's bars showing), and refreshes every minute just after
 HH:MM:00. Adding
 `?pdial=0` to the page address (or `data-pressure-dial="0"` on the

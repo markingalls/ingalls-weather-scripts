@@ -686,6 +686,25 @@
     "#hc-widget .hc-fs .hc-gdial { width: calc(var(--hck, 1) * clamp(110px, 12vw, 200px)); }",
     "#hc-widget .hc-fs .hc-rain { width: calc(var(--hck, 1) * clamp(150px, 16vw, 260px)); max-width: none; }",
     "#hc-widget .hc-fs .hc-fliphint { font-size: calc(var(--hck, 1) * clamp(10px, .9vw, 14px)); }",
+    // Full screen on a tall screen (an iPad in portrait): two columns,
+    // Temperature and Wind full width, the four small tiles two by two,
+    // everything sized from the width and then fitted to the height.
+    "#hc-widget .hc-fs.hc-portrait .hc-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-top-title { font-size: calc(var(--hck, 1) * clamp(22px, 4.2vw, 46px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-top-sub { font-size: calc(var(--hck, 1) * clamp(13px, 2vw, 22px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-dash { gap: calc(var(--hck, 1) * clamp(8px, 1.8vw, 20px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-tile { padding: calc(var(--hck, 1) * clamp(10px, 2vw, 24px)); gap: calc(var(--hck, 1) * clamp(6px, 1.1vw, 12px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-tl { font-size: calc(var(--hck, 1) * clamp(12px, 1.7vw, 18px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-tline { font-size: calc(var(--hck, 1) * clamp(13px, 2.3vw, 26px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-tv { font-size: calc(var(--hck, 1) * clamp(22px, 4.4vw, 48px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-fliphint { font-size: calc(var(--hck, 1) * clamp(10px, 1.5vw, 16px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-dial { width: calc(var(--hck, 1) * clamp(140px, 31vw, 360px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-sdial { width: calc(var(--hck, 1) * clamp(86px, 19vw, 220px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-wcompass { width: calc(var(--hck, 1) * clamp(96px, 21vw, 240px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-wdial { width: calc(var(--hck, 1) * clamp(140px, 32vw, 370px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-pdial { width: calc(var(--hck, 1) * clamp(100px, 21vw, 240px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-gdial { width: calc(var(--hck, 1) * clamp(110px, 25vw, 290px)); }",
+    "#hc-widget .hc-fs.hc-portrait .hc-rain { width: calc(var(--hck, 1) * clamp(150px, 33vw, 380px)); }",
     "#hc-widget .hc-uv { display: inline-block; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 5px; margin-left: 4px; }",
     "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-wind-col .hc-tv { font-size: 22px; } #hc-widget .hc-compass { width: 64px; height: 64px; } #hc-widget .hc-dial { width: 124px; height: 116px; } #hc-widget .hc-top-title { font-size: 18px; } #hc-widget .hc-temp .hc-dial { width: 118px; height: auto; } #hc-widget .hc-sdial { width: 76px; } #hc-widget .hc-temp { gap: 8px; } #hc-widget .hc-wcompass { width: 88px; } #hc-widget .hc-wdial { width: 128px; } #hc-widget .hc-gdial { width: 112px; } }"
   ].join("\n");
@@ -747,7 +766,19 @@
     if (!wrap || fitting) return;
     fitting = true;
     wrap.style.removeProperty("--hck");
-    if (state.fs) {
+    var portrait = state.fs && wrap.clientHeight > wrap.clientWidth * 1.1;
+    wrap.classList.toggle("hc-portrait", portrait);
+    if (portrait) {
+      // Largest size (from half to 1.8x) that fits without scrolling.
+      var fits = function (k) {
+        wrap.style.setProperty("--hck", k.toFixed(3));
+        return wrap.scrollHeight <= wrap.clientHeight + 1 && wrap.scrollWidth <= wrap.clientWidth + 1;
+      };
+      var lo = 0.5, hi = 1.8;
+      if (fits(hi)) lo = hi;
+      else for (var j = 0; j < 9; j++) { var mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+      wrap.style.setProperty("--hck", (lo * 0.99).toFixed(3));
+    } else if (state.fs) {
       var k = 1;
       for (var i = 0; i < 6 && wrap.scrollHeight > wrap.clientHeight + 1 && k > 0.5; i++) {
         k = Math.max(0.5, k * Math.min(0.97, wrap.clientHeight / wrap.scrollHeight));
@@ -1613,6 +1644,8 @@
     fitFs();
   });
   if (window.visualViewport) window.visualViewport.addEventListener("resize", fitFs);
+  // Safari can report the old size during a rotation: fit again once it settles.
+  window.addEventListener("orientationchange", function () { setTimeout(fitFs, 120); setTimeout(fitFs, 500); });
   ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(fitFs, 50); }); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFs);
 
