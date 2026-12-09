@@ -491,10 +491,11 @@
 
   // ---------- page state + rendering ----------
   var KIND_NAMES = { temp: "Temperature", wind: "Wind", pressure: "Pressure" };
-  var state = { mode: "current", archive: null, kind: "temp", units: "F", fs: false };
+  var state = { mode: "current", archive: null, kind: "temp", units: "F", fs: false, dark: null };
   try {
     var savedKind = window.localStorage.getItem("hcKind"); if (KIND_NAMES[savedKind]) state.kind = savedKind;
     var savedUnits = window.localStorage.getItem("hcUnits"); if (savedUnits === "C" || savedUnits === "F") state.units = savedUnits;
+    var savedDark = window.localStorage.getItem("hcDark"); if (savedDark === "1" || savedDark === "0") state.dark = savedDark === "1";
   } catch (e) {}
   var cache = {};           // date|"today" -> {data, at}
   var cards = {};           // kind -> {el, chart, ...}
@@ -612,6 +613,19 @@
     "#hc-widget .hc-dashwrap.hc-fs > :first-child { margin-top: auto; }",
     "#hc-widget .hc-dashwrap.hc-fs > :last-child { margin-bottom: auto; }",
     "#hc-widget .hc-dashwrap.hc-fs > * { width: 100%; max-width: 1400px; margin-left: auto; margin-right: auto; }",
+    "#hc-widget .hc-dashwrap.hc-fs.hc-dark { background: #121417; color: #f1efe9; }",
+    "#hc-widget .hc-dark .hc-top-title { color: #f1efe9; }",
+    "#hc-widget .hc-dark .hc-top-sub { color: #a9a69c; }",
+    "#hc-widget .hc-dark .hc-tile { background: #1d2125; border-color: #2e343a; }",
+    "#hc-widget .hc-dark .hc-tl { color: #8f8c83; }",
+    "#hc-widget .hc-dark .hc-tline { color: #b9b6ad; }",
+    "#hc-widget .hc-dark .hc-tline b, #hc-widget .hc-dark .hc-tv.plain { color: #f1efe9; }",
+    "#hc-widget .hc-dark .hc-units { border-color: #3a4047; }",
+    "#hc-widget .hc-dark .hc-units button { background: #1d2125; color: #d6d3cb; }",
+    "#hc-widget .hc-dark .hc-units button + button { border-left-color: #3a4047; }",
+    "#hc-widget .hc-dark .hc-units button.active { background: #2f6aa0; color: #fff; }",
+    "#hc-widget .hc-dark .hc-export { background: #1d2125; border-color: #3a4047; color: #9cc4ea; }",
+    "#hc-widget .hc-dark .hc-export:hover:not(:disabled) { background: #2a3036; }",
     "#hc-widget .hc-fs .hc-top-title { font-size: clamp(20px, 2.6vw, 38px); }",
     "#hc-widget .hc-fs .hc-top-sub { font-size: clamp(13px, 1.3vw, 19px); }",
     "#hc-widget .hc-fs .hc-dash { gap: clamp(8px, 1.2vw, 18px); }",
@@ -641,7 +655,21 @@
     "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-wind-col .hc-tv { font-size: 22px; } #hc-widget .hc-compass { width: 64px; height: 64px; } #hc-widget .hc-dial { width: 124px; height: 116px; } #hc-widget .hc-top-title { font-size: 18px; } }"
   ].join("\n");
 
-  var topEl = null, dash = null, dashBtn = null, fsBtn = null, wrap = null;
+  var topEl = null, dash = null, dashBtn = null, fsBtn = null, darkBtn = null, wrap = null;
+  var MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  // Dark mode applies only in full screen. With no saved choice it follows
+  // the device's own light/dark setting.
+  function applyTheme() {
+    if (state.dark === null) state.dark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var on = state.fs && state.dark;
+    wrap.classList.toggle("hc-dark", on);
+    darkBtn.style.display = state.fs ? "" : "none";
+    darkBtn.innerHTML = state.dark ? SUN_ICON : MOON_ICON;
+    darkBtn.title = state.dark ? "Light mode" : "Dark mode";
+    darkBtn.setAttribute("aria-label", darkBtn.title);
+    if (lastData) renderDashboard(lastData);
+  }
   var FS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
   var FS_EXIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
 
@@ -661,6 +689,7 @@
     if (navigator.wakeLock && navigator.wakeLock.request)
       navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }).catch(function () {});
     updateFsButton();
+    applyTheme();
     load(true);
   }
   function exitFullscreen() {
@@ -671,6 +700,7 @@
     if (nativeFsElement()) { var ex = document.exitFullscreen || document.webkitExitFullscreen; try { var r = ex.call(document); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
     if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
     updateFsButton();
+    applyTheme();
     scheduleRefresh();
   }
   function updateFsButton() {
@@ -693,10 +723,17 @@
     topEl.innerHTML = '<div class="hc-top-text"><h3 class="hc-top-title"></h3><div class="hc-top-sub"></div></div>' +
       '<div class="hc-top-tools"><div class="hc-units" role="group" aria-label="Units"></div>' +
       '<button type="button" class="hc-export" title="Save square image of current conditions" aria-label="Save square image of current conditions">' + ICON + "</button>" +
+      '<button type="button" class="hc-export hc-dark-btn" style="display:none"></button>' +
       '<button type="button" class="hc-export hc-fs-btn" title="Full screen" aria-label="Full screen">' + FS_ICON + "</button></div>";
     dash = document.createElement("div"); dash.className = "hc-dash"; dash.style.display = "none";
     dashBtn = topEl.querySelector(".hc-export"); dashBtn.style.display = "none";
     dashBtn.addEventListener("click", exportDashboard);
+    darkBtn = topEl.querySelector(".hc-dark-btn");
+    darkBtn.addEventListener("click", function () {
+      state.dark = !state.dark;
+      try { window.localStorage.setItem("hcDark", state.dark ? "1" : "0"); } catch (e) {}
+      applyTheme();
+    });
     fsBtn = topEl.querySelector(".hc-fs-btn"); fsBtn.style.display = "none";
     fsBtn.addEventListener("click", function () { if (state.fs) exitFullscreen(); else enterFullscreen(); });
     wrap = document.createElement("div"); wrap.className = "hc-dashwrap";
@@ -737,10 +774,18 @@
   // ---------- dial + compass, as drawing primitives so the page (SVG) and
   // the square export (canvas) draw exactly the same thing ----------
   // Angles are radians clockwise from straight up.
+  // Colors for the drawn dial and compass. Dark only in full-screen dark
+  // mode; saved images always use the light look.
+  var exporting = false;
+  function gaugeTheme() {
+    return state.fs && state.dark && !exporting
+      ? { ink: "#f1efe9", ink2: "#a9a69c", face: "#23282d", rim: "#4a5057", tick: "#7d7a72", ghost: "#6f6c64", dotRing: "#1d2125" }
+      : { ink: INK, ink2: INK2, face: "#fff", rim: "#c9c5b9", tick: "#9a978d", ghost: "#a9a598", dotRing: "#fff" };
+  }
   // A 270-degree gauge: o = { lo, hi, minor, isMajor(v), isLabel(v), col(v),
   // value, reading, ghost }. ghost is an optional second, gray needle.
   function gaugePrims(o) {
-    var cx = 60, cy = 60, R = 50, P = [], lo = o.lo, hi = o.hi;
+    var cx = 60, cy = 60, R = 50, P = [], lo = o.lo, hi = o.hi, th = gaugeTheme();
     function ang(v) { return (-135 + 270 * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * Math.PI / 180; }
     function at(v, r) { var a = ang(v); return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; }
     var step = (hi - lo) / 90, v;
@@ -749,21 +794,21 @@
     for (v = lo; v <= hi + 1e-9; v += o.minor) {
       var major = o.isMajor(v), p1 = at(v, R - 5), p2 = at(v, major ? R - 13 : R - 9);
       P.push({ k: "line", x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: o.col(v), w: major ? 2.4 : 1.6 });
-      if (o.isLabel(v)) { var lp = at(v, R - 20); P.push({ k: "text", x: lp[0], y: lp[1] + 2.6, s: String(v), size: o.labelSize || 7.5, weight: 400, fill: INK2 }); }
+      if (o.isLabel(v)) { var lp = at(v, R - 20); P.push({ k: "text", x: lp[0], y: lp[1] + 2.6, s: String(v), size: o.labelSize || 7.5, weight: 400, fill: th.ink2 }); }
     }
     if (o.ghost !== null && o.ghost !== undefined) {
       var g0 = at(o.ghost, 9), g1 = at(o.ghost, R - 8);
-      P.push({ k: "line", x1: g0[0], y1: g0[1], x2: g1[0], y2: g1[1], stroke: "#a9a598", w: 1.8 });
+      P.push({ k: "line", x1: g0[0], y1: g0[1], x2: g1[0], y2: g1[1], stroke: th.ghost, w: 1.8 });
     }
     if (o.value !== null && o.value !== undefined) {
       var t = o.value, n0 = at(t, 9), n1 = at(t, R - 3), dot = at(t, R);
-      P.push({ k: "line", x1: n0[0], y1: n0[1], x2: n1[0], y2: n1[1], stroke: INK, w: 2.6 });
-      P.push({ k: "circle", cx: cx, cy: cy, r: 4.5, fill: INK });
-      P.push({ k: "circle", cx: dot[0], cy: dot[1], r: 5, fill: o.col(t), stroke: "#fff", w: 1.6 });
+      P.push({ k: "line", x1: n0[0], y1: n0[1], x2: n1[0], y2: n1[1], stroke: th.ink, w: 2.6 });
+      P.push({ k: "circle", cx: cx, cy: cy, r: 4.5, fill: th.ink });
+      P.push({ k: "circle", cx: dot[0], cy: dot[1], r: 5, fill: o.col(t), stroke: th.dotRing, w: 1.6 });
       // Long readings (100+ degrees, pressures) get a smaller size so they
       // stay clear of the ends of the scale.
-      P.push({ k: "text", x: 60, y: 104, s: o.reading, size: o.reading.length > 6 ? 14 : 17, weight: 700, fill: INK });
-      if (o.unitLabel) P.push({ k: "text", x: 60, y: 80, s: o.unitLabel, size: 8, weight: 500, fill: INK2 });
+      P.push({ k: "text", x: 60, y: 104, s: o.reading, size: o.reading.length > 6 ? 14 : 17, weight: 700, fill: th.ink });
+      if (o.unitLabel) P.push({ k: "text", x: 60, y: 80, s: o.unitLabel, size: 8, weight: 500, fill: th.ink2 });
     }
     return { w: 120, h: 112, prims: P };
   }
@@ -792,16 +837,16 @@
     });
   }
   function compassPrims(deg) {
-    var P = [{ k: "circle", cx: 32, cy: 32, r: 29, fill: "#fff", stroke: "#c9c5b9", w: 1.2 }];
+    var th = gaugeTheme(), P = [{ k: "circle", cx: 32, cy: 32, r: 29, fill: th.face, stroke: th.rim, w: 1.2 }];
     for (var i = 0; i < 16; i++) {
       var a = i * 22.5 * Math.PI / 180, r1 = i % 4 ? 26 : 24;
-      P.push({ k: "line", x1: 32 + r1 * Math.sin(a), y1: 32 - r1 * Math.cos(a), x2: 32 + 29 * Math.sin(a), y2: 32 - 29 * Math.cos(a), stroke: "#9a978d", w: i % 4 ? 1 : 1.6, cap: "butt" });
+      P.push({ k: "line", x1: 32 + r1 * Math.sin(a), y1: 32 - r1 * Math.cos(a), x2: 32 + 29 * Math.sin(a), y2: 32 - 29 * Math.cos(a), stroke: th.tick, w: i % 4 ? 1 : 1.6, cap: "butt" });
     }
-    P.push({ k: "text", x: 32, y: 22.5, s: "N", size: 8, weight: 700, fill: INK });
+    P.push({ k: "text", x: 32, y: 22.5, s: "N", size: 8, weight: 700, fill: th.ink });
     if (deg !== null && deg !== undefined) {   // green line from the center toward where the wind comes from
       var r = deg * Math.PI / 180;
-      P.push({ k: "line", x1: 32, y1: 32, x2: 32 + 27 * Math.sin(r), y2: 32 - 27 * Math.cos(r), stroke: GREEN, w: 3 });
-      P.push({ k: "circle", cx: 32, cy: 32, r: 2.6, fill: GREEN });
+      P.push({ k: "line", x1: 32, y1: 32, x2: 32 + 27 * Math.sin(r), y2: 32 - 27 * Math.cos(r), stroke: th.face === "#fff" ? GREEN : "#3fae5f", w: 3 });
+      P.push({ k: "circle", cx: 32, cy: 32, r: 2.6, fill: th.face === "#fff" ? GREEN : "#3fae5f" });
     }
     return { w: 64, h: 64, prims: P };
   }
@@ -1007,7 +1052,11 @@
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
   }
   function exportDashboard() {
-    var m = lastModel; if (!m) return;
+    if (!lastModel) return;
+    exporting = true;   // saved images always use the light look
+    try { drawDashboardExport(dashModel(lastData)); } finally { exporting = false; }
+  }
+  function drawDashboardExport(m) {
     var S = EXPORT_SIZE, M = 56, G = 18;
     var out = document.createElement("canvas"); out.width = S; out.height = S;
     var ctx = out.getContext("2d");

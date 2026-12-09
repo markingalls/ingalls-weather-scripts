@@ -45,7 +45,9 @@ and charts) opens the share sheet instead, where **Save Image** puts it
 in Photos; computers still download the file. A full-screen button
 shows just the dashboard (true full screen where the browser allows it,
 otherwise a full-window overlay, as on iPhone), keeps the screen awake
-where supported, and refreshes every minute just after HH:MM:00. Adding
+where supported, has a sun/moon button for dark mode (remembered; with no
+saved choice it follows the device's light/dark setting; saved images
+stay light), and refreshes every minute just after HH:MM:00. Adding
 `?pdial=1` to the page address shows a pressure dial (950-1050 mb, with a
 gray needle for 3 hours ago) in place of the pressure chip; it's a
 mockup for now. These come from the API's `current` block. It's worked out from the
