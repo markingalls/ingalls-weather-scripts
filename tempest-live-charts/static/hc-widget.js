@@ -1192,7 +1192,8 @@
     }
     function deg(f) { return (Math.round(tConv(f) * 10) / 10).toFixed(1) + "\u00b0"; }
     var aq = air.data && air.day === d.date ? air.data : null, aqBand = aq && aq.aqi !== null && aq.aqi !== undefined ? aqiBand(aq.aqi) : null;
-    var airTile = !c.aqi_available ? null : {
+    // ("aqi" in c: a day response cached from before /api/tempest/aqi existed)
+    var airTile = !(c.aqi_available || "aqi" in c) ? null : {
       label: "AQI",
       graphic: aqiDialPrims(aq ? aq.aqi : null), gcls: "hc-gdial",
       lines: aq ? [aqBand ? [{ t: aqBand[1], badge: [chipColors(aqBand[2]).bg, aqBand[3]] }] : [],
