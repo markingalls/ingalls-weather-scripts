@@ -43,8 +43,13 @@ reads it from .env next to this file):
     TEMPEST_API_KEY     required -- https://tempestwx.com/settings/tokens
     TEMPEST_STATION_ID  optional -- pin a station (default: the account's
                         first station with a Tempest "ST" device)
+    PURPLEAIR_API_KEY, PURPLEAIR_SENSOR_INDEX
+                        optional -- with both set, today's "current" block
+                        gets an "aqi" reading (the dashboard's flip side
+                        of the Lightning tile). PURPLEAIR_READ_KEY for a
+                        private sensor.
     LISTEN_HOST/PORT    default 127.0.0.1:8095 (nginx proxies to it)
-    TEMPEST_BASE_URL, NWS_BASE_URL
+    TEMPEST_BASE_URL, NWS_BASE_URL, PURPLEAIR_BASE_URL
                         only for testing against a stand-in server
 
 Standard library only, so it runs on the droplet's system python3 with no
@@ -68,6 +73,8 @@ from zoneinfo import ZoneInfo
 
 TEMPEST_BASE_URL = os.environ.get("TEMPEST_BASE_URL", "https://swd.weatherflow.com/swd/rest")
 NWS_BASE_URL = os.environ.get("NWS_BASE_URL", "https://api.weather.gov")
+PURPLEAIR_BASE_URL = os.environ.get("PURPLEAIR_BASE_URL", "https://api.purpleair.com/v1")
+AQI_CACHE_SECONDS = 120
 NWS_HEADERS = {"User-Agent": "(ingallswx.com, contact@ingallswx.com)",
                "Accept": "application/geo+json"}
 
@@ -374,6 +381,133 @@ class Upstream:
         return value
 
 
+# ---------- PurpleAir air quality (optional) ----------
+
+# US EPA PM2.5 AQI breakpoints (May 2024 revision): (pm lo, pm hi, aqi lo, aqi hi)
+PM25_AQI = [(0.0, 9.0, 0, 50), (9.1, 35.4, 51, 100), (35.5, 55.4, 101, 150),
+            (55.5, 125.4, 151, 200), (125.5, 225.4, 201, 300), (225.5, 325.4, 301, 500)]
+
+
+def pm25_to_aqi(pm):
+    if pm is None:
+        return None
+    pm = math.floor(max(0.0, pm) * 10) / 10  # EPA truncates to 0.1 ug/m3
+    for c_lo, c_hi, i_lo, i_hi in PM25_AQI:
+        if pm <= c_hi:
+            return round((i_hi - i_lo) / (c_hi - c_lo) * (pm - c_lo) + i_lo)
+    return 500
+
+
+def epa_corrected_pm25(pa, rh):
+    """US-wide EPA correction for PurpleAir PM2.5 (cf_1), extended for smoke
+    (Barkjohn et al. 2021/2022, as on the AirNow Fire and Smoke Map)."""
+    if pa is None:
+        return None
+    if rh is None:
+        return max(0.0, pa)
+    if pa < 30:
+        v = 0.524 * pa - 0.0862 * rh + 5.75
+    elif pa < 50:
+        f = pa / 20 - 3 / 2
+        v = (0.786 * f + 0.524 * (1 - f)) * pa - 0.0862 * rh + 5.75
+    elif pa < 210:
+        v = 0.786 * pa - 0.0862 * rh + 5.75
+    elif pa < 260:
+        f = pa / 50 - 21 / 5
+        v = ((0.69 * f + 0.786 * (1 - f)) * pa - 0.0862 * rh * (1 - f)
+             + 2.966 * f + 5.75 * (1 - f) + 8.84e-4 * pa ** 2 * f)
+    else:
+        v = 2.966 + 0.69 * pa + 8.84e-4 * pa ** 2
+    return max(0.0, v)
+
+
+def purpleair_pm(a, b, rh):
+    """Corrected PM2.5 from the two laser channels, or None when they
+    disagree too much to trust (EPA's QA: both >5 ug/m3 and >70% apart)."""
+    chans = [x for x in (a, b) if x is not None]
+    if not chans:
+        return None
+    if len(chans) == 2 and abs(a - b) > 5 and abs(a - b) / ((a + b) / 2) > 0.7:
+        return None
+    return epa_corrected_pm25(sum(chans) / len(chans), rh)
+
+
+PURPLEAIR_FIELDS = "pm2.5_cf_1_a,pm2.5_cf_1_b,humidity"
+
+
+class AirQuality:
+    """PurpleAir sensor -> US EPA AQI (PM2.5, EPA-corrected): the latest
+    reading plus today's highest and lowest from 10-minute averages. Today's
+    history is fetched once and then only the newest rows, so a refresh
+    costs a handful of PurpleAir points. Best-effort: on failure the last
+    good reading is kept."""
+
+    def __init__(self, api_key, sensor_index, read_key=None):
+        self.headers = {"X-API-Key": api_key}
+        self.sensor = int(sensor_index)
+        self.read_key = read_key
+        self._lock = threading.Lock()
+        self._day = None
+        self._hist = {}  # epoch -> aqi (10-minute averages, today)
+        self._cur = None  # (aqi, pm, epoch)
+        self._at = 0.0
+        self._last = None
+
+    def _params(self, extra):
+        p = dict(extra)
+        if self.read_key:
+            p["read_key"] = self.read_key
+        return p
+
+    def _rows(self, data):
+        names = data.get("fields") or []
+        return [dict(zip(names, row)) for row in data.get("data") or []]
+
+    def get(self, day, day_start):
+        with self._lock:
+            if self._last is not None and time.monotonic() - self._at < AQI_CACHE_SECONDS and self._day == day:
+                return self._last
+            try:
+                if self._day != day:
+                    self._day, self._hist, self._cur = day, {}, None
+                now = int(time.time())
+                since = max(day_start, max(self._hist) if self._hist else day_start)
+                hist = http_get_json(f"{PURPLEAIR_BASE_URL}/sensors/{self.sensor}/history",
+                                     self._params({"start_timestamp": since, "end_timestamp": now,
+                                                   "average": 10, "fields": PURPLEAIR_FIELDS}),
+                                     headers=self.headers)
+                for r in self._rows(hist):
+                    ts = r.get("time_stamp")
+                    pm = purpleair_pm(r.get("pm2.5_cf_1_a"), r.get("pm2.5_cf_1_b"), r.get("humidity"))
+                    if ts is not None and ts >= day_start and pm is not None:
+                        self._hist[int(ts)] = pm25_to_aqi(pm)
+                s = http_get_json(f"{PURPLEAIR_BASE_URL}/sensors/{self.sensor}",
+                                  self._params({"fields": PURPLEAIR_FIELDS + ",last_seen"}),
+                                  headers=self.headers).get("sensor") or {}
+                pm = purpleair_pm(s.get("pm2.5_cf_1_a"), s.get("pm2.5_cf_1_b"), s.get("humidity"))
+                seen = s.get("last_seen")
+                if pm is not None and seen and seen >= day_start and now - seen < 3600:
+                    self._cur = (pm25_to_aqi(pm), round(pm, 1), int(seen))
+            except UpstreamError as e:
+                log(f"air quality unavailable: {e}")
+                self._at = time.monotonic() - AQI_CACHE_SECONDS + 60  # try again in a minute
+                return self._last
+
+            points = sorted(self._hist.items())
+            if self._cur:
+                points.append((self._cur[2], self._cur[0]))
+            if not points:
+                out = None
+            else:
+                hi = max(points, key=lambda p: p[1])
+                lo = min(points, key=lambda p: p[1])
+                cur = self._cur or (points[-1][1], None, points[-1][0])
+                out = {"aqi": cur[0], "pm25": cur[1], "epoch": cur[2],
+                       "max": hi[1], "max_epoch": hi[0], "min": lo[1], "min_epoch": lo[0]}
+            self._last, self._at = out, time.monotonic()
+            return out
+
+
 # ---------- per-day response cache ----------
 
 def build_daily(rows, start, end, elevation_m):
@@ -595,8 +729,9 @@ class DailyTotals:
 
 
 class DayCache:
-    def __init__(self, upstream):
+    def __init__(self, upstream, air=None):
         self.upstream = upstream
+        self.air = air
         state_dir = (os.environ.get("STATE_DIRECTORY") or os.environ.get("TEMPEST_STATE_DIR") or "").split(":")[0]
         self.daily = DailyTotals(upstream, os.path.join(state_dir, "daily_totals.json") if state_dir else None)
         self._entries = {}  # date iso -> {"payload", "fetched", "ttl"}
@@ -684,6 +819,8 @@ class DayCache:
                         current[f"rain_{span}_mm"] = None if e is None else round(e[0] + (current["rain_today_mm"] or 0), 2)
                         current[f"strikes_{span}"] = None if e is None else e[1] + current["strikes_today"]
                     current["water_year"] = water_year_start(day).year + 1
+                    if self.air:  # only present when PurpleAir is configured
+                        current["aqi"] = self.air.get(day, day_start)
             day_rows = [r for r in rows or [] if r and r[I_EPOCH] is not None and r[I_EPOCH] >= day_start]
             daily = None
             if not is_today:
@@ -781,7 +918,12 @@ def main():
     host = os.environ.get("LISTEN_HOST", "127.0.0.1")
     port = int(os.environ.get("LISTEN_PORT", "8095"))
 
-    cache = DayCache(Upstream(api_key, int(station_id) if station_id else None))
+    air = None
+    pa_key, pa_sensor = os.environ.get("PURPLEAIR_API_KEY"), os.environ.get("PURPLEAIR_SENSOR_INDEX")
+    if pa_key and pa_sensor:
+        air = AirQuality(pa_key, pa_sensor, os.environ.get("PURPLEAIR_READ_KEY") or None)
+        log(f"air quality: PurpleAir sensor {pa_sensor}")
+    cache = DayCache(Upstream(api_key, int(station_id) if station_id else None), air)
     server = ThreadingHTTPServer((host, port), make_handler(cache))
     server.daemon_threads = True
     log(f"listening on {host}:{port}")

@@ -492,10 +492,11 @@
 
   // ---------- page state + rendering ----------
   var KIND_NAMES = { temp: "Temperature", wind: "Wind", pressure: "Pressure" };
-  var state = { mode: "current", archive: null, kind: "temp", units: "F", fs: false, dark: null };
+  var state = { mode: "current", archive: null, kind: "temp", units: "F", fs: false, dark: null, flipped: false };
   try {
     var savedKind = window.localStorage.getItem("hcKind"); if (KIND_NAMES[savedKind]) state.kind = savedKind;
     var savedUnits = window.localStorage.getItem("hcUnits"); if (savedUnits === "C" || savedUnits === "F") state.units = savedUnits;
+    state.flipped = window.localStorage.getItem("hcFlip") === "1";
     var savedDark = window.localStorage.getItem("hcDark"); if (savedDark === "1" || savedDark === "0") state.dark = savedDark === "1";
   } catch (e) {}
   var cache = {};           // date|"today" -> {data, at}
@@ -660,8 +661,29 @@
     "#hc-widget .hc-compass { flex: none; width: 84px; height: 84px; }",
     "#hc-widget .hc-dial { flex: none; width: 150px; height: 140px; }",
     "#hc-widget .hc-pdial { flex: none; width: 100px; height: 93px; }",
+    "#hc-widget .hc-temp { flex-wrap: nowrap; gap: 10px 14px; }",
+    "#hc-widget .hc-tcol { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }",
+    "#hc-widget .hc-sdials, #hc-widget .hc-wrow { display: flex; align-items: center; justify-content: center; gap: 8px 14px; }",
+    "#hc-widget .hc-stack { gap: 6px; }",
+    "#hc-widget .hc-stack > .hc-tline, #hc-widget .hc-tcol > .hc-tline { text-align: center; }",
+    "#hc-widget .hc-sdial { flex: none; width: 96px; height: auto; }",
+    "#hc-widget .hc-wcompass { flex: none; width: 104px; height: auto; }",
+    "#hc-widget .hc-wdial { flex: none; width: 150px; height: auto; }",
+    "#hc-widget .hc-gdial { flex: none; width: 128px; height: auto; }",
+    "#hc-widget .hc-rain { flex: none; width: 100%; max-width: 200px; height: auto; }",
+    "#hc-widget .hc-flip { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }",
+    "#hc-widget .hc-flip:focus-visible { outline: 2px solid #1a4d7a; outline-offset: 2px; }",
+    "#hc-widget .hc-tl.hc-tl-flip { display: flex; justify-content: space-between; align-items: center; gap: 6px; }",
+    "#hc-widget .hc-fliphint { font-size: 10px; letter-spacing: .04em; color: #1a4d7a; white-space: nowrap; }",
+    "#hc-widget .hc-dark .hc-fliphint { color: #9cc4ea; }",
+    "#hc-widget .hc-fs .hc-sdial { width: calc(var(--hck, 1) * clamp(80px, 10.5vw, 170px)); }",
+    "#hc-widget .hc-fs .hc-wcompass { width: calc(var(--hck, 1) * clamp(90px, 11vw, 180px)); }",
+    "#hc-widget .hc-fs .hc-wdial { width: calc(var(--hck, 1) * clamp(130px, 16vw, 260px)); }",
+    "#hc-widget .hc-fs .hc-gdial { width: calc(var(--hck, 1) * clamp(110px, 12vw, 200px)); }",
+    "#hc-widget .hc-fs .hc-rain { width: calc(var(--hck, 1) * clamp(150px, 16vw, 260px)); max-width: none; }",
+    "#hc-widget .hc-fs .hc-fliphint { font-size: calc(var(--hck, 1) * clamp(10px, .9vw, 14px)); }",
     "#hc-widget .hc-uv { display: inline-block; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 5px; margin-left: 4px; }",
-    "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-wind-col .hc-tv { font-size: 22px; } #hc-widget .hc-compass { width: 64px; height: 64px; } #hc-widget .hc-dial { width: 124px; height: 116px; } #hc-widget .hc-top-title { font-size: 18px; } }"
+    "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-wind-col .hc-tv { font-size: 22px; } #hc-widget .hc-compass { width: 64px; height: 64px; } #hc-widget .hc-dial { width: 124px; height: 116px; } #hc-widget .hc-top-title { font-size: 18px; } #hc-widget .hc-temp .hc-dial { width: 118px; height: auto; } #hc-widget .hc-sdial { width: 76px; } #hc-widget .hc-temp { gap: 8px; } #hc-widget .hc-wcompass { width: 88px; } #hc-widget .hc-wdial { width: 128px; } #hc-widget .hc-gdial { width: 112px; } }"
   ].join("\n");
 
   var topEl = null, dash = null, dashBtn = null, fsBtn = null, darkBtn = null, wrap = null;
@@ -753,6 +775,10 @@
       '<button type="button" class="hc-export hc-dark-btn" style="display:none"></button>' +
       '<button type="button" class="hc-export hc-fs-btn" title="Full screen" aria-label="Full screen">' + FS_ICON + "</button></div>";
     dash = document.createElement("div"); dash.className = "hc-dash"; dash.style.display = "none";
+    dash.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-flip]")) toggleFlip(); });
+    dash.addEventListener("keydown", function (e) {
+      if ((e.key === "Enter" || e.key === " ") && e.target.getAttribute && e.target.getAttribute("data-flip")) { e.preventDefault(); toggleFlip(); }
+    });
     dashBtn = topEl.querySelector(".hc-export"); dashBtn.style.display = "none";
     dashBtn.addEventListener("click", exportDashboard);
     darkBtn = topEl.querySelector(".hc-dark-btn");
@@ -825,27 +851,38 @@
     for (v = lo; v <= hi + 1e-9; v += o.minor) {
       var major = o.isMajor(v), p1 = at(v, R - 5), p2 = at(v, major ? R - 13 : R - 9);
       P.push({ k: "line", x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: o.col(v), w: major ? 2.4 : 1.6 });
-      if (o.isLabel(v)) { var lp = at(v, R - 20); P.push({ k: "text", x: lp[0], y: lp[1] + 2.6, s: String(v), size: o.labelSize || 7.5, weight: 400, fill: th.ink2 }); }
+      if (o.isLabel(v)) { var lp = at(v, R - 20), ls = o.labelSize || 7.5; P.push({ k: "text", x: lp[0], y: lp[1] + ls * 0.35, s: String(v), size: ls, weight: 400, fill: th.ink2 }); }
     }
     if (o.ghost !== null && o.ghost !== undefined) {
       var g0 = at(o.ghost, 9), g1 = at(o.ghost, R - 8);
       P.push({ k: "line", x1: g0[0], y1: g0[1], x2: g1[0], y2: g1[1], stroke: th.ghost, w: 1.8 });
     }
+    // A second, thinner needle (the wind dial's gust), under the main one.
+    if (o.second !== null && o.second !== undefined) {
+      var s0 = at(o.second, 9), s1 = at(o.second, R - 3), sd = at(o.second, R);
+      P.push({ k: "line", x1: s0[0], y1: s0[1], x2: s1[0], y2: s1[1], stroke: th.ink2, w: 1.4 });
+      P.push({ k: "circle", cx: sd[0], cy: sd[1], r: 3.4, fill: o.col(o.second), stroke: th.dotRing, w: 1.2 });
+    }
     if (o.value !== null && o.value !== undefined) {
       var t = o.value, n0 = at(t, 9), n1 = at(t, R - 3), dot = at(t, R);
-      P.push({ k: "line", x1: n0[0], y1: n0[1], x2: n1[0], y2: n1[1], stroke: th.ink, w: 2.6 });
+      P.push({ k: "line", x1: n0[0], y1: n0[1], x2: n1[0], y2: n1[1], stroke: th.ink, w: o.needleW || 2.6 });
       P.push({ k: "circle", cx: cx, cy: cy, r: 4.5, fill: th.ink });
       P.push({ k: "circle", cx: dot[0], cy: dot[1], r: 5, fill: o.col(t), stroke: th.dotRing, w: 1.6 });
       // Long readings (100+ degrees, pressures) get a smaller size so they
       // stay clear of the ends of the scale.
-      P.push({ k: "text", x: 60, y: 104, s: o.reading, size: o.reading.length > 6 ? 14 : 17, weight: 700, fill: th.ink });
-      if (o.unitLabel) P.push({ k: "text", x: 60, y: 80, s: o.unitLabel, size: 8, weight: 500, fill: th.ink2 });
+      var rs = o.readingSize || (o.reading.length > 6 ? 14 : 17);
+      P.push({ k: "text", x: 60, y: o.subReading !== undefined ? 98 : 104, s: o.reading, size: rs, weight: 700, fill: th.ink });
+      if (o.subReading) P.push({ k: "text", x: 60, y: 112, s: o.subReading, size: 11, weight: 400, fill: th.ink2 });
+      if (o.unitLabel) P.push({ k: "text", x: 60, y: 80, s: o.unitLabel, size: o.unitSize || 8, weight: 500, fill: th.ink2 });
+    } else if (o.empty) {
+      P.push({ k: "text", x: 60, y: 104, s: o.empty, size: 15, weight: 700, fill: th.ink2 });
     }
+    if (o.caption) P.push({ k: "text", x: 60, y: 129, s: o.caption, size: o.captionSize || 13, weight: 500, fill: th.ink2 });
     if (o.range) {
       o.range.forEach(function (x) { var p = at(x, R); P.push({ k: "circle", cx: p[0], cy: p[1], r: 5, fill: o.col(x), stroke: th.dotRing, w: 1.6 }); });
       (o.center || []).forEach(function (t) { P.push({ k: "text", x: 60, y: t.y, s: t.s, size: t.size, weight: t.weight, fill: t.dim ? th.ink2 : th.ink }); });
     }
-    return { w: 120, h: 112, prims: P };
+    return { w: 120, h: o.caption ? 134 : o.subReading !== undefined ? 116 : 112, prims: P };
   }
   // Temperature: -40..120 F or -40..50 C, colored from TEMP_TABLE.
   function dialPrims(f) {
@@ -899,7 +936,126 @@
       ghost: mb !== null && mb !== undefined && change3h !== null && change3h !== undefined ? mb - change3h : null
     });
   }
-  function compassPrims(deg) {
+  // Small dials beside the temperature: dew point (DEW_TABLE colors) and
+  // relative humidity, each with its name under it.
+  function dewDialPrims(f) {
+    var C = metric(), t = f === null || f === undefined ? null : (C ? (f - 32) * 5 / 9 : f);
+    return gaugePrims({
+      lo: C ? -30 : -20, hi: C ? 30 : 80, minor: C ? 5 : 10, labelSize: 10,
+      isMajor: function (v) { return C ? v % 10 === 0 : v % 20 === 0; },
+      isLabel: function (v) { return C ? ((v % 20) + 20) % 20 === 10 : v % 40 === 0 || v === -20; },
+      col: function (v) { return "rgb(" + interpColor(C ? v + 273.15 : fToK(v), DEW_TABLE).map(Math.round).join(",") + ")"; },
+      value: t, reading: t === null ? "" : (Math.round(t * 10) / 10).toFixed(1) + "\u00b0", readingSize: 21,
+      empty: "\u2014", caption: "Dew Point"
+    });
+  }
+  var RH_TABLE = [[0, [150, 90, 20]], [25, [214, 160, 60]], [45, [140, 180, 80]], [65, [40, 150, 120]], [85, [30, 110, 180]], [100, [35, 60, 160]]];
+  function rhDialPrims(rh) {
+    return gaugePrims({
+      lo: 0, hi: 100, minor: 10, labelSize: 10,
+      isMajor: function (v) { return v % 50 === 0; },
+      isLabel: function (v) { return v % 50 === 0; },
+      col: function (v) { return "rgb(" + interpColor(v, RH_TABLE).map(Math.round).join(",") + ")"; },
+      value: rh === null || rh === undefined ? null : rh, reading: rh === null || rh === undefined ? "" : Math.round(rh) + "%", readingSize: 21,
+      empty: "\u2014", caption: "Humidity"
+    });
+  }
+  // Wind speedometer: thick needle for the wind, thin one for the gust.
+  // 0-60 mph (0-100 km/h) unless a gust needs more.
+  function windDialPrims(windMph, gustMph) {
+    var C = metric(), w = windMph === null || windMph === undefined ? null : sConv(windMph);
+    var g = gustMph === null || gustMph === undefined ? null : sConv(gustMph);
+    var top = C ? 100 : 60, lstep = C ? 20 : 10, need = Math.max(w || 0, g || 0);
+    if (need > top) { lstep = C ? 40 : 20; top = Math.ceil(need / lstep) * lstep; }
+    function one(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+    return gaugePrims({
+      lo: 0, hi: top, minor: lstep / 2,
+      isMajor: function (v) { return v % lstep === 0; },
+      isLabel: function (v) { return v % lstep === 0; },
+      col: function (v) { return "rgb(" + interpColor(toMs(v), WIND_TABLE).map(Math.round).join(",") + ")"; },
+      value: w, reading: w === null ? "" : one(w), readingSize: 19, needleW: 3.6,
+      subReading: g === null ? "" : one(g), second: g, unitLabel: sUnit(), empty: "\u2014"
+    });
+  }
+  // Solar radiation, 0-1200 W/m2 unless it reads higher.
+  var SOLAR_TABLE = [[0, [70, 72, 92]], [200, [150, 130, 60]], [500, [235, 185, 20]], [800, [245, 135, 10]], [1100, [215, 60, 20]]];
+  function solarDialPrims(wm2) {
+    var top = Math.max(1200, Math.ceil((wm2 || 0) / 300) * 300);
+    return gaugePrims({
+      lo: 0, hi: top, minor: 100, labelSize: 7,
+      isMajor: function (v) { return v % 300 === 0; },
+      isLabel: function (v) { return v % 300 === 0; },
+      col: function (v) { return "rgb(" + interpColor(v, SOLAR_TABLE).map(Math.round).join(",") + ")"; },
+      value: wm2 === null || wm2 === undefined ? null : wm2, reading: wm2 === null || wm2 === undefined ? "" : String(Math.round(wm2)),
+      unitLabel: "W/m\u00b2", empty: "\u2014"
+    });
+  }
+  // US EPA AQI, 0-500, in the official category colors.
+  var AQI_BANDS = [[50, "Good", [0, 228, 0], "#000"], [100, "Moderate", [255, 255, 0], "#000"], [150, "Unhealthy for Sensitive Groups", [255, 126, 0], "#000"],
+    [200, "Unhealthy", [255, 0, 0], "#fff"], [300, "Very Unhealthy", [143, 63, 151], "#fff"], [Infinity, "Hazardous", [126, 0, 35], "#fff"]];
+  function aqiBand(v) { for (var i = 0; i < AQI_BANDS.length; i++) if (v <= AQI_BANDS[i][0]) return AQI_BANDS[i]; return AQI_BANDS[AQI_BANDS.length - 1]; }
+  function aqiDialPrims(aqi) {
+    var has = aqi !== null && aqi !== undefined;
+    return gaugePrims({
+      lo: 0, hi: 500, minor: 25, labelSize: 7,
+      isMajor: function (v) { return [0, 50, 100, 150, 200, 300, 500].indexOf(v) >= 0; },
+      isLabel: function (v) { return v % 100 === 0; },
+      col: function (v) { return "rgb(" + aqiBand(Math.round(v))[2].join(",") + ")"; },
+      value: has ? Math.min(aqi, 500) : null, reading: has ? String(aqi) : "", unitLabel: "AQI", empty: "\u2014"
+    });
+  }
+  // Rain: a tall gauge for today, two smaller ones for the month and the
+  // water year. Default tops 0.5 in / 2 in / 10 in (12 / 50 / 250 mm),
+  // raised in whole steps when a total goes past them.
+  function rainPrims(dayMm, monthMm, wyMm, monthName, wy) {
+    var th = gaugeTheme(), C = metric(), P = [];
+    var fill = th.face === "#fff" ? BLUE : "#4fa3d9";
+    function conv(mm) { return mm === null || mm === undefined ? null : C ? mm : mm / 25.4; }
+    // Past the default top: the next round number above the total (in
+    // steps of at least ext, and of 1, 2 or 5 x 10^n for big totals).
+    function topFor(v, def, ext) {
+      if (v === null || v <= def) return def;
+      var mag = Math.pow(10, Math.floor(Math.log10(v / 4))), step = Math.max(ext, [1, 2, 5, 10].map(function (k) { return k * mag; }).filter(function (x) { return x >= v / 4; })[0]);
+      return Math.ceil(v / step + 1e-9) * step;
+    }
+    function txt(v) {
+      if (v === null) return "\u2014";
+      return C ? (v >= 100 ? Math.round(v) : v.toFixed(1)) + " mm" : v.toFixed(2) + " in";
+    }
+    function tickStep(top) {
+      var steps = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 3, 5, 10, 20, 25, 50, 100, 200, 250, 500];
+      for (var i = 0; i < steps.length; i++) { var n = top / steps[i]; if (n <= 6 && Math.abs(n - Math.round(n)) < 1e-6) return steps[i]; }
+      return top;
+    }
+    function num(v) { return String(Math.round(v * 100) / 100).replace(/^0\./, "."); }
+    function tube(cx, w, y0, y1, v, top, big, reading, caption) {
+      var x = cx - w / 2, h = y1 - y0, step = tickStep(top), k;
+      P.push({ k: "rect", x: x, y: y0, rw: w, rh: h, r: 4, fill: th.face, stroke: th.rim, w: 1.2 });
+      for (k = step; k < top - 1e-9; k += step) {
+        var ty = y1 - h * k / top;
+        P.push({ k: "line", x1: x + 1, y1: ty, x2: x + w - 1, y2: ty, stroke: th.rim, w: 0.6, cap: "butt" });
+      }
+      if (v !== null && v > 0) {
+        var fh = Math.max(2, (h - 3) * Math.min(1, v / top));
+        P.push({ k: "rect", x: x + 1.5, y: y1 - 1.5 - fh, rw: w - 3, rh: fh, r: 2.5, fill: fill });
+      }
+      if (big) {
+        for (k = 0; k <= top + 1e-9; k += step)
+          P.push({ k: "text", x: x - 3, y: y1 - h * k / top + 2.5, s: num(k), size: 7, weight: 400, fill: th.ink2, anchor: "end" });
+      } else {
+        P.push({ k: "text", x: cx, y: y0 - 3.5, s: num(top), size: 7, weight: 400, fill: th.ink2 });
+      }
+      P.push({ k: "text", x: cx, y: 113, s: reading, size: big ? 13 : 9.5, weight: 700, fill: th.ink });
+      P.push({ k: "text", x: cx, y: 127, s: caption, size: 8.5, weight: 500, fill: th.ink2 });
+    }
+    var d = conv(dayMm), m = conv(monthMm), y = conv(wyMm);
+    var dTop = topFor(d, C ? 12 : 0.5, C ? 5 : 0.25), mTop = topFor(m, C ? 50 : 2, C ? 25 : 1), yTop = topFor(y, C ? 250 : 10, C ? 50 : 5);
+    tube(40, 30, 6, 98, d, dTop, true, txt(d), "Today");
+    tube(88, 18, 42, 98, m, mTop, false, txt(m), monthName);
+    tube(130, 18, 42, 98, y, yTop, false, txt(y), "WY " + wy);
+    return { w: 152, h: 132, prims: P };
+  }
+  function compassPrims(deg, opt) {
     var th = gaugeTheme(), P = [{ k: "circle", cx: 32, cy: 32, r: 29, fill: th.face, stroke: th.rim, w: 1.2 }];
     for (var i = 0; i < 16; i++) {
       var a = i * 22.5 * Math.PI / 180, r1 = i % 4 ? 26 : 24;
@@ -911,6 +1067,8 @@
       P.push({ k: "line", x1: 32, y1: 32, x2: 32 + 27 * Math.sin(r), y2: 32 - 27 * Math.cos(r), stroke: th.face === "#fff" ? GREEN : "#3fae5f", w: 3 });
       P.push({ k: "circle", cx: 32, cy: 32, r: 2.6, fill: th.face === "#fff" ? GREEN : "#3fae5f" });
     }
+    // Degrees under the center dot, drawn over the direction line.
+    if (opt && opt.readout) P.push({ k: "text", x: 32, y: 45.5, s: opt.readout, size: 8.5, weight: 700, fill: th.ink, halo: th.face, haloW: 3 });
     return { w: 64, h: 64, prims: P };
   }
   function primsSvg(g, cls, label) {
@@ -921,10 +1079,13 @@
         out += '<path d="M' + f(x0) + " " + f(y0) + " A" + p.r + " " + p.r + " 0 " + (p.a1 - p.a0 > Math.PI ? 1 : 0) + " 1 " + f(x1) + " " + f(y1) + '" stroke="' + p.stroke + '" stroke-width="' + p.w + '" fill="none"/>';
       } else if (p.k === "line") {
         out += '<line x1="' + f(p.x1) + '" y1="' + f(p.y1) + '" x2="' + f(p.x2) + '" y2="' + f(p.y2) + '" stroke="' + p.stroke + '" stroke-width="' + p.w + '" stroke-linecap="' + (p.cap || "round") + '"/>';
+      } else if (p.k === "rect") {
+        out += '<rect x="' + f(p.x) + '" y="' + f(p.y) + '" width="' + f(p.rw) + '" height="' + f(p.rh) + '" rx="' + f(p.r || 0) + '" fill="' + (p.fill || "none") + '"' + (p.stroke ? ' stroke="' + p.stroke + '" stroke-width="' + p.w + '"' : "") + "/>";
       } else if (p.k === "circle") {
         out += '<circle cx="' + f(p.cx) + '" cy="' + f(p.cy) + '" r="' + p.r + '" fill="' + (p.fill || "none") + '"' + (p.stroke ? ' stroke="' + p.stroke + '" stroke-width="' + p.w + '"' : "") + "/>";
       } else {
-        out += '<text x="' + f(p.x) + '" y="' + f(p.y) + '" text-anchor="middle" font-size="' + p.size + '" font-weight="' + p.weight + '" fill="' + p.fill + '" font-family="Poppins, sans-serif">' + esc(p.s) + "</text>";
+        out += '<text x="' + f(p.x) + '" y="' + f(p.y) + '" text-anchor="' + (p.anchor || "middle") + '" font-size="' + p.size + '" font-weight="' + p.weight + '" fill="' + p.fill + '"' +
+          (p.halo ? ' stroke="' + p.halo + '" stroke-width="' + (p.haloW || 3) + '" stroke-linejoin="round" paint-order="stroke"' : "") + ' font-family="Poppins, sans-serif">' + esc(p.s) + "</text>";
       }
     });
     return '<svg class="' + cls + '" viewBox="0 0 ' + g.w + " " + g.h + '"' + (label ? ' role="img" aria-label="' + esc(label) + '"' : ' aria-hidden="true"') + ">" + out + "</svg>";
@@ -938,13 +1099,19 @@
       } else if (p.k === "line") {
         ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2);
         ctx.strokeStyle = p.stroke; ctx.lineWidth = p.w; ctx.lineCap = p.cap || "round"; ctx.stroke();
+      } else if (p.k === "rect") {
+        roundRect(ctx, p.x, p.y, p.rw, p.rh, Math.min(p.r || 0, p.rw / 2, p.rh / 2));
+        if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(); }
+        if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.w; ctx.stroke(); }
       } else if (p.k === "circle") {
         ctx.beginPath(); ctx.arc(p.cx, p.cy, p.r, 0, 2 * Math.PI);
         if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(); }
         if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.w; ctx.stroke(); }
       } else {
         ctx.font = p.weight + " " + p.size + "px " + FONT; ctx.fillStyle = p.fill;
-        ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(p.s, p.x, p.y);
+        ctx.textAlign = p.anchor === "end" ? "right" : p.anchor === "start" ? "left" : "center"; ctx.textBaseline = "alphabetic";
+        if (p.halo) { ctx.strokeStyle = p.halo; ctx.lineWidth = p.haloW || 3; ctx.lineJoin = "round"; ctx.strokeText(p.s, p.x, p.y); }
+        ctx.fillText(p.s, p.x, p.y);
       }
     });
     ctx.restore();
@@ -960,7 +1127,7 @@
     function sms(ms) { return ms === null || ms === undefined ? "\u2014" : smph(ms * 2.23694); }
     function N(t) { return { t: t }; }
     function B(t) { return { t: t, b: 1 }; }
-    var tF = F(c.temp_c), fF = F(c.feels_c), dF = F(c.dew_c);
+    var tF = F(c.temp_c), dF = F(c.dew_c);
 
     var temps = series(d.obs, "temp_f");
     var hi = extreme(temps, function (a, b) { return a > b; }), lo = extreme(temps, function (a, b) { return a < b; });
@@ -982,7 +1149,19 @@
       strikeLine = [N("Last strike "), B((lsDay === d.date ? "" : fmtShort.format(ymdToUTCDate(lsDay)) + ", ") + hm(ls))];
       if (c.last_strike_km !== null && c.last_strike_km !== undefined) strikeLine.push(N(" \u2022 " + distText(c.last_strike_km)));
     }
+    function deg(f) { return (Math.round(tConv(f) * 10) / 10).toFixed(1) + "\u00b0"; }
+    var aq = c.aqi, aqBand = aq && aq.aqi !== null && aq.aqi !== undefined ? aqiBand(aq.aqi) : null;
+    var airTile = !("aqi" in c) ? null : {
+      label: "Air Quality",
+      graphic: aqiDialPrims(aq ? aq.aqi : null), gcls: "hc-gdial",
+      lines: aq ? [aqBand ? [{ t: aqBand[1], badge: [chipColors(aqBand[2]).bg, aqBand[3]] }] : [],
+                   [N("Max "), B(String(aq.max)), N(" at " + hm(aq.max_epoch))],
+                   [N("Min "), B(String(aq.min)), N(" at " + hm(aq.min_epoch))]].filter(function (l) { return l.length; })
+        : [[N("Air quality unavailable")]]
+    };
+    var rate = c.rain_rate_mmh;
     return {
+      live: true,
       title: "Current Conditions",
       sub: d.station.label + " \u2022 Updated: " + hm(c.epoch) + " PT" + (d.stale ? " \u2022 station data delayed" : ""),
       date: fmtLong.format(ymdToUTCDate(d.date)),
@@ -990,22 +1169,18 @@
       temp: {
         f: tF,
         dial: dialPrims(tF),
+        small: [dewDialPrims(dF), rhDialPrims(c.rh)],
         lines: [
-          [N("Feels like "), B(tv(fF))],
-          [N("Dew point "), B(tv(dF))],
-          [N("Humidity "), B(c.rh === null || c.rh === undefined ? "\u2014" : c.rh + "%")],
-          hi ? [N("High "), B(tv(hi.y)), N(" at " + hm(hi.x / 1000))] : [N("High \u2014")],
-          lo ? [N("Low "), B(tv(lo.y)), N(" at " + hm(lo.x / 1000))] : [N("Low \u2014")]
+          hi ? [N("H: "), B(deg(hi.y)), N(" at " + hm(hi.x / 1000))] : [N("H: \u2014")],
+          lo ? [N("L: "), B(deg(lo.y)), N(" at " + hm(lo.x / 1000))] : [N("L: \u2014")]
         ]
       },
       wind: {
         dir: moving ? dir : null,
-        value: { prefix: card, main: sms(c.wind_ms), colors: c.wind_ms === null || c.wind_ms === undefined ? null : chipColors(interpColor(c.wind_ms, WIND_TABLE)) },
-        lines: [
-          [N("Gust "), B(sms(c.gust_ms)), N(" \u2022 Lull "), B(sms(c.lull_ms))],
-          moving ? [N("From "), B(card), N(" (" + Math.round(dir) + "\u00b0)")] : [N(c.wind_ms === 0 ? "Calm" : "Direction \u2014")],
-          peak ? [N("Peak gust "), B(smph(peak.y)), N(" at " + hm(peak.x / 1000))] : [N("Peak gust \u2014")]
-        ]
+        compass: compassPrims(moving ? dir : null, { readout: moving ? Math.round(dir) + "\u00b0" : c.wind_ms === 0 ? "Calm" : "" }),
+        speed: windDialPrims(c.wind_ms === null || c.wind_ms === undefined ? null : c.wind_ms * 2.23694,
+                             c.gust_ms === null || c.gust_ms === undefined ? null : c.gust_ms * 2.23694),
+        lines: [peak ? [N("Peak gust "), B(smph(peak.y)), N(" at " + hm(peak.x / 1000))] : [N("Peak gust \u2014")]]
       },
       tiles: [
         { label: "Pressure",
@@ -1013,19 +1188,19 @@
           value: { main: c.slp_mb === null ? "\u2014" : c.slp_mb.toFixed(1), small: c.slp_mb === null ? "" : "mb", colors: c.slp_mb === null ? null : chipColors(interpColor(c.slp_mb * 100, PRESSURE_TABLE)) },
           lines: [trend ? [N(arrow), B(trend.charAt(0).toUpperCase() + trend.slice(1))] : [N("Trend unavailable")]]
             .concat(chg !== null && chg !== undefined ? [[N((chg > 0 ? "+" : chg < 0 ? "\u2212" : "") + Math.abs(chg).toFixed(1) + " mb in 3 h")]] : []) },
-        { label: "Rain Today",
-          value: { main: rainText(c.rain_today_mm) },
-          lines: [[N("Rate "), B(rainText(c.rain_rate_mmh, true))], [N(monthName + " "), B(rainText(c.rain_month_mm))],
-            [N("WY " + wy + " "), B(rainText(c.rain_wy_mm))]] },
+        { label: "Rain",
+          graphic: rainPrims(c.rain_today_mm, c.rain_month_mm, c.rain_wy_mm, monthName.split(" ")[0], wy), gcls: "hc-rain",
+          // the rate only while it's raining
+          lines: rate ? [[N("Rate "), B(rainText(rate, true))]] : [] },
         { label: "Solar",
-          value: { main: c.solar_wm2 === null || c.solar_wm2 === undefined ? "\u2014" : String(Math.round(c.solar_wm2)), small: c.solar_wm2 === null || c.solar_wm2 === undefined ? "" : "W/m\u00b2" },
+          graphic: solarDialPrims(c.solar_wm2), gcls: "hc-gdial",
           lines: [band ? [N("UV "), B(uv.toFixed(1)), N(" "), { t: band[0], badge: [band[1], band[2]] }] : [N("UV \u2014")]]
-            .concat(c.lux === null || c.lux === undefined ? [] : [[N("Brightness "), B(Math.round(c.lux).toLocaleString("en-US") + " lux")]])
             .concat(c.solar_peak_wm2 === null || c.solar_peak_wm2 === undefined ? [] : [[N("Peak "), B(Math.round(c.solar_peak_wm2) + " W/m\u00b2")]
               .concat(c.solar_peak_wm2 > 0 && c.solar_peak_epoch ? [N(" at " + hm(c.solar_peak_epoch))] : [])]) },
         { label: "Lightning",
           value: { main: c.strikes_3h === null || c.strikes_3h === undefined ? "\u2014" : String(c.strikes_3h), small: c.strikes_3h === null || c.strikes_3h === undefined ? "" : (c.strikes_3h === 1 ? "strike" : "strikes") + " in 3 h" },
-          lines: [strikeLine, [N("Today "), B(strikeCount(c.strikes_today))], [N(monthName + " "), B(strikeCount(c.strikes_month))]] }
+          lines: [strikeLine, [N("Today "), B(strikeCount(c.strikes_today))], [N(monthName + " "), B(strikeCount(c.strikes_month))]],
+          flip: airTile }
       ]
     };
   }
@@ -1125,6 +1300,40 @@
     return '<section class="hc-tile' + (wide ? " wide" : "") + '" aria-label="' + esc(label) + '"><div class="hc-tl">' + esc(label) + "</div>" + body + "</section>";
   }
 
+  // Current conditions: dials throughout. A tile with a "flip" side
+  // (Lightning <-> Air Quality) turns over when tapped; the choice is kept.
+  function graphicTile(t) {
+    return '<div class="hc-center hc-stack">' + primsSvg(t.graphic, t.gcls, t.label + " dial") + (t.lines.length ? linesHtml(t.lines) : "") + "</div>";
+  }
+  function faceHtml(t) {
+    return t.graphic ? graphicTile(t) : t.dial ? '<div class="hc-center">' + primsSvg(t.dial, "hc-pdial", t.label + " dial") + linesHtml(t.lines) + "</div>"
+      : valueHtml(t.value) + linesHtml(t.lines);
+  }
+  function shownFace(t) { return t.flip && state.flipped ? t.flip : t; }
+  function liveHtml(m) {
+    var html = "";
+    html += tile("Temperature", '<div class="hc-center hc-temp">' + primsSvg(m.temp.dial, "hc-dial", "Temperature dial") +
+      '<div class="hc-tcol"><div class="hc-sdials">' + primsSvg(m.temp.small[0], "hc-sdial", "Dew point dial") +
+      primsSvg(m.temp.small[1], "hc-sdial", "Humidity dial") + "</div>" + linesHtml(m.temp.lines) + "</div></div>", true);
+    html += tile("Wind", '<div class="hc-center hc-stack"><div class="hc-wrow">' + primsSvg(m.wind.compass, "hc-wcompass", "Wind direction") +
+      primsSvg(m.wind.speed, "hc-wdial", "Wind speed and gust dial") + "</div>" + linesHtml(m.wind.lines) + "</div>", true);
+    m.tiles.forEach(function (t) {
+      var f = shownFace(t);
+      if (!t.flip) { html += tile(f.label, faceHtml(f)); return; }
+      var other = f === t ? t.flip : t;
+      html += '<section class="hc-tile hc-flip" data-flip="1" role="button" tabindex="0" aria-label="' + esc(f.label) + ", tap to show " + esc(other.label) + '">' +
+        '<div class="hc-tl hc-tl-flip"><span>' + esc(f.label) + '</span><span class="hc-fliphint" aria-hidden="true">\u21c4 ' + esc(other.label === "Air Quality" ? "AQI" : other.label) + "</span></div>" +
+        faceHtml(f) + "</section>";
+    });
+    return html;
+  }
+  function toggleFlip() {
+    state.flipped = !state.flipped;
+    try { window.localStorage.setItem("hcFlip", state.flipped ? "1" : "0"); } catch (e) {}
+    if (lastData) renderDashboard(lastData);
+    var el = dash.querySelector("[data-flip]"); if (el) el.focus({ preventScroll: true });
+  }
+
   var lastModel = null;
   function renderDashboard(d) {
     lastModel = modelFor(d);
@@ -1139,6 +1348,7 @@
     topEl.querySelector(".hc-top-sub").textContent = show ? lastModel.sub : "";
     if (!show) { dash.innerHTML = ""; return; }
     var m = lastModel, html = "";
+    if (m.live) { dash.innerHTML = liveHtml(m); fitFs(); return; }
     html += tile("Temperature", '<div class="hc-center">' + primsSvg(m.temp.dial, "hc-dial", "Temperature dial") + linesHtml(m.temp.lines) + "</div>", true);
     html += tile("Wind", '<div class="hc-center' + (m.wind.stack ? " hc-stack" : "") + '">' + primsSvg(compassPrims(m.wind.dir), "hc-compass") +
       '<div class="hc-wind-col">' + valueHtml(m.wind.value) + linesHtml(m.wind.lines) + "</div></div>", true);
@@ -1229,6 +1439,60 @@
       var k = Math.min(1, (w - 56) / gw, (h1 - 80) / gh), cy = top + 52 + (h1 - 52) / 2;
       ctx.save(); ctx.translate(x + (w - gw * k) / 2, cy - gh * k / 2); ctx.scale(k, k); draw(); ctx.restore();
     }
+    if (m.live) {
+      drawLiveExport(ctx, m, { top: top, h1: h1, h2: h2, colW: colW, x0: x0, x1: x1, G: G, fitGroup: fitGroup });
+    } else {
+      drawAlmanacExport(ctx, m, { top: top, h1: h1, h2: h2, colW: colW, x0: x0, x1: x1, G: G, fitGroup: fitGroup });
+    }
+
+    ctx.font = "400 20px " + FONT; ctx.fillStyle = INK2; ctx.textAlign = "center";
+    ctx.fillText("Ingalls Weather", S / 2, S - 30);
+    if (logoImg) ctx.drawImage(logoImg, S - M - 58, S - 74, 58, 58);
+    saveCanvas(out, m.fileName);
+  }
+  function drawLiveExport(ctx, m, L) {
+    var top = L.top, h1 = L.h1, h2 = L.h2, colW = L.colW, x0 = L.x0, x1 = L.x1, G = L.G;
+    tileFrame(ctx, x0, top, colW, h1, "Temperature");
+    var dial = m.temp.dial, dk = 1.95, dw = dial.w * dk, dh = dial.h * dk;
+    var sd = m.temp.small, sk = 1.12, sw = sd[0].w * sk, sh = sd[0].h * sk, sg = 6;
+    var lsz = 22, lh = 34, colWd = Math.max(2 * sw + sg, linesWidth(ctx, m.temp.lines, lsz));
+    var colH = sh + 16 + lh * (m.temp.lines.length - 1) + lsz * 0.4, gH = Math.max(dh, colH);
+    L.fitGroup(x0, colW, dw + 12 + colWd, gH, function () {
+      primsDraw(ctx, dial, 0, gH / 2 - dh / 2, dk);
+      var cx = dw + 12, t0 = gH / 2 - colH / 2, sx = cx + (colWd - (2 * sw + sg)) / 2;
+      primsDraw(ctx, sd[0], sx, t0, sk); primsDraw(ctx, sd[1], sx + sw + sg, t0, sk);
+      m.temp.lines.forEach(function (segs, i) {
+        drawSegs(ctx, segs, cx + (colWd - segsWidth(ctx, segs, lsz)) / 2, t0 + sh + 16 + lsz * 0.4 + i * lh, lsz);
+      });
+    });
+
+    tileFrame(ctx, x1, top, colW, h1, "Wind");
+    var comp = m.wind.compass, ck = 2.5, cw = comp.w * ck, sp = m.wind.speed, spk = 2.1, spw = sp.w * spk, sph = sp.h * spk;
+    var wsz = 22, rowW = cw + 28 + spw, wH = sph + 12 + wsz * 0.4;
+    L.fitGroup(x1, colW, rowW, wH, function () {
+      primsDraw(ctx, comp, 0, sph / 2 - cw / 2, ck);
+      primsDraw(ctx, sp, cw + 28, 0, spk);
+      m.wind.lines.forEach(function (segs) { drawSegs(ctx, segs, (rowW - segsWidth(ctx, segs, wsz)) / 2, sph + 12 + wsz * 0.4, wsz); });
+    });
+
+    // The four smaller tiles, two per row: the graphic, with any lines beside it
+    m.tiles.forEach(function (t0, i) {
+      var t = shownFace(t0), tx = i % 2 ? x1 : x0, ty = top + h1 + G + Math.floor(i / 2) * (h2 + G);
+      tileFrame(ctx, tx, ty, colW, h2, t.label);
+      var g = t.graphic || t.dial;
+      if (g) {
+        var pk = (h2 - 58) / g.h, pw = g.w * pk;
+        var plw = t.lines.length ? linesWidth(ctx, t.lines, 21) : 0, gap = t.lines.length ? 24 : 0, px = tx + (colW - (pw + gap + plw)) / 2;
+        primsDraw(ctx, g, px, ty + 48, pk);
+        drawLines(ctx, t.lines, px + pw + gap, ty + 48 + g.h * pk / 2 - (t.lines.length - 1) * 31 / 2 + 7, 21, 31);
+        return;
+      }
+      drawValue(ctx, t.value, tx + 24, ty + 84, 38);
+      drawLines(ctx, t.lines, tx + 24, ty + 134, 21, Math.min(30, (h2 - 134 - 30) / Math.max(1, t.lines.length - 1)));
+    });
+  }
+  function drawAlmanacExport(ctx, m, L) {
+    var top = L.top, h1 = L.h1, h2 = L.h2, colW = L.colW, x0 = L.x0, x1 = L.x1, G = L.G, fitGroup = L.fitGroup;
     tileFrame(ctx, x0, top, colW, h1, "Temperature");
     var dial = m.temp.dial, dk = 2.2, dw = dial.w * dk, dh = dial.h * dk;
     var lsz = 22, lh = 35, lw = linesWidth(ctx, m.temp.lines, lsz), lH = (m.temp.lines.length - 1) * lh;
@@ -1266,11 +1530,6 @@
       drawValue(ctx, t.value, tx + 24, ty + 84, 38);
       drawLines(ctx, t.lines, tx + 24, ty + 134, 21, Math.min(30, (h2 - 134 - 30) / Math.max(1, t.lines.length - 1)));
     });
-
-    ctx.font = "400 20px " + FONT; ctx.fillStyle = INK2; ctx.textAlign = "center";
-    ctx.fillText("Ingalls Weather", S / 2, S - 30);
-    if (logoImg) ctx.drawImage(logoImg, S - M - 58, S - 74, 58, 58);
-    saveCanvas(out, m.fileName);
   }
 
   function renderKindRow() {

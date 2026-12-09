@@ -34,14 +34,39 @@ WeatherFlow Tempest REST API + NWS forecast high (cached 30 min)
   droplet does no image rendering at all.
 
 Above the charts, a **Current Conditions dashboard** (shown with
-"Current") has tiles for temperature (a dial from -40 to 120 °F or -40 to 50 °C,
-colored like the temperature color table, plus feels like, dew point and
-humidity, and the day's high and low), wind (a compass with a green line
-toward where the wind comes from, gust, lull, and the day's peak gust), pressure (a 950-1050 mb dial with a gray needle for 3 hours ago, and
-the 3-hour trend), rain (today, rate, the month so far, e.g. "Dec
-2026", and the water year from October 1, e.g. "WY 2027"), solar
-(W/m², UV, brightness, today's peak) and lightning (strikes in 3 h, last
-strike, today, the month so far). The month and water-year totals add up
+"Current") is all dials:
+
+- **Temperature:** a dial from -40 to 120 °F (-40 to 50 °C), colored
+  like the temperature color table, with two smaller dials beside it for
+  dew point (-20 to 80 °F / -30 to 30 °C, dew point colors) and relative
+  humidity (0-100%), and under those the day's `H: 46.4° at 14:35` and
+  `L: 32.8° at 06:10`.
+- **Wind:** a compass with a green line toward where the wind comes from
+  and the bearing (e.g. `245°`) under the center dot, drawn over the
+  line ("Calm" when still); beside it a speedometer, 0-60 mph (0-100
+  km/h, raised in whole steps when a gust goes past), colored like the
+  wind table, with a thick needle for the wind and a thin one for the
+  gust, the speed in bold and the gust smaller beneath it. The day's peak
+  gust is underneath.
+- **Pressure:** a 950-1050 mb dial with a gray needle for 3 hours ago,
+  and the 3-hour trend.
+- **Rain:** three gauges: today (0-0.5 in / 0-12 mm), and smaller ones
+  for the month so far (0-2 in / 0-50 mm) and the water year from
+  October 1, e.g. "WY 2027" (0-10 in / 0-250 mm). Each top goes up to the
+  next round number when a total passes it. The rain rate shows only
+  while it's raining.
+- **Solar:** a 0-1200 W/m² dial (higher if needed), with UV and today's
+  peak under it.
+- **Lightning:** strikes in 3 h, last strike, today, the month so far.
+  When PurpleAir is set up (see below), **tapping the tile flips it to Air
+  Quality** and back (the browser remembers which side): a 0-500 US EPA
+  AQI dial in the official category colors, the category, and the day's
+  max and min with their times. The AQI is from PM2.5 with EPA's
+  PurpleAir correction (the AirNow Fire and Smoke Map's), from the
+  sensor's latest reading; max and min also use its 10-minute averages
+  since midnight.
+
+The month and water-year totals add up
 each earlier day, fetched once in the background; finished days are kept
 in `/var/lib/tempest-live-charts/daily_totals.json` (the unit's
 `StateDirectory=`) so a restart doesn't download them again.
@@ -96,7 +121,7 @@ chart and the logo.
 | `static/hc-widget.js` | The chart code, served at `images.ingallswx.com/widget/hc-widget.js`. It is kept out of the block because WordPress rewrites `&&` in inline scripts (to `&#038;&#038;`), which breaks them on the published page even though the editor preview works. |
 | `static/ingalls_weather_logo.png` | Logo for the charts and exports, served at `/widget/`. |
 | `deploy/tempest-live-charts.service` | systemd unit. |
-| `deploy/.env.example` | Template for `.env` (`TEMPEST_API_KEY`). |
+| `deploy/.env.example` | Template for `.env` (`TEMPEST_API_KEY`, optional PurpleAir settings). |
 | `deploy/nginx-cache.conf` | `proxy_cache_path`, goes in `/etc/nginx/conf.d/`. |
 | `deploy/nginx-locations.conf` | `/api/tempest/` and `/widget/` locations for the 443 server block. |
 
@@ -201,6 +226,24 @@ Run all of these on the droplet as root.
 To **roll back**, restore the old folders from git history, put the old
 Custom HTML block back (WordPress keeps page revisions) and restore the
 cron lines.
+
+## Air quality (PurpleAir)
+
+Optional. Add to `.env` on the droplet, then `systemctl restart
+tempest-live-charts`:
+
+```
+PURPLEAIR_API_KEY=...        # a READ key from https://develop.purpleair.com
+PURPLEAIR_SENSOR_INDEX=...   # the number after "select=" in the sensor's map link
+# PURPLEAIR_READ_KEY=...     # only for a private sensor
+```
+
+Without both, the API has no `aqi` field and the Lightning tile doesn't
+flip. The server asks PurpleAir at most every 2 minutes, and only while
+someone has the page open (today's 10-minute history once, then just the
+new rows), so it uses few API points. If PurpleAir doesn't answer, the
+last good reading is kept. `journalctl -u tempest-live-charts` shows
+"air quality: PurpleAir sensor ..." at startup when it's on.
 
 ## Updating later
 
