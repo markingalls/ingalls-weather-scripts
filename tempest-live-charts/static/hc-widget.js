@@ -1025,7 +1025,7 @@
     }
     function txt(v) {
       if (v === null) return "\u2014";
-      return C ? (v >= 100 ? Math.round(v) : v.toFixed(1)) + " mm" : v.toFixed(2) + " in";
+      return C ? (v >= 100 ? String(Math.round(v)) : v.toFixed(1)) : v.toFixed(2);
     }
     function tickStep(top) {
       var steps = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 3, 5, 10, 20, 25, 50, 100, 200, 250, 500];
@@ -1056,6 +1056,8 @@
     var d = conv(dayMm), m = conv(monthMm), y = conv(wyMm);
     var dTop = topFor(d, C ? 12 : 0.5, C ? 5 : 0.25), mTop = topFor(m, C ? 50 : 2, C ? 25 : 1), yTop = topFor(y, C ? 250 : 10, C ? 50 : 5);
     tube(40, 30, 14, 98, d, dTop, true, txt(d), "Today");
+    // the unit, sideways, left of today's scale
+    P.push({ k: "text", x: 7, y: 56, s: C ? "mm" : "in", size: 8, weight: 500, fill: th.ink2, rotate: -90 });
     tube(88, 18, 14, 98, m, mTop, false, txt(m), monthName);
     tube(130, 18, 14, 98, y, yTop, false, txt(y), "WY " + wy);
     return { w: 152, h: 132, prims: P };
@@ -1089,7 +1091,7 @@
       } else if (p.k === "circle") {
         out += '<circle cx="' + f(p.cx) + '" cy="' + f(p.cy) + '" r="' + p.r + '" fill="' + (p.fill || "none") + '"' + (p.stroke ? ' stroke="' + p.stroke + '" stroke-width="' + p.w + '"' : "") + "/>";
       } else {
-        out += '<text x="' + f(p.x) + '" y="' + f(p.y) + '" text-anchor="' + (p.anchor || "middle") + '" font-size="' + p.size + '" font-weight="' + p.weight + '" fill="' + p.fill + '"' +
+        out += '<text x="' + f(p.x) + '" y="' + f(p.y) + '"' + (p.rotate ? ' transform="rotate(' + p.rotate + " " + f(p.x) + " " + f(p.y) + ')"' : "") + ' text-anchor="' + (p.anchor || "middle") + '" font-size="' + p.size + '" font-weight="' + p.weight + '" fill="' + p.fill + '"' +
           (p.halo ? ' stroke="' + p.halo + '" stroke-width="' + (p.haloW || 3) + '" stroke-linejoin="round" paint-order="stroke"' : "") + ' font-family="Poppins, sans-serif">' + esc(p.s) + "</text>";
       }
     });
@@ -1115,8 +1117,11 @@
       } else {
         ctx.font = p.weight + " " + p.size + "px " + FONT; ctx.fillStyle = p.fill;
         ctx.textAlign = p.anchor === "end" ? "right" : p.anchor === "start" ? "left" : "center"; ctx.textBaseline = "alphabetic";
-        if (p.halo) { ctx.strokeStyle = p.halo; ctx.lineWidth = p.haloW || 3; ctx.lineJoin = "round"; ctx.strokeText(p.s, p.x, p.y); }
-        ctx.fillText(p.s, p.x, p.y);
+        var tx = p.x, ty = p.y;
+        if (p.rotate) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rotate * Math.PI / 180); tx = 0; ty = 0; }
+        if (p.halo) { ctx.strokeStyle = p.halo; ctx.lineWidth = p.haloW || 3; ctx.lineJoin = "round"; ctx.strokeText(p.s, tx, ty); }
+        ctx.fillText(p.s, tx, ty);
+        if (p.rotate) ctx.restore();
       }
     });
     ctx.restore();
@@ -1157,7 +1162,7 @@
     function deg(f) { return (Math.round(tConv(f) * 10) / 10).toFixed(1) + "\u00b0"; }
     var aq = c.aqi, aqBand = aq && aq.aqi !== null && aq.aqi !== undefined ? aqiBand(aq.aqi) : null;
     var airTile = !("aqi" in c) ? null : {
-      label: "Air Quality",
+      label: "AQI",
       graphic: aqiDialPrims(aq ? aq.aqi : null), gcls: "hc-gdial",
       lines: aq ? [aqBand ? [{ t: aqBand[1], badge: [chipColors(aqBand[2]).bg, aqBand[3]] }] : [],
                    [N("Max "), B(String(aq.max)), N(" at " + hm(aq.max_epoch))],
@@ -1331,7 +1336,7 @@
       if (!t.flip) { html += tile(f.label, faceHtml(f)); return; }
       var other = f === t ? t.flip : t;
       html += '<section class="hc-tile hc-flip" data-flip="1" role="button" tabindex="0" aria-label="' + esc(f.label) + ", tap to show " + esc(other.label) + '">' +
-        '<div class="hc-tl hc-tl-flip"><span>' + esc(f.label) + '</span><span class="hc-fliphint" aria-hidden="true">\u21c4 ' + esc(other.label === "Air Quality" ? "AQI" : other.label) + "</span></div>" +
+        '<div class="hc-tl hc-tl-flip"><span>' + esc(f.label) + '</span><span class="hc-fliphint" aria-hidden="true">\u21c4 ' + esc(other.label) + "</span></div>" +
         faceHtml(f) + "</section>";
     });
     return html;
