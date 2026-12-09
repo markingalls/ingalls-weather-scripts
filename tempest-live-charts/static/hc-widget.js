@@ -365,7 +365,7 @@
         caption: notes.join(" • "),
         stats: hasData ? [
           { label: "Station\nTotal", value: f(o) + u, colors: { bg: BLUE, fg: "#fff" } },
-          { label: "Normal\nto Date", value: f(n) + u, colors: { bg: GREEN, fg: "#fff" } },
+          { label: end < todayMs() ? "Average" : "Normal\nto Date", value: f(n) + u, colors: { bg: GREEN, fg: "#fff" } },
           { label: "Percent\nof Normal", value: pct === null ? "N/A" : pct + "%", prefix: signed(o - n) + u, colors: pctColors }
         ] : [],
         last: hasData ? obs[obs.length - 1] : null
