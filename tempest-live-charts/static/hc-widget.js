@@ -808,8 +808,12 @@
     function ang(v) { return (-135 + 270 * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * Math.PI / 180; }
     function at(v, r) { var a = ang(v); return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; }
     var step = (hi - lo) / 90, v;
+    // Range mode (the daily almanac): the scale outside the day's low..high
+    // is faded, so the day's span stands out, with a dot at each end.
+    function inRange(x) { return !o.range || (x >= o.range[0] - step / 2 && x <= o.range[1] + step / 2); }
+    function fade(c) { return c.replace("rgb(", "rgba(").replace(")", ",0.2)"); }
     for (v = lo; v < hi - 1e-9; v += step)
-      P.push({ k: "arc", cx: cx, cy: cy, r: R, a0: ang(v), a1: ang(Math.min(hi, v + step * 1.08)), stroke: o.col(v + step / 2), w: 7 });
+      P.push({ k: "arc", cx: cx, cy: cy, r: R, a0: ang(v), a1: ang(Math.min(hi, v + step * 1.08)), stroke: inRange(v + step / 2) ? o.col(v + step / 2) : fade(o.col(v + step / 2)), w: 7 });
     for (v = lo; v <= hi + 1e-9; v += o.minor) {
       var major = o.isMajor(v), p1 = at(v, R - 5), p2 = at(v, major ? R - 13 : R - 9);
       P.push({ k: "line", x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: o.col(v), w: major ? 2.4 : 1.6 });
@@ -829,6 +833,10 @@
       P.push({ k: "text", x: 60, y: 104, s: o.reading, size: o.reading.length > 6 ? 14 : 17, weight: 700, fill: th.ink });
       if (o.unitLabel) P.push({ k: "text", x: 60, y: 80, s: o.unitLabel, size: 8, weight: 500, fill: th.ink2 });
     }
+    if (o.range) {
+      o.range.forEach(function (x) { var p = at(x, R); P.push({ k: "circle", cx: p[0], cy: p[1], r: 5, fill: o.col(x), stroke: th.dotRing, w: 1.6 }); });
+      (o.center || []).forEach(function (t) { P.push({ k: "text", x: 60, y: t.y, s: t.s, size: t.size, weight: t.weight, fill: t.dim ? th.ink2 : th.ink }); });
+    }
     return { w: 120, h: 112, prims: P };
   }
   // Temperature: -40..120 F or -40..50 C, colored from TEMP_TABLE.
@@ -840,6 +848,34 @@
       isLabel: function (v) { return (v + 40) % major === 0 || v === 0; },
       col: function (v) { return "rgb(" + interpColor(C ? v + 273.15 : fToK(v), TEMP_TABLE).map(Math.round).join(",") + ")"; },
       value: t, reading: t === null ? "" : (Math.round(t * 10) / 10).toFixed(1) + (C ? "\u00b0C" : "\u00b0F")
+    });
+  }
+  // Almanac versions: the day's low..high, with the high over the low in the middle.
+  function rangeCenter(hiText, loText, unit, small) {
+    return [{ y: small ? 60 : 57, s: hiText, size: small ? 11 : hiText.length > 6 ? 13 : 16, weight: 700 },
+            { y: small ? 74 : 75, s: loText, size: small ? 10 : loText.length > 6 ? 11 : 13, weight: 500, dim: 1 }]
+      .concat(unit ? [{ y: 104, s: unit, size: 10, weight: 500, dim: 1 }] : []);
+  }
+  function tempRangeDialPrims(loF, hiF) {
+    var g = dialPrims(null), C = metric();
+    if (loF === null || loF === undefined || hiF === null || hiF === undefined) return g;
+    var lo = C ? (loF - 32) * 5 / 9 : loF, hi = C ? (hiF - 32) * 5 / 9 : hiF;
+    function t(x) { return (Math.round(x * 10) / 10).toFixed(1) + "\u00b0"; }
+    return gaugePrims({
+      lo: -40, hi: C ? 50 : 120, minor: C ? 5 : 10,
+      isMajor: function (v) { return (v + 40) % (C ? 20 : 40) === 0 || v === (C ? 50 : 120) || v === 0; },
+      isLabel: function (v) { return (v + 40) % (C ? 20 : 40) === 0 || v === 0; },
+      col: function (v) { return "rgb(" + interpColor(C ? v + 273.15 : fToK(v), TEMP_TABLE).map(Math.round).join(",") + ")"; },
+      range: [lo, hi], center: rangeCenter(t(hi), t(lo), C ? "\u00b0C" : "\u00b0F")
+    });
+  }
+  function pressureRangeDialPrims(loMb, hiMb) {
+    return gaugePrims({
+      lo: 950, hi: 1050, minor: 5, labelSize: 6.8,
+      isMajor: function (v) { return v % 25 === 0; },
+      isLabel: function (v) { return v % 25 === 0; },
+      col: function (v) { return "rgb(" + interpColor(v * 100, PRESSURE_TABLE).map(Math.round).join(",") + ")"; },
+      range: [loMb, hiMb], center: rangeCenter(hiMb.toFixed(1), loMb.toFixed(1), "mb", true)
     });
   }
   // Pressure (mockup, on with ?pdial=1): 950..1050 mb, colored from
@@ -942,8 +978,10 @@
       title: "Current Conditions",
       sub: d.station.label + " \u2022 Updated: " + hm(c.epoch) + " PT" + (d.stale ? " \u2022 station data delayed" : ""),
       date: fmtLong.format(ymdToUTCDate(d.date)),
+      fileName: "hermiston-current-conditions-" + d.date + "-" + hm(c.epoch).replace(":", "") + ".png",
       temp: {
         f: tF,
+        dial: dialPrims(tF),
         lines: [
           [N("Feels like "), B(tv(fF))],
           [N("Dew point "), B(tv(dF))],
@@ -984,6 +1022,84 @@
     };
   }
 
+  // Daily almanac for an archive date: the same tiles, with the day's
+  // highs, lows, totals and when they happened (24-hour local times).
+  function almanacModel(d) {
+    var a = d.daily, u = tUnit(), su = sUnit();
+    function F(v) { return v === null || v === undefined ? null : v * 9 / 5 + 32; }
+    function tv(f) { return f === null || f === undefined ? "\u2014" : (Math.round(tConv(f) * 10) / 10).toFixed(1) + u; }
+    function sms(ms) { return ms === null || ms === undefined ? "\u2014" : (Math.round(sConv(ms * 2.23694) * 10) / 10).toFixed(1) + " " + su; }
+    function at(ep) { return ep ? [{ t: " at " + hm(ep) }] : []; }
+    function N(t) { return { t: t }; }
+    function B(t) { return { t: t, b: 1 }; }
+    function has(v) { return v !== null && v !== undefined; }
+    var dateLong = fmtLong.format(ymdToUTCDate(d.date));
+    var monthName = fmtMonth.format(ymdToUTCDate(d.date));
+    var wy = a.water_year || (+d.date.slice(0, 4) + (+d.date.slice(5, 7) >= 10 ? 1 : 0));
+    var dir = a.wind_dir_deg, card = has(dir) && a.wind_avg_ms > 0 ? DIRS[Math.round(dir / 22.5) % 16] : "";
+    var uv = a.uv_max, band = has(uv) ? uvBand(uv) : null;
+    var chg = a.slp_change_mb;
+    function count(n) { return !has(n) ? "\u2014" : n.toLocaleString("en-US") + (n === 1 ? " strike" : " strikes"); }
+    var mb = function (x) { return has(x) ? x.toFixed(1) : "\u2014"; };
+    return {
+      title: "Daily Almanac",
+      sub: d.station.label + " \u2022 " + dateLong + (d.stale ? " \u2022 station data delayed" : ""),
+      exportSub: dateLong,
+      fileName: "hermiston-daily-almanac-" + d.date + ".png",
+      date: dateLong,
+      temp: {
+        dial: tempRangeDialPrims(F(a.temp_lo_c), F(a.temp_hi_c)),
+        lines: [
+          [N("High "), B(tv(F(a.temp_hi_c)))].concat(at(a.temp_hi_epoch)),
+          [N("Low "), B(tv(F(a.temp_lo_c)))].concat(at(a.temp_lo_epoch)),
+          [N("Average "), B(tv(F(a.temp_avg_c)))],
+          [N("Dew point "), B(tv(F(a.dew_lo_c))), N(" to "), B(tv(F(a.dew_hi_c)))],
+          [N("Humidity "), B(has(a.rh_lo) ? a.rh_lo + "%" : "\u2014"), N(" to "), B(has(a.rh_hi) ? a.rh_hi + "%" : "\u2014")]
+        ]
+      },
+      wind: {
+        dir: card ? dir : null,
+        value: { prefix: card ? card + " avg" : "avg", main: sms(a.wind_avg_ms),
+                 colors: has(a.wind_avg_ms) ? chipColors(interpColor(a.wind_avg_ms, WIND_TABLE)) : null },
+        lines: [
+          [N("Peak gust "), B(sms(a.gust_max_ms))].concat(at(a.gust_max_epoch)),
+          [N("Highest wind "), B(sms(a.wind_max_ms))].concat(at(a.wind_max_epoch)),
+          card ? [N("Mostly from "), B(card), N(" (" + Math.round(dir) + "\u00b0)")] : [N("Mostly calm")]
+        ]
+      },
+      tiles: [
+        { label: "Pressure",
+          dial: PRESSURE_DIAL && has(a.slp_lo_mb) && has(a.slp_hi_mb) ? pressureRangeDialPrims(a.slp_lo_mb, a.slp_hi_mb) : null,
+          value: { main: mb(a.slp_end_mb), small: has(a.slp_end_mb) ? "mb at midnight" : "" },
+          lines: [[N("High "), B(mb(a.slp_hi_mb))].concat(at(a.slp_hi_epoch)),
+                  [N("Low "), B(mb(a.slp_lo_mb))].concat(at(a.slp_lo_epoch))]
+            .concat(has(chg) ? [[N((chg > 0 ? "+" : chg < 0 ? "\u2212" : "") + Math.abs(chg).toFixed(1) + " mb over the day")]] : []) },
+        { label: "Rain",
+          value: { main: rainText(a.rain_mm) },
+          lines: [[N("Max rate "), B(rainText(a.rain_rate_max_mmh, true))].concat(at(a.rain_rate_max_epoch)),
+                  [N(monthName + " "), B(rainText(a.rain_month_mm))],
+                  [N("WY " + wy + " "), B(rainText(a.rain_wy_mm))]] },
+        { label: "Solar",
+          value: { main: has(a.solar_peak_wm2) ? String(Math.round(a.solar_peak_wm2)) : "\u2014", small: has(a.solar_peak_wm2) ? "W/m\u00b2 peak" : "" },
+          lines: [has(a.solar_peak_epoch) ? [N("Peak at "), B(hm(a.solar_peak_epoch))] : [N("No sunlight recorded")],
+                  band ? [N("Max UV "), B(uv.toFixed(1)), N(" "), { t: band[0], badge: [band[1], band[2]] }] : [N("Max UV \u2014")],
+                  [N("Total "), B(has(a.insolation_kwhm2) ? a.insolation_kwhm2.toFixed(2) + " kWh/m\u00b2" : "\u2014")]] },
+        { label: "Lightning",
+          value: { main: has(a.strikes) ? a.strikes.toLocaleString("en-US") : "\u2014", small: a.strikes === 1 ? "strike" : "strikes" },
+          lines: (a.strikes ? [
+                    [N("Closest "), B(distText(a.closest_strike_km) || "\u2014")].concat(at(a.closest_strike_epoch)),
+                    [N("Last strike "), B(hm(a.last_strike_epoch))]
+                  ] : [[N("No strikes recorded")]])
+            .concat([[N(monthName + " "), B(count(a.strikes_month))]]) }
+      ]
+    };
+  }
+  function modelFor(d) {
+    if (state.mode === "current" && d && d.is_today && d.current) return dashModel(d);
+    if (state.mode === "archive" && d && d.daily) return almanacModel(d);
+    return null;
+  }
+
   function valueHtml(v) {
     return '<div class="hc-tv' + (v.colors ? "" : " plain") + '"' + chipStyle(v.colors) + ">" +
       (v.prefix ? "<small>" + esc(v.prefix) + "</small> " : "") + esc(v.main) + (v.small ? " <small>" + esc(v.small) + "</small>" : "") + "</div>";
@@ -1002,17 +1118,19 @@
 
   var lastModel = null;
   function renderDashboard(d) {
-    var show = state.mode === "current" && d && d.is_today && d.current;
+    lastModel = modelFor(d);
+    var show = !!lastModel, live = show && state.mode === "current";
     dash.style.display = show ? "" : "none";
     dashBtn.style.display = show ? "" : "none";
-    fsBtn.style.display = show ? "" : "none";
-    if (!show && state.fs) exitFullscreen();
-    lastModel = show ? dashModel(d) : null;
+    dashBtn.title = live ? "Save square image of current conditions" : "Save square image of the daily almanac";
+    dashBtn.setAttribute("aria-label", dashBtn.title);
+    fsBtn.style.display = live ? "" : "none";
+    if (!live && state.fs) exitFullscreen();
     topEl.querySelector(".hc-top-title").textContent = show ? lastModel.title : "";
     topEl.querySelector(".hc-top-sub").textContent = show ? lastModel.sub : "";
     if (!show) { dash.innerHTML = ""; return; }
     var m = lastModel, html = "";
-    html += tile("Temperature", '<div class="hc-center">' + primsSvg(dialPrims(m.temp.f), "hc-dial", "Temperature dial") + linesHtml(m.temp.lines) + "</div>", true);
+    html += tile("Temperature", '<div class="hc-center">' + primsSvg(m.temp.dial, "hc-dial", "Temperature dial") + linesHtml(m.temp.lines) + "</div>", true);
     html += tile("Wind", '<div class="hc-center">' + primsSvg(compassPrims(m.wind.dir), "hc-compass") +
       '<div class="hc-wind-col">' + valueHtml(m.wind.value) + linesHtml(m.wind.lines) + "</div></div>", true);
     m.tiles.forEach(function (t) {
@@ -1080,7 +1198,7 @@
   function exportDashboard() {
     if (!lastModel) return;
     exporting = true;   // saved images always use the light look
-    try { drawDashboardExport(dashModel(lastData)); } finally { exporting = false; }
+    try { drawDashboardExport(modelFor(lastData)); } finally { exporting = false; }
   }
   function drawDashboardExport(m) {
     var S = EXPORT_SIZE, M = 56, G = 18;
@@ -1090,7 +1208,7 @@
     var title = m.title + " \u2014 " + lastData.station.label;
     fitFont(ctx, title, "700", 42, S - 2 * M); ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.fillText(title, M, 92);
     ctx.font = "400 24px " + FONT; ctx.fillStyle = INK2;
-    ctx.fillText(m.date + " \u2022 " + m.sub.split(" \u2022 ").slice(1).join(" \u2022 "), M, 132);
+    ctx.fillText(m.exportSub || m.date + " \u2022 " + m.sub.split(" \u2022 ").slice(1).join(" \u2022 "), M, 132);
 
     var top = 166, bottom = S - 84, colW = (S - 2 * M - G) / 2;
     var h1 = 330, h2 = (bottom - top - h1 - 2 * G) / 2;
@@ -1103,7 +1221,7 @@
       ctx.save(); ctx.translate(x + (w - gw * k) / 2, cy - gh * k / 2); ctx.scale(k, k); draw(); ctx.restore();
     }
     tileFrame(ctx, x0, top, colW, h1, "Temperature");
-    var dial = dialPrims(m.temp.f), dk = 2.2, dw = dial.w * dk, dh = dial.h * dk;
+    var dial = m.temp.dial, dk = 2.2, dw = dial.w * dk, dh = dial.h * dk;
     var lsz = 22, lh = 35, lw = linesWidth(ctx, m.temp.lines, lsz), lH = (m.temp.lines.length - 1) * lh;
     fitGroup(x0, colW, dw + 22 + lw, dh, function () {
       primsDraw(ctx, dial, 0, 0, dk);
@@ -1143,7 +1261,7 @@
     ctx.font = "400 20px " + FONT; ctx.fillStyle = INK2; ctx.textAlign = "center";
     ctx.fillText("Ingalls Weather", S / 2, S - 30);
     if (logoImg) ctx.drawImage(logoImg, S - M - 58, S - 74, 58, 58);
-    saveCanvas(out, "hermiston-current-conditions-" + lastData.date + "-" + hm(lastData.current.epoch).replace(":", "") + ".png");
+    saveCanvas(out, m.fileName);
   }
 
   function renderKindRow() {

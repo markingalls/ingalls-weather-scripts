@@ -57,7 +57,18 @@ stay light), shrinks everything to fit the window's height (an iPad
 with the browser's bars showing), and refreshes every minute just after
 HH:MM:00. Adding
 `?pdial=0` to the page address (or `data-pressure-dial="0"` on the
-widget) shows a plain pressure chip instead of the dial. These come from the API's `current` block. It's worked out from the
+widget) shows a plain pressure chip instead of the dial. These come from the API's `current` block.
+
+Picking an **Archive** date swaps the dashboard for a **Daily Almanac** of
+that day in the same tiles, from the API's `daily` block: temperature
+(a dial with the day's low-to-high span lit, high/low with times,
+average, dew point and humidity ranges), wind (average speed, mostly-from
+direction on the compass, peak gust and highest wind with times),
+pressure (a range dial, high/low with times, change over the day), rain
+(total, max rate, and the month and water year through that date), solar
+(peak W/m² and when, max UV, total kWh/m²) and lightning (strikes,
+closest and last, month through that date). It saves a square PNG too;
+full screen stays with Current. It's worked out from the
 station's readings, with Tempest's own station summary used for feels
 like, Rain Check rain totals and lightning history when it answers. A
 **°F / °C** switch at the top changes the dashboard and the charts

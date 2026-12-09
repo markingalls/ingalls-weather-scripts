@@ -376,6 +376,86 @@ class Upstream:
 
 # ---------- per-day response cache ----------
 
+def build_daily(rows, start, end, elevation_m):
+    """A finished day's almanac (metric): highs and lows with their times,
+    wind, pressure range, rain, sun and lightning, from its obs_st rows."""
+    rows = [r for r in rows or [] if r and r[I_EPOCH] is not None and start <= r[I_EPOCH] < end]
+    if not rows:
+        return None
+
+    def ext(values, pick):
+        """(value, epoch) of the max/min of [(value, epoch)], earliest on a tie."""
+        values = [p for p in values if p[0] is not None]
+        if not values:
+            return None, None
+        best = pick(p[0] for p in values)
+        return best, next(t for v, t in values if v == best)
+
+    temps = [(field(r, I_AIR_TEMP), r[I_EPOCH]) for r in rows]
+    dews = [(dew_point_c(field(r, I_AIR_TEMP), field(r, I_RH)), r[I_EPOCH]) for r in rows
+            if field(r, I_AIR_TEMP) is not None and field(r, I_RH) is not None]
+    rhs = [(field(r, I_RH), r[I_EPOCH]) for r in rows]
+    slps = [((sea_level_pressure_mb(field(r, I_STATION_PRESSURE), elevation_m, field(r, I_AIR_TEMP))
+              if field(r, I_STATION_PRESSURE) is not None and field(r, I_AIR_TEMP) is not None else None),
+             r[I_EPOCH]) for r in rows]
+    winds = [(field(r, I_WIND_AVG), r[I_EPOCH]) for r in rows]
+    gusts = [(field(r, I_WIND_GUST), r[I_EPOCH]) for r in rows]
+    rates = [((field(r, I_RAIN_MM) or 0) * 60, r[I_EPOCH]) for r in rows]
+    solar = [(field(r, I_SOLAR), r[I_EPOCH]) for r in rows]
+    uvs = [(field(r, I_UV), r[I_EPOCH]) for r in rows]
+    strikes = [r for r in rows if (field(r, I_STRIKES) or 0) > 0]
+    near = [(field(r, I_STRIKE_KM), r[I_EPOCH]) for r in strikes]
+
+    t_hi, t_hi_at = ext(temps, max)
+    t_lo, t_lo_at = ext(temps, min)
+    d_hi, _ = ext(dews, max)
+    d_lo, _ = ext(dews, min)
+    rh_hi, _ = ext(rhs, max)
+    rh_lo, _ = ext(rhs, min)
+    p_hi, p_hi_at = ext(slps, max)
+    p_lo, p_lo_at = ext(slps, min)
+    w_hi, w_hi_at = ext(winds, max)
+    g_hi, g_hi_at = ext(gusts, max)
+    rate_hi, rate_hi_at = ext(rates, max)
+    s_hi, s_hi_at = ext(solar, max)
+    uv_hi, uv_hi_at = ext(uvs, max)
+    k_lo, k_lo_at = ext(near, min)
+    tvals = [v for v, _ in temps if v is not None]
+    wvals = [v for v, _ in winds if v is not None]
+    pvals = [p for p in slps if p[0] is not None]
+    # Prevailing direction: the speed-weighted mean of the wind's "from" bearings.
+    sx = sum((field(r, I_WIND_AVG) or 0) * math.sin(math.radians(field(r, I_WIND_DIR))) for r in rows
+             if field(r, I_WIND_DIR) is not None)
+    sy = sum((field(r, I_WIND_AVG) or 0) * math.cos(math.radians(field(r, I_WIND_DIR))) for r in rows
+             if field(r, I_WIND_DIR) is not None)
+    totals = day_totals(rows, start, end)
+    return {
+        "temp_hi_c": r1(t_hi), "temp_hi_epoch": t_hi_at,
+        "temp_lo_c": r1(t_lo), "temp_lo_epoch": t_lo_at,
+        "temp_avg_c": r1(sum(tvals) / len(tvals)) if tvals else None,
+        "dew_hi_c": r1(d_hi), "dew_lo_c": r1(d_lo),
+        "rh_hi": round(rh_hi) if rh_hi is not None else None,
+        "rh_lo": round(rh_lo) if rh_lo is not None else None,
+        "wind_avg_ms": r2(sum(wvals) / len(wvals)) if wvals else None,
+        "wind_max_ms": r2(w_hi), "wind_max_epoch": w_hi_at,
+        "gust_max_ms": r2(g_hi), "gust_max_epoch": g_hi_at,
+        "wind_dir_deg": round(math.degrees(math.atan2(sx, sy)) % 360) if (sx or sy) else None,
+        "slp_hi_mb": r1(p_hi), "slp_hi_epoch": p_hi_at,
+        "slp_lo_mb": r1(p_lo), "slp_lo_epoch": p_lo_at,
+        "slp_change_mb": r1(pvals[-1][0] - pvals[0][0]) if len(pvals) > 1 else None,
+        "slp_end_mb": r1(pvals[-1][0]) if pvals else None,
+        "rain_mm": totals[0] if totals else None,
+        "rain_rate_max_mmh": r2(rate_hi) if rate_hi else 0, "rain_rate_max_epoch": rate_hi_at if rate_hi else None,
+        "solar_peak_wm2": s_hi, "solar_peak_epoch": s_hi_at if s_hi else None,
+        # 1-minute readings: W/m2 x 60 s, in kWh/m2
+        "insolation_kwhm2": round(sum(v for v, _ in solar if v is not None) * 60 / 3.6e6, 2),
+        "uv_max": uv_hi, "uv_max_epoch": uv_hi_at if uv_hi else None,
+        "strikes": totals[1] if totals else 0,
+        "closest_strike_km": k_lo, "closest_strike_epoch": k_lo_at,
+        "last_strike_epoch": int(strikes[-1][I_EPOCH]) if strikes else None,
+    }
+
+
 def day_totals(rows, start, end):
     """A finished day's (rain mm, lightning strikes) from its obs_st rows.
     Rain is the sum of the per-minute amounts, Rain Check's corrected ones
@@ -475,14 +555,22 @@ class DailyTotals:
                     break
             time.sleep(0.1)
 
-        def total(span):
-            with self._guard:
-                vals = [self._days.get(d) for d in span]
-            if any(v is None for v in vals):
-                return None
-            return [round(sum(v[0][0] for v in vals if v[0]), 2),
-                    sum(v[0][1] for v in vals if v[0])]
-        return {"month": total(month_days), "wy": total(days)}
+        return {"month": self._sum(month_days), "wy": self._sum(days)}
+
+    def _sum(self, span):
+        with self._guard:
+            vals = [self._days.get(d) for d in span]
+        if any(v is None for v in vals):
+            return None
+        return [round(sum(v[0][0] for v in vals if v[0]), 2),
+                sum(v[0][1] for v in vals if v[0])]
+
+    def through(self, day):
+        """{"month": ..., "wy": ...} from the start of day's month / water
+        year through day itself (for a past day's almanac)."""
+        wy_start = water_year_start(day)
+        days = [wy_start + timedelta(days=i) for i in range((day - wy_start).days + 1)]
+        return {"month": self._sum([d for d in days if d.month == day.month]), "wy": self._sum(days)}
 
     def _fill(self, days, tz, device_id):
         try:
@@ -597,8 +685,17 @@ class DayCache:
                         current[f"strikes_{span}"] = None if e is None else e[1] + current["strikes_today"]
                     current["water_year"] = water_year_start(day).year + 1
             day_rows = [r for r in rows or [] if r and r[I_EPOCH] is not None and r[I_EPOCH] >= day_start]
+            daily = None
             if not is_today:
                 self.daily.record(day, day_totals(day_rows, day_start, end.timestamp()), end.timestamp())
+                daily = build_daily(day_rows, day_start, end.timestamp(), station["elevation_m"])
+                if daily:
+                    self.daily.totals(today, tz, station["device_id"])  # make sure the rest is loading
+                    through = self.daily.through(day)
+                    daily["rain_month_mm"] = through["month"][0] if through["month"] else None
+                    daily["rain_wy_mm"] = through["wy"][0] if through["wy"] else None
+                    daily["strikes_month"] = through["month"][1] if through["month"] else None
+                    daily["water_year"] = water_year_start(day).year + 1
             payload = {
                 "station": {k: station[k] for k in ("label", "timezone", "elevation_m")},
                 "date": day.isoformat(),
@@ -609,9 +706,11 @@ class DayCache:
                 "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "stale": False,
                 "current": current,
+                "daily": daily,
                 "obs": process_observations(day_rows, station["elevation_m"]),
             }
-            if current and (current.get("rain_month_mm") is None or current.get("rain_wy_mm") is None):
+            totals_of = current or daily
+            if totals_of and (totals_of.get("rain_month_mm") is None or totals_of.get("rain_wy_mm") is None):
                 ttl = min(ttl, 30)  # earlier days are still loading
             self._entries[key] = {"payload": payload, "fetched": time.monotonic(), "ttl": ttl}
             # Drop days that have aged out of the archive window.
