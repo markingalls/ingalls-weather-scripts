@@ -327,13 +327,12 @@
       var lastMs = hasData ? days[last] : null, isToday = lastMs !== null && lastMs === todayMs();
       var notes = [];
       if (hasData) {
-        notes.push("Through " + fmtShort.format(new Date(lastMs)) + (isToday ? " (today, so far)" : "") + ". Full " +
-          (P.kind === "wy" ? "water-year" : "month") + " normal: " + f(full) + u + ".");
-        if (first > 0) notes.push("Both lines start " + fmtShort.format(new Date(days[first])) + ", the first day of station records.");
-        if (missing && rain.data && rain.data.pending) notes.push("Earlier days are still downloading; the totals will fill in shortly.");
-        else if (missing) notes.push(missing + (missing === 1 ? " day has" : " days have") + " no station readings and count as 0.");
+        notes.push("Through " + fmtShort.format(new Date(lastMs)));
+        notes.push((P.kind === "wy" ? "Water-year" : "Month") + " normal " + f(full) + u);
+        if (missing && rain.data && rain.data.pending) notes.push("Earlier days still loading");
+        else if (missing) notes.push(missing + (missing === 1 ? " day" : " days") + " missing");
       }
-      notes.push("Normal: PRISM Climate Group (Oregon State University) 1991–2020 daily normals, 800 m grid at the station.");
+      notes.push("Normal: PRISM 1991–2020");
       var pctColors = pct === null ? null : pct < 75 ? { bg: "#8c510a", fg: "#fff" } : pct > 125 ? { bg: "#01665e", fg: "#fff" } : { bg: "#e0ddd4", fg: "#000" };
       return {
         title: P.name + " Precipitation — " + label,
@@ -363,7 +362,7 @@
         ],
         markers: [],
         labelBox: true,
-        caption: notes.join(" "),
+        caption: notes.join(" • "),
         stats: hasData ? [
           { label: "Station\nTotal", value: f(o) + u, colors: { bg: BLUE, fg: "#fff" } },
           { label: "Normal\nto Date", value: f(n) + u, colors: { bg: GREEN, fg: "#fff" } },
@@ -523,7 +522,7 @@
         scales: {
           x: {
             type: "linear", min: def.x ? def.x.min : d.day_start * 1000, max: def.x ? def.x.max : d.day_end * 1000,
-            grid: { display: false }, border: { color: "#000", width: s },
+            grid: def.x ? { color: GRID, lineWidth: 0.9 * s, drawTicks: true } : { display: false }, border: { color: "#000", width: s },
             title: { display: !narrow, text: def.x ? def.x.title : "Time", color: INK, font: titleFont },
             ticks: { color: INK2, font: tickFont, maxRotation: 0, autoSkip: false, callback: function (v) { return def.x ? def.x.fmt(v) : hm(v / 1000); } },
             afterBuildTicks: function (axis) {
