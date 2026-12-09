@@ -54,8 +54,8 @@ Above the charts, a **Current Conditions dashboard** (shown with
 - **Rain:** three gauges the same height: today (0-0.5 in / 0-12 mm),
   and narrower ones for the month so far (0-2 in / 0-50 mm) and the water year from
   October 1, e.g. "WY 2027" (0-10 in / 0-250 mm). Each top goes up to the
-  next round number when a total passes it. The rain rate shows only
-  while it's raining.
+  next round number when a total passes it. The rain rate is under the
+  gauges.
 - **Solar:** a 0-1200 W/m² dial (higher if needed), gray through red
   and orange to white at 1150, with UV and today's
   peak under it.

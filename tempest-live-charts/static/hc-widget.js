@@ -1191,8 +1191,7 @@
             .concat(chg !== null && chg !== undefined ? [[N((chg > 0 ? "+" : chg < 0 ? "\u2212" : "") + Math.abs(chg).toFixed(1) + " mb in 3 h")]] : []) },
         { label: "Rain",
           graphic: rainPrims(c.rain_today_mm, c.rain_month_mm, c.rain_wy_mm, monthName.split(" ")[0], wy), gcls: "hc-rain",
-          // the rate only while it's raining
-          lines: rate ? [[N("Rate "), B(rainText(rate, true))]] : [] },
+          lines: [[N("Rate "), B(rainText(rate, true))]] },
         { label: "Solar",
           graphic: solarDialPrims(c.solar_wm2), gcls: "hc-gdial",
           lines: [band ? [N("UV "), B(uv.toFixed(1)), N(" "), { t: band[0], badge: [band[1], band[2]] }] : [N("UV \u2014")]]
