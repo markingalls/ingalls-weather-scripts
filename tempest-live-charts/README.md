@@ -136,6 +136,9 @@ chart and the logo.
   HH:MM:00, for the full-screen dashboard's once-a-minute refresh. Every
   viewer shares at most one Tempest fetch per minute. nginx's cache key
   includes `live`, so after this was added nginx needed a reload.
+- `GET /api/tempest/aqi`: today's AQI, max and min from PurpleAir
+  (404 when it isn't set up). The page calls it only while the AQI side
+  is showing.
 - `GET /api/tempest/health`: returns `ok`.
 
 The day response has the station label, the day's start and end (epoch
@@ -241,10 +244,14 @@ PURPLEAIR_SENSOR_INDEX=...   # the number after "select=" in the sensor's map li
 # PURPLEAIR_READ_KEY=...     # only for a private sensor
 ```
 
-Without both, the API has no `aqi` field and the Lightning tile doesn't
-flip. The server asks PurpleAir at most every 2 minutes, and only while
-someone has the page open (today's 10-minute history once, then just the
-new rows), so it uses few API points. If PurpleAir doesn't answer, the
+Without both, the day response has no `aqi_available` and the Lightning
+tile doesn't flip. PurpleAir is asked only while someone has the AQI
+side on screen: the page then calls `/api/tempest/aqi` (and again with
+its refreshes while that side stays up), which nginx and the server cache
+for 2 minutes, so every viewer shares one PurpleAir request per 2
+minutes at most, and none at all while nobody is looking at AQI. Each
+request gets the 10-minute history since the last one, so the day's max
+and min still cover the hours nobody was looking. It uses few API points. If PurpleAir doesn't answer, the
 last good reading is kept. `journalctl -u tempest-live-charts` shows
 "air quality: PurpleAir sensor ..." at startup when it's on.
 

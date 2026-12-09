@@ -15,6 +15,9 @@ the meantime is served from memory. No visitors, no work.
                                       a past day, up to ARCHIVE_DAYS back
     GET /api/tempest/day?live=1       today, cached only until the next minute
                                       (the full-screen dashboard)
+    GET /api/tempest/aqi              today's PurpleAir AQI, max and min (only
+                                      when configured; the page asks for it only
+                                      while its AQI side is showing)
     GET /api/tempest/health           "ok" -- for a quick liveness check
 
 The response carries every series the three charts need (temperature, dew
@@ -440,7 +443,9 @@ class AirQuality:
     reading plus today's highest and lowest from 10-minute averages. Today's
     history is fetched once and then only the newest rows, so a refresh
     costs a handful of PurpleAir points. Best-effort: on failure the last
-    good reading is kept."""
+    good reading is kept. Only /api/tempest/aqi calls it, which the page
+    asks for only while the AQI side is on screen, so nothing is fetched
+    from PurpleAir while nobody is looking at it."""
 
     def __init__(self, api_key, sensor_index, read_key=None):
         self.headers = {"X-API-Key": api_key}
@@ -462,6 +467,10 @@ class AirQuality:
     def _rows(self, data):
         names = data.get("fields") or []
         return [dict(zip(names, row)) for row in data.get("data") or []]
+
+    def remaining(self):
+        """Seconds the latest result may still be served from cache."""
+        return max(1.0, AQI_CACHE_SECONDS - (time.monotonic() - self._at))
 
     def get(self, day, day_start):
         with self._lock:
@@ -819,8 +828,8 @@ class DayCache:
                         current[f"rain_{span}_mm"] = None if e is None else round(e[0] + (current["rain_today_mm"] or 0), 2)
                         current[f"strikes_{span}"] = None if e is None else e[1] + current["strikes_today"]
                     current["water_year"] = water_year_start(day).year + 1
-                    if self.air:  # only present when PurpleAir is configured
-                        current["aqi"] = self.air.get(day, day_start)
+                    if self.air:  # the dashboard then offers the AQI side (/api/tempest/aqi)
+                        current["aqi_available"] = True
             day_rows = [r for r in rows or [] if r and r[I_EPOCH] is not None and r[I_EPOCH] >= day_start]
             daily = None
             if not is_today:
@@ -886,6 +895,8 @@ def make_handler(cache):
             parsed = urllib.parse.urlsplit(self.path)
             if parsed.path == "/api/tempest/health":
                 return self._send(200, b"ok\n", content_type="text/plain")
+            if parsed.path == "/api/tempest/aqi":
+                return self._aqi()
             if parsed.path != "/api/tempest/day":
                 return self._send(404, {"error": "not found"})
             query = urllib.parse.parse_qs(parsed.query)
@@ -904,6 +915,25 @@ def make_handler(cache):
                 log(f"unexpected error: {type(e).__name__}: {e}")
                 return self._send(500, {"error": "internal error"})
             return self._send(200, payload, max_age=max_age)
+
+        def _aqi(self):
+            """Today's air quality, fetched from PurpleAir only on request."""
+            if not cache.air:
+                return self._send(404, {"error": "air quality is not configured"})
+            try:
+                station = cache.upstream.station()
+                tz = ZoneInfo(station["timezone"])
+                now = datetime.now(tz)
+                start = datetime(now.year, now.month, now.day, tzinfo=tz)
+                aqi = cache.air.get(now.date(), int(start.timestamp()))
+            except UpstreamError as e:
+                log(f"aqi: {e}")
+                return self._send(502, {"error": "air quality is temporarily unavailable"})
+            except Exception as e:
+                log(f"aqi unexpected error: {type(e).__name__}: {e}")
+                return self._send(500, {"error": "internal error"})
+            payload = {"aqi": aqi, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            return self._send(200, payload, max_age=cache.air.remaining() if aqi else 60)
 
         do_HEAD = do_GET
 

@@ -1191,14 +1191,14 @@
       if (c.last_strike_km !== null && c.last_strike_km !== undefined) strikeLine.push(N(" \u2022 " + distText(c.last_strike_km)));
     }
     function deg(f) { return (Math.round(tConv(f) * 10) / 10).toFixed(1) + "\u00b0"; }
-    var aq = c.aqi, aqBand = aq && aq.aqi !== null && aq.aqi !== undefined ? aqiBand(aq.aqi) : null;
-    var airTile = !("aqi" in c) ? null : {
+    var aq = air.data && air.day === d.date ? air.data : null, aqBand = aq && aq.aqi !== null && aq.aqi !== undefined ? aqiBand(aq.aqi) : null;
+    var airTile = !c.aqi_available ? null : {
       label: "AQI",
       graphic: aqiDialPrims(aq ? aq.aqi : null), gcls: "hc-gdial",
       lines: aq ? [aqBand ? [{ t: aqBand[1], badge: [chipColors(aqBand[2]).bg, aqBand[3]] }] : [],
                    [N("Max "), B(String(aq.max)), N(" at " + hm(aq.max_epoch))],
                    [N("Min "), B(String(aq.min)), N(" at " + hm(aq.min_epoch))]].filter(function (l) { return l.length; })
-        : [[N("Air quality unavailable")]]
+        : [[N(air.busy || !air.at ? "Loading\u2026" : "Air quality unavailable")]]
     };
     var rate = c.rain_rate_mmh;
     return {
@@ -1379,9 +1379,28 @@
     var el = dash.querySelector("[data-flip]"); if (el) el.focus({ preventScroll: true });
   }
 
+  // Air quality comes from its own request, made only while the AQI side
+  // is on screen (and again with the dashboard's refreshes while it stays
+  // there), so PurpleAir is only asked when someone is looking at it.
+  var API_AQI = API.replace(/\/day$/, "/aqi");
+  var air = { data: null, day: null, at: 0, due: 0, busy: false };
+  function ensureAir(day) {
+    if (air.busy || (air.day === day && Date.now() < air.due)) return;
+    air.busy = true;
+    fetch(API_AQI, { mode: "cors", cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        if (j.aqi || air.day !== day) air.data = j.aqi;   // keep the last good reading through a blip
+        air.day = day; air.due = Date.now() + (j.aqi ? 110 : 60) * 1000;
+      })
+      .catch(function () { air.day = air.day || day; air.due = Date.now() + 60 * 1000; })
+      .then(function () { air.busy = false; air.at = Date.now(); if (lastData && state.mode === "current") renderDashboard(lastData); });
+  }
+
   var lastModel = null;
   function renderDashboard(d) {
     lastModel = modelFor(d);
+    if (lastModel && lastModel.live) lastModel.tiles.forEach(function (t) { if (t.flip && showingAir(t)) ensureAir(d.date); });
     var show = !!lastModel, live = show && state.mode === "current";
     dash.style.display = show ? "" : "none";
     dashBtn.style.display = show ? "" : "none";
