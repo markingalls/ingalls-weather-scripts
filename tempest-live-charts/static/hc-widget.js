@@ -62,6 +62,7 @@
   var fmtYMD = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
   var fmtLong = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
   var fmtShort = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+  var fmtMonth = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", year: "numeric" });
   function hm(sec) { return fmtHM.format(new Date(sec * 1000)); }
   function localHour(sec) { return parseInt(fmtHour.format(new Date(sec * 1000)), 10) % 24; }
   function ymdToUTCDate(ymd) { var p = ymd.split("-"); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
@@ -580,7 +581,7 @@
     if (fresh && !force) { scheduleRefresh(); return; }
     if (!hit) showMessage("Loading station data\u2026");
     var url = API + (key === "today" ? (state.fs ? "?live=1" : "") : "?date=" + encodeURIComponent(key));
-    fetch(url, { mode: "cors" })
+    fetch(url, { mode: "cors", cache: key === "today" ? "no-store" : "default" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (data) {
         cache[key] = { data: data, at: Date.now(), due: nextDue(data) };
@@ -825,7 +826,7 @@
   }
   // Pressure (mockup, on with ?pdial=1): 950..1050 mb, colored from
   // PRESSURE_TABLE; the gray needle is where it stood 3 hours ago.
-  var PRESSURE_DIAL = /[?&]pdial=1(&|$)/.test(window.location.search) || root.getAttribute("data-pressure-dial") === "1";
+  var PRESSURE_DIAL = !(/[?&]pdial=0(&|$)/.test(window.location.search) || root.getAttribute("data-pressure-dial") === "0");
   function pressureDialPrims(mb, change3h) {
     return gaugePrims({
       lo: 950, hi: 1050, minor: 5, labelSize: 6.8,
@@ -842,7 +843,7 @@
       var a = i * 22.5 * Math.PI / 180, r1 = i % 4 ? 26 : 24;
       P.push({ k: "line", x1: 32 + r1 * Math.sin(a), y1: 32 - r1 * Math.cos(a), x2: 32 + 29 * Math.sin(a), y2: 32 - 29 * Math.cos(a), stroke: th.tick, w: i % 4 ? 1 : 1.6, cap: "butt" });
     }
-    P.push({ k: "text", x: 32, y: 22.5, s: "N", size: 8, weight: 700, fill: th.ink });
+    P.push({ k: "text", x: 32, y: 16.5, s: "N", size: 8, weight: 700, fill: th.ink });
     if (deg !== null && deg !== undefined) {   // green line from the center toward where the wind comes from
       var r = deg * Math.PI / 180;
       P.push({ k: "line", x1: 32, y1: 32, x2: 32 + 27 * Math.sin(r), y2: 32 - 27 * Math.cos(r), stroke: th.face === "#fff" ? GREEN : "#3fae5f", w: 3 });
@@ -947,7 +948,7 @@
             .concat(chg !== null && chg !== undefined ? [[N((chg > 0 ? "+" : chg < 0 ? "\u2212" : "") + Math.abs(chg).toFixed(1) + " mb in 3 h")]] : []) },
         { label: "Rain Today",
           value: { main: rainText(c.rain_today_mm) },
-          lines: [[N("Rate "), B(rainText(c.rain_rate_mmh, true))], [N("Past hour "), B(rainText(c.rain_1h_mm))]] },
+          lines: [[N("Rate "), B(rainText(c.rain_rate_mmh, true))], [N(fmtMonth.format(ymdToUTCDate(d.date)) + " "), B(rainText(c.rain_month_mm))]] },
         { label: "Solar",
           value: { main: c.solar_wm2 === null || c.solar_wm2 === undefined ? "\u2014" : String(Math.round(c.solar_wm2)), small: c.solar_wm2 === null || c.solar_wm2 === undefined ? "" : "W/m\u00b2" },
           lines: [band ? [N("UV "), B(uv.toFixed(1)), N(" "), { t: band[0], badge: [band[1], band[2]] }] : [N("UV \u2014")]]

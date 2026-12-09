@@ -20,9 +20,12 @@ the meantime is served from memory. No visitors, no work.
 The response carries every series the three charts need (temperature, dew
 point, wind speed/gust/direction, sea level pressure), plus for today a
 "current" block of metric dashboard readings (feels like, humidity, pressure
-trend, rain, solar/UV, lightning), in one payload, so a
+trend, rain today and month to date, solar/UV, lightning), in one payload, so a
 page view costs one request, not three, and the Tempest API is called once
 per day-window per cache period, not once per chart.
+Every Tempest request spans one day at most: longer requests come back as
+5-minute averages, not 1-minute readings. The month-to-date rain total
+fetches each earlier day of the month once, in the background.
 
 Caching: today's data is kept CACHE_SECONDS_TODAY (5 minutes); a finished
 past day for ARCHIVE_CACHE_SECONDS (it no longer changes). The response's
@@ -89,9 +92,12 @@ I_LUX, I_UV, I_SOLAR, I_RAIN_MM = 9, 10, 11, 12
 I_STRIKE_KM, I_STRIKES = 14, 15
 I_DAY_RAIN, I_DAY_RAIN_FINAL = 18, 20
 
-# Today's request also fetches this much before midnight, so the dashboard's
-# 3-hour pressure trend and lightning count work in the small hours.
+# The dashboard's pressure trend and lightning count look back this far.
+# Early in the day that reaches before midnight, so those hours come from a
+# second request: Tempest answers any request spanning more than 24 hours
+# with 5-minute averages instead of every-minute readings.
 CURRENT_LOOKBACK_SECONDS = 3 * 3600
+LOOKBACK_FETCH_SECONDS = CURRENT_LOOKBACK_SECONDS + 1800
 PRESSURE_TREND_MB = 1.0  # change over 3 h that counts as rising/falling
 
 MAGNUS_A, MAGNUS_B = 17.625, 243.04
@@ -347,9 +353,78 @@ class Upstream:
 
 # ---------- per-day response cache ----------
 
+def day_rain_mm(rows):
+    """A finished day's rain total (mm) from its obs_st rows."""
+    rows = [r for r in rows or [] if r and r[I_EPOCH] is not None]
+    if not rows:
+        return None
+    for i in (I_DAY_RAIN_FINAL, I_DAY_RAIN):
+        v = field(rows[-1], i)
+        if v is not None:
+            return v
+    return sum(field(r, I_RAIN_MM) or 0 for r in rows)
+
+
+class MonthRain:
+    """Rain totals for the earlier days of this month, for the dashboard's
+    month-to-date line. Each past day is fetched once (one day per request)
+    in a background thread, so a page view never waits on a month of
+    downloads; until every day is in, the month total is null. A day still
+    settling is re-fetched after CACHE_SECONDS_TODAY, a settled one after
+    ARCHIVE_CACHE_SECONDS (Rain Check can revise a day's total)."""
+
+    def __init__(self, upstream):
+        self.upstream = upstream
+        self._days = {}  # date -> (mm or None, expires monotonic)
+        self._guard = threading.Lock()
+        self._filling = False
+
+    def record(self, day, mm, settled):
+        ttl = ARCHIVE_CACHE_SECONDS if settled else CACHE_SECONDS_TODAY
+        with self._guard:
+            self._days[day] = (mm, time.monotonic() + ttl)
+
+    def total_before(self, today, tz, device_id):
+        """Sum of the month's days before today, or None while any is unknown."""
+        days = [today.replace(day=d) for d in range(1, today.day)]
+        now = time.monotonic()
+        with self._guard:
+            known = {d: self._days.get(d) for d in days}
+            for d in [d for d in self._days if d.month != today.month or d.year != today.year]:
+                self._days.pop(d, None)
+            missing = [d for d, v in known.items() if v is None]
+            expired = [d for d, v in known.items() if v is not None and v[1] <= now]
+            if (missing or expired) and not self._filling:
+                self._filling = True
+                threading.Thread(target=self._fill, args=(missing + expired, tz, device_id),
+                                 daemon=True).start()
+        if missing:
+            return None
+        return round(sum(v[0] or 0 for v in known.values()), 2)
+
+    def _fill(self, days, tz, device_id):
+        try:
+            for day in days:
+                start = datetime(day.year, day.month, day.day, tzinfo=tz)
+                end = start + timedelta(days=1)
+                try:
+                    rows = self.upstream.observations(device_id, int(start.timestamp()),
+                                                      int(end.timestamp()))
+                except UpstreamError as e:
+                    log(f"month rain {day}: {e}")
+                    continue
+                settled = time.time() > end.timestamp() + ARCHIVE_SETTLE_SECONDS
+                self.record(day, day_rain_mm(rows), settled)
+            log(f"month rain: fetched {len(days)} day(s)")
+        finally:
+            with self._guard:
+                self._filling = False
+
+
 class DayCache:
     def __init__(self, upstream):
         self.upstream = upstream
+        self.month_rain = MonthRain(upstream)
         self._entries = {}  # date iso -> {"payload", "fetched", "ttl"}
         self._locks = {}
         self._guard = threading.Lock()
@@ -394,10 +469,15 @@ class DayCache:
             if live:
                 ttl = max(1.0, 60 - time.time() % 60)  # until the next HH:MM:00
             is_today = day == today
-            fetch_start = int(start.timestamp()) - (CURRENT_LOOKBACK_SECONDS if is_today else 0)
+            day_start = int(start.timestamp())
             try:
+                # One day at most per request, so the readings are 1-minute.
                 rows = self.upstream.observations(station["device_id"],
-                                                  fetch_start, int(end.timestamp()))
+                                                  day_start, int(end.timestamp()))
+                lookback = []
+                if is_today and time.time() - day_start < LOOKBACK_FETCH_SECONDS:
+                    lookback = self.upstream.observations(
+                        station["device_id"], int(time.time()) - LOOKBACK_FETCH_SECONDS, day_start - 1)
             except UpstreamError as e:
                 if entry:
                     log(f"{key}: {e} -- serving the previous copy")
@@ -410,7 +490,8 @@ class DayCache:
 
             current = None
             if is_today:
-                current = build_current(rows, int(start.timestamp()), station["elevation_m"])
+                before = [r for r in lookback or [] if r and r[I_EPOCH] is not None and r[I_EPOCH] < day_start]
+                current = build_current(before + (rows or []), day_start, station["elevation_m"])
                 summary = self.upstream.station_summary(station["station_id"]) if current else {}
                 for src, dst in STATION_SUMMARY_FIELDS.items():
                     if summary.get(src) is not None:
@@ -422,7 +503,13 @@ class DayCache:
                 rain = summary.get("precip_accum_local_day_final", summary.get("precip_accum_local_day"))
                 if current and rain is not None:
                     current["rain_today_mm"] = rain
-            day_rows = [r for r in rows if r and r[I_EPOCH] is not None and r[I_EPOCH] >= start.timestamp()]
+                if current:
+                    earlier = self.month_rain.total_before(day, tz, station["device_id"])
+                    current["rain_month_mm"] = (None if earlier is None
+                                                else round(earlier + (current["rain_today_mm"] or 0), 2))
+            day_rows = [r for r in rows or [] if r and r[I_EPOCH] is not None and r[I_EPOCH] >= day_start]
+            if not is_today:
+                self.month_rain.record(day, day_rain_mm(day_rows), settled)
             payload = {
                 "station": {k: station[k] for k in ("label", "timezone", "elevation_m")},
                 "date": day.isoformat(),

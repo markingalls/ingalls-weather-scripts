@@ -37,7 +37,9 @@ Above the charts, a **Current Conditions dashboard** (shown with
 "Current") has tiles for temperature (a dial from -40 to 120 °F or -40 to 50 °C,
 colored like the temperature color table, plus feels like, dew point and
 humidity, and the day's high and low), wind (a compass with a green line
-toward where the wind comes from, gust, lull, and the day's peak gust), pressure (3-hour trend), rain today, solar
+toward where the wind comes from, gust, lull, and the day's peak gust), pressure (a 950-1050 mb dial with a gray needle for 3 hours ago, and
+the 3-hour trend), rain (today, rate, and the month so far, e.g. "Dec
+2026"), solar
 (W/m², UV, brightness) and lightning (strikes in 3 h, last strike).
 An image button next to the units switch saves the dashboard as a
 square 1080×1080 PNG. On phones and tablets every save button (dashboard
@@ -48,9 +50,8 @@ otherwise a full-window overlay, as on iPhone), keeps the screen awake
 where supported, has a sun/moon button for dark mode (remembered; with no
 saved choice it follows the device's light/dark setting; saved images
 stay light), and refreshes every minute just after HH:MM:00. Adding
-`?pdial=1` to the page address shows a pressure dial (950-1050 mb, with a
-gray needle for 3 hours ago) in place of the pressure chip; it's a
-mockup for now. These come from the API's `current` block. It's worked out from the
+`?pdial=0` to the page address (or `data-pressure-dial="0"` on the
+widget) shows a plain pressure chip instead of the dial. These come from the API's `current` block. It's worked out from the
 station's readings, with Tempest's own station summary used for feels
 like, Rain Check rain totals and lightning history when it answers. A
 **°F / °C** switch at the top changes the dashboard and the charts
