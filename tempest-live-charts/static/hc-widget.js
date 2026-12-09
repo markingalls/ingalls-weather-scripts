@@ -325,12 +325,24 @@
       function f(v) { return v.toFixed(digits); }
       function signed(v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(digits); }
       var lastMs = hasData ? days[last] : null, isToday = lastMs !== null && lastMs === todayMs();
-      var notes = [];
+      var done = end < todayMs(), notes = [], gaps = [], g0 = -1;
       if (hasData) {
-        notes.push("Through " + fmtShort.format(new Date(lastMs)));
-        notes.push((P.kind === "wy" ? "Water-year" : "Month") + " normal " + f(full) + u);
-        if (missing && rain.data && rain.data.pending) notes.push("Earlier days still loading");
-        else if (missing) notes.push(missing + (missing === 1 ? " day" : " days") + " missing");
+        // runs of days with no station data, e.g. "Missing Sep 3 – Sep 5"
+        var gEnd = done ? days.length - 1 : last;
+        for (var gi = first; gi <= gEnd + 1; gi++) {
+          var gap = gi <= gEnd && (vals[gi] === null || vals[gi] === undefined);
+          if (gap && g0 < 0) g0 = gi;
+          if (!gap && g0 >= 0) {
+            gaps.push(fmtShort.format(new Date(days[g0])) + (gi - 1 > g0 ? " – " + fmtShort.format(new Date(days[gi - 1])) : ""));
+            g0 = -1;
+          }
+        }
+        if (!done) {
+          notes.push("Through " + fmtShort.format(new Date(lastMs)));
+          notes.push((P.kind === "wy" ? "Water-year" : "Month") + " normal " + f(full) + u);
+        }
+        if (gaps.length && rain.data && rain.data.pending) notes.push("Earlier days still loading");
+        else if (gaps.length) notes.push("Missing " + (gaps.length > 4 ? gaps.slice(0, 4).join(", ") + " and " + (gaps.length - 4) + " more" : gaps.join(", ")));
       }
       notes.push("Normal: PRISM 1991–2020");
       var pctColors = pct === null ? null : pct < 75 ? { bg: "#8c510a", fg: "#fff" } : pct > 125 ? { bg: "#01665e", fg: "#fff" } : { bg: "#e0ddd4", fg: "#000" };
@@ -365,7 +377,7 @@
         caption: notes.join(" • "),
         stats: hasData ? [
           { label: "Station\nTotal", value: f(o) + u, colors: { bg: BLUE, fg: "#fff" } },
-          { label: end < todayMs() ? "Average" : "Normal\nto Date", value: f(n) + u, colors: { bg: GREEN, fg: "#fff" } },
+          { label: done ? "Average" : "Normal\nto Date", value: f(n) + u, colors: { bg: GREEN, fg: "#fff" } },
           { label: "Percent\nof Normal", value: pct === null ? "N/A" : pct + "%", prefix: signed(o - n) + u, colors: pctColors }
         ] : [],
         last: hasData ? obs[obs.length - 1] : null
