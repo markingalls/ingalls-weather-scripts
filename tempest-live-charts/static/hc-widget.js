@@ -929,6 +929,9 @@
     var trend = c.pressure_trend, chg = c.slp_change_3h_mb;
     var arrow = trend === "rising" ? "\u2197 " : trend === "falling" ? "\u2198 " : trend === "steady" ? "\u2192 " : "";
     var uv = c.uv, band = uv === null || uv === undefined ? null : uvBand(uv);
+    var monthName = fmtMonth.format(ymdToUTCDate(d.date));
+    var wy = c.water_year || (+d.date.slice(0, 4) + (+d.date.slice(5, 7) >= 10 ? 1 : 0));
+    function strikeCount(n) { return n === null || n === undefined ? "\u2014" : n.toLocaleString("en-US") + (n === 1 ? " strike" : " strikes"); }
     var ls = c.last_strike_epoch, strikeLine = [N("No strikes recorded")];
     if (ls) {
       var lsDay = fmtYMD.format(new Date(ls * 1000));
@@ -966,14 +969,17 @@
             .concat(chg !== null && chg !== undefined ? [[N((chg > 0 ? "+" : chg < 0 ? "\u2212" : "") + Math.abs(chg).toFixed(1) + " mb in 3 h")]] : []) },
         { label: "Rain Today",
           value: { main: rainText(c.rain_today_mm) },
-          lines: [[N("Rate "), B(rainText(c.rain_rate_mmh, true))], [N(fmtMonth.format(ymdToUTCDate(d.date)) + " "), B(rainText(c.rain_month_mm))]] },
+          lines: [[N("Rate "), B(rainText(c.rain_rate_mmh, true))], [N(monthName + " "), B(rainText(c.rain_month_mm))],
+            [N("WY " + wy + " "), B(rainText(c.rain_wy_mm))]] },
         { label: "Solar",
           value: { main: c.solar_wm2 === null || c.solar_wm2 === undefined ? "\u2014" : String(Math.round(c.solar_wm2)), small: c.solar_wm2 === null || c.solar_wm2 === undefined ? "" : "W/m\u00b2" },
           lines: [band ? [N("UV "), B(uv.toFixed(1)), N(" "), { t: band[0], badge: [band[1], band[2]] }] : [N("UV \u2014")]]
-            .concat(c.lux === null || c.lux === undefined ? [] : [[N("Brightness "), B(Math.round(c.lux).toLocaleString("en-US") + " lux")]]) },
+            .concat(c.lux === null || c.lux === undefined ? [] : [[N("Brightness "), B(Math.round(c.lux).toLocaleString("en-US") + " lux")]])
+            .concat(c.solar_peak_wm2 === null || c.solar_peak_wm2 === undefined ? [] : [[N("Peak "), B(Math.round(c.solar_peak_wm2) + " W/m\u00b2")]
+              .concat(c.solar_peak_wm2 > 0 && c.solar_peak_epoch ? [N(" at " + hm(c.solar_peak_epoch))] : [])]) },
         { label: "Lightning",
           value: { main: c.strikes_3h === null || c.strikes_3h === undefined ? "\u2014" : String(c.strikes_3h), small: c.strikes_3h === null || c.strikes_3h === undefined ? "" : (c.strikes_3h === 1 ? "strike" : "strikes") + " in 3 h" },
-          lines: [strikeLine] }
+          lines: [strikeLine, [N("Today "), B(strikeCount(c.strikes_today))], [N(monthName + " "), B(strikeCount(c.strikes_month))]] }
       ]
     };
   }
@@ -1087,7 +1093,7 @@
     ctx.fillText(m.date + " \u2022 " + m.sub.split(" \u2022 ").slice(1).join(" \u2022 "), M, 132);
 
     var top = 166, bottom = S - 84, colW = (S - 2 * M - G) / 2;
-    var h1 = 390, h2 = (bottom - top - h1 - 2 * G) / 2;
+    var h1 = 330, h2 = (bottom - top - h1 - 2 * G) / 2;
     var x0 = M, x1 = M + colW + G;
 
     // Temperature and Wind: each group is laid out at a base size, then
@@ -1128,8 +1134,10 @@
         drawLines(ctx, t.lines, px + pw + 24, ty + 48 + t.dial.h * pk / 2 - (t.lines.length - 1) * 31 / 2 + 7, 21, 31);
         return;
       }
-      drawValue(ctx, t.value, tx + 24, ty + 88, 38);
-      drawLines(ctx, t.lines, tx + 24, ty + 146, 21, 31);
+      // Up to three lines under the value; more would squeeze together
+      // rather than spill out of the tile.
+      drawValue(ctx, t.value, tx + 24, ty + 84, 38);
+      drawLines(ctx, t.lines, tx + 24, ty + 134, 21, Math.min(30, (h2 - 134 - 30) / Math.max(1, t.lines.length - 1)));
     });
 
     ctx.font = "400 20px " + FONT; ctx.fillStyle = INK2; ctx.textAlign = "center";

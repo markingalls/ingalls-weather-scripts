@@ -20,12 +20,15 @@ the meantime is served from memory. No visitors, no work.
 The response carries every series the three charts need (temperature, dew
 point, wind speed/gust/direction, sea level pressure), plus for today a
 "current" block of metric dashboard readings (feels like, humidity, pressure
-trend, rain today and month to date, solar/UV, lightning), in one payload, so a
+trend, rain today / month / water year, solar/UV and today's peak,
+lightning today / month), in one payload, so a
 page view costs one request, not three, and the Tempest API is called once
 per day-window per cache period, not once per chart.
 Every Tempest request spans one day at most: longer requests come back as
 5-minute averages, not 1-minute readings. The month-to-date rain total
-fetches each earlier day of the month once, in the background.
+and water-year rain and lightning totals fetch each earlier day of the
+water year once, in the background, and keep finished days in
+$STATE_DIRECTORY/daily_totals.json (systemd's StateDirectory=).
 
 Caching: today's data is kept CACHE_SECONDS_TODAY (5 minutes); a finished
 past day for ARCHIVE_CACHE_SECONDS (it no longer changes). The response's
@@ -80,7 +83,10 @@ ARCHIVE_DAYS = 7
 FORECAST_CACHE_SECONDS = 1800
 STATION_CACHE_SECONDS = 6 * 3600
 UPSTREAM_TIMEOUT = 20
-MONTH_FILL_WAIT_SECONDS = 8
+DAILY_FILL_WAIT_SECONDS = 8
+DAILY_FILL_PAUSE_SECONDS = 0.2
+# Rain Check can revise a day's rain for a while; after this it's final.
+FINAL_AFTER_SECONDS = 2 * 86400
 
 STATION_LABEL_OVERRIDES = {
     "Highland Hills": "Highland Hills (Hermiston)",
@@ -237,6 +243,9 @@ def build_current(rows, day_start, elevation_m):
     if rain_today is None:
         rain_today = sum(field(r, I_RAIN_MM) or 0 for r in today_rows)
     rain_1h = sum(field(r, I_RAIN_MM) or 0 for r in rows if r[I_EPOCH] > now - 3600)
+    strikes_today = int(sum(field(r, I_STRIKES) or 0 for r in today_rows))
+    solar = [(field(r, I_SOLAR), r[I_EPOCH]) for r in today_rows if field(r, I_SOLAR) is not None]
+    solar_peak = max(solar, key=lambda p: p[0]) if solar else None
     strikes = [r for r in rows if (field(r, I_STRIKES) or 0) > 0]
     strikes_3h = sum(field(r, I_STRIKES) for r in strikes if r[I_EPOCH] > now - CURRENT_LOOKBACK_SECONDS)
     last_strike = strikes[-1] if strikes else None
@@ -257,6 +266,9 @@ def build_current(rows, day_start, elevation_m):
         "rain_1h_mm": round(rain_1h, 2),
         "rain_rate_mmh": round((field(last, I_RAIN_MM) or 0) * 60, 2),
         "solar_wm2": field(last, I_SOLAR),
+        "solar_peak_wm2": solar_peak[0] if solar_peak else None,
+        "solar_peak_epoch": int(solar_peak[1]) if solar_peak else None,
+        "strikes_today": strikes_today,
         "uv": field(last, I_UV),
         "lux": field(last, I_LUX),
         "strikes_3h": strikes_3h,
@@ -311,9 +323,19 @@ class Upstream:
         raise UpstreamError("no Tempest (ST) device found for this API key/station id")
 
     def observations(self, device_id, start, end):
-        data = http_get_json(f"{TEMPEST_BASE_URL}/observations/device/{device_id}",
-                             {"api_key": self.api_key, "time_start": start, "time_end": end})
-        return data.get("obs") or []
+        """obs_st rows for [start, end]. Tempest answers a request spanning
+        more than 24 hours with 5-minute averages, so a longer span (the
+        25-hour day when DST ends) is fetched in 24-hour pieces."""
+        rows = []
+        while True:
+            piece_end = min(end, start + 86400)
+            data = http_get_json(f"{TEMPEST_BASE_URL}/observations/device/{device_id}",
+                                 {"api_key": self.api_key, "time_start": start, "time_end": piece_end})
+            seen = {r[I_EPOCH] for r in rows if r}
+            rows += [r for r in data.get("obs") or [] if r and r[I_EPOCH] not in seen]
+            if piece_end >= end:
+                return rows
+            start = piece_end
 
     def station_summary(self, station_id):
         """Tempest's own latest derived values for the station (metric).
@@ -354,82 +376,131 @@ class Upstream:
 
 # ---------- per-day response cache ----------
 
-def day_rain_mm(rows, start, end):
-    """A finished day's rain total (mm): the sum of its per-minute amounts,
-    Rain Check's corrected ones (field 19) where the day has them. Summing
-    the minutes, rather than reading the last row's running day total,
-    isn't thrown off by a row just past midnight, where that total has
-    already started over."""
+def day_totals(rows, start, end):
+    """A finished day's (rain mm, lightning strikes) from its obs_st rows.
+    Rain is the sum of the per-minute amounts, Rain Check's corrected ones
+    (field 19) where the day has them -- not the last row's running day
+    total, which a row just past midnight has already started over."""
     rows = [r for r in rows or [] if r and r[I_EPOCH] is not None and start <= r[I_EPOCH] < end]
     if not rows:
         return None
     final = [field(r, I_RAIN_FINAL_MM) for r in rows]
     if any(v is not None for v in final):
-        return round(sum(v or 0 for v in final), 3)
-    return round(sum(field(r, I_RAIN_MM) or 0 for r in rows), 3)
+        rain = sum(v or 0 for v in final)
+    else:
+        rain = sum(field(r, I_RAIN_MM) or 0 for r in rows)
+    return [round(rain, 3), int(sum(field(r, I_STRIKES) or 0 for r in rows))]
 
 
-class MonthRain:
-    """Rain totals for the earlier days of this month, for the dashboard's
-    month-to-date line. Each past day is fetched once (one day per request)
-    in a background thread, so a page view never waits on a month of
-    downloads; until every day is in, the month total is null. A day still
-    settling is re-fetched after CACHE_SECONDS_TODAY, a settled one after
-    ARCHIVE_CACHE_SECONDS (Rain Check can revise a day's total)."""
+def water_year_start(day):
+    """October 1 that starts the water year containing day (WY 2027 is
+    2026-10-01 .. 2027-09-30)."""
+    return date(day.year if day.month >= 10 else day.year - 1, 10, 1)
 
-    def __init__(self, upstream):
+
+class DailyTotals:
+    """Rain and lightning totals for each earlier day of the water year, for
+    the dashboard's month and water-year lines. Each past day is fetched
+    once (one day per request, newest first) in a background thread, so a
+    page view never waits on months of downloads; a total stays null until
+    every day it covers is in. A day is re-fetched while Rain Check may
+    still revise it (CACHE_SECONDS_TODAY while it settles, then hourly);
+    after FINAL_AFTER_SECONDS it's final, kept for good, and saved to
+    STATE_FILE (when the service has a state directory) so a restart
+    doesn't download the water year again."""
+
+    def __init__(self, upstream, state_file=None):
         self.upstream = upstream
-        self._days = {}  # date -> (mm or None, expires monotonic)
+        self.state_file = state_file
+        self._days = {}  # date -> ([rain mm, strikes] or None, expires monotonic)
         self._guard = threading.Lock()
         self._filling = False
         self._thread = None
+        self._load()
 
-    def record(self, day, mm, settled):
-        ttl = ARCHIVE_CACHE_SECONDS if settled else CACHE_SECONDS_TODAY
+    def _load(self):
+        if not self.state_file or not os.path.exists(self.state_file):
+            return
+        try:
+            with open(self.state_file) as f:
+                saved = json.load(f)
+            for k, v in saved.items():
+                self._days[date.fromisoformat(k)] = (v, math.inf)
+            log(f"daily totals: loaded {len(saved)} day(s)")
+        except (OSError, ValueError) as e:
+            log(f"daily totals: could not read {self.state_file}: {e}")
+
+    def _save(self):
+        if not self.state_file:
+            return
         with self._guard:
-            self._days[day] = (mm, time.monotonic() + ttl)
+            final = {d.isoformat(): v[0] for d, v in self._days.items() if v[1] == math.inf}
+        try:
+            tmp = self.state_file + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(final, f, separators=(",", ":"))
+            os.replace(tmp, self.state_file)
+        except OSError as e:
+            log(f"daily totals: could not save: {e}")
 
-    def total_before(self, today, tz, device_id):
-        """Sum of the month's days before today, or None while any is unknown."""
-        days = [today.replace(day=d) for d in range(1, today.day)]
+    def record(self, day, totals, end_ts):
+        age = time.time() - end_ts
+        ttl = (math.inf if age > FINAL_AFTER_SECONDS and totals is not None
+               else ARCHIVE_CACHE_SECONDS / 6 if age > ARCHIVE_SETTLE_SECONDS else CACHE_SECONDS_TODAY)
+        with self._guard:
+            self._days[day] = (totals, time.monotonic() + ttl)
+
+    def totals(self, today, tz, device_id):
+        """{"month": [rain, strikes] | None, "wy": [rain, strikes] | None}
+        over the days before today."""
+        wy_start = water_year_start(today)
+        days = [wy_start + timedelta(days=i) for i in range((today - wy_start).days)]
+        month_days = [d for d in days if d.month == today.month and d.year == today.year]
         now = time.monotonic()
         with self._guard:
-            known = {d: self._days.get(d) for d in days}
-            for d in [d for d in self._days if d.month != today.month or d.year != today.year]:
+            for d in [d for d in self._days if d < wy_start or d >= today]:
                 self._days.pop(d, None)
-            missing = [d for d, v in known.items() if v is None]
-            expired = [d for d, v in known.items() if v is not None and v[1] <= now]
-            if (missing or expired) and not self._filling:
+            todo = [d for d in reversed(days) if d not in self._days or self._days[d][1] <= now]
+            if todo and not self._filling:
                 self._filling = True
-                self._thread = threading.Thread(target=self._fill, args=(missing + expired, tz, device_id),
-                                                daemon=True)
+                self._thread = threading.Thread(target=self._fill, args=(todo, tz, device_id), daemon=True)
                 self._thread.start()
             thread = self._thread
-        if missing:
-            # Give a first fill a few seconds, so the first view after a
-            # restart usually has the total rather than a dash.
-            if thread:
-                thread.join(MONTH_FILL_WAIT_SECONDS)
+        # Give a first fill a few seconds (it starts with this month), so the
+        # first view after a restart usually has the month total.
+        deadline = time.monotonic() + DAILY_FILL_WAIT_SECONDS
+        while thread and thread.is_alive() and time.monotonic() < deadline:
             with self._guard:
-                known = {d: self._days.get(d) for d in days}
-            if any(v is None for v in known.values()):
+                if all(d in self._days for d in month_days):
+                    break
+            time.sleep(0.1)
+
+        def total(span):
+            with self._guard:
+                vals = [self._days.get(d) for d in span]
+            if any(v is None for v in vals):
                 return None
-        return round(sum(v[0] or 0 for v in known.values()), 2)
+            return [round(sum(v[0][0] for v in vals if v[0]), 2),
+                    sum(v[0][1] for v in vals if v[0])]
+        return {"month": total(month_days), "wy": total(days)}
 
     def _fill(self, days, tz, device_id):
         try:
-            for day in days:
+            for n, day in enumerate(days):
                 start = datetime(day.year, day.month, day.day, tzinfo=tz)
                 end = start + timedelta(days=1)
                 try:
                     rows = self.upstream.observations(device_id, int(start.timestamp()),
                                                       int(end.timestamp()))
                 except UpstreamError as e:
-                    log(f"month rain {day}: {e}")
+                    log(f"daily totals {day}: {e}")
                     continue
-                settled = time.time() > end.timestamp() + ARCHIVE_SETTLE_SECONDS
-                self.record(day, day_rain_mm(rows, start.timestamp(), end.timestamp()), settled)
-            log(f"month rain: fetched {len(days)} day(s)")
+                self.record(day, day_totals(rows, start.timestamp(), end.timestamp()), end.timestamp())
+                if n % 30 == 29:
+                    self._save()
+                time.sleep(DAILY_FILL_PAUSE_SECONDS)  # go easy on the Tempest API
+            self._save()
+            log(f"daily totals: fetched {len(days)} day(s)")
         finally:
             with self._guard:
                 self._filling = False
@@ -438,7 +509,8 @@ class MonthRain:
 class DayCache:
     def __init__(self, upstream):
         self.upstream = upstream
-        self.month_rain = MonthRain(upstream)
+        state_dir = (os.environ.get("STATE_DIRECTORY") or os.environ.get("TEMPEST_STATE_DIR") or "").split(":")[0]
+        self.daily = DailyTotals(upstream, os.path.join(state_dir, "daily_totals.json") if state_dir else None)
         self._entries = {}  # date iso -> {"payload", "fetched", "ttl"}
         self._locks = {}
         self._guard = threading.Lock()
@@ -518,12 +590,15 @@ class DayCache:
                 if current and rain is not None:
                     current["rain_today_mm"] = rain
                 if current:
-                    earlier = self.month_rain.total_before(day, tz, station["device_id"])
-                    current["rain_month_mm"] = (None if earlier is None
-                                                else round(earlier + (current["rain_today_mm"] or 0), 2))
+                    earlier = self.daily.totals(day, tz, station["device_id"])
+                    for span in ("month", "wy"):
+                        e = earlier[span]
+                        current[f"rain_{span}_mm"] = None if e is None else round(e[0] + (current["rain_today_mm"] or 0), 2)
+                        current[f"strikes_{span}"] = None if e is None else e[1] + current["strikes_today"]
+                    current["water_year"] = water_year_start(day).year + 1
             day_rows = [r for r in rows or [] if r and r[I_EPOCH] is not None and r[I_EPOCH] >= day_start]
             if not is_today:
-                self.month_rain.record(day, day_rain_mm(day_rows, day_start, end.timestamp()), settled)
+                self.daily.record(day, day_totals(day_rows, day_start, end.timestamp()), end.timestamp())
             payload = {
                 "station": {k: station[k] for k in ("label", "timezone", "elevation_m")},
                 "date": day.isoformat(),
@@ -536,8 +611,8 @@ class DayCache:
                 "current": current,
                 "obs": process_observations(day_rows, station["elevation_m"]),
             }
-            if current and current.get("rain_month_mm") is None:
-                ttl = min(ttl, 30)  # the month's earlier days are still loading
+            if current and (current.get("rain_month_mm") is None or current.get("rain_wy_mm") is None):
+                ttl = min(ttl, 30)  # earlier days are still loading
             self._entries[key] = {"payload": payload, "fetched": time.monotonic(), "ttl": ttl}
             # Drop days that have aged out of the archive window.
             oldest = (today - timedelta(days=ARCHIVE_DAYS)).isoformat()

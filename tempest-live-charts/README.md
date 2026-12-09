@@ -38,9 +38,13 @@ Above the charts, a **Current Conditions dashboard** (shown with
 colored like the temperature color table, plus feels like, dew point and
 humidity, and the day's high and low), wind (a compass with a green line
 toward where the wind comes from, gust, lull, and the day's peak gust), pressure (a 950-1050 mb dial with a gray needle for 3 hours ago, and
-the 3-hour trend), rain (today, rate, and the month so far, e.g. "Dec
-2026"), solar
-(W/m², UV, brightness) and lightning (strikes in 3 h, last strike).
+the 3-hour trend), rain (today, rate, the month so far, e.g. "Dec
+2026", and the water year from October 1, e.g. "WY 2027"), solar
+(W/m², UV, brightness, today's peak) and lightning (strikes in 3 h, last
+strike, today, the month so far). The month and water-year totals add up
+each earlier day, fetched once in the background; finished days are kept
+in `/var/lib/tempest-live-charts/daily_totals.json` (the unit's
+`StateDirectory=`) so a restart doesn't download them again.
 An image button next to the units switch saves the dashboard as a
 square 1080×1080 PNG. On phones and tablets every save button (dashboard
 and charts) opens the share sheet instead, where **Save Image** puts it
@@ -203,6 +207,8 @@ locations can stay; they cost nothing when idle.
 After `git pull`:
 
 - If `server.py` changed, run `systemctl restart tempest-live-charts`.
+- If `deploy/tempest-live-charts.service` changed, copy it to
+  `/etc/systemd/system/` and run `systemctl daemon-reload` before the restart.
 - If `static/hc-widget.js` changed, nothing else is needed. Browsers pick
   it up within 5 minutes.
 - If `deploy/nginx-locations.conf` changed, run `nginx -t && systemctl reload nginx`.
