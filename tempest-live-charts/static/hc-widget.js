@@ -661,6 +661,11 @@
     "#hc-widget .hc-dial { flex: none; width: 150px; height: 140px; }",
     "#hc-widget .hc-pdial { flex: none; width: 100px; height: 93px; }",
     "#hc-widget .hc-temp { flex-wrap: nowrap; gap: 10px 14px; }",
+    // Never overlap: the three temperature dials (and the two wind dials)
+    // shrink together when the tile is narrower than their full size.
+    "#hc-widget .hc-temp > .hc-dial, #hc-widget .hc-temp > .hc-tcol, #hc-widget .hc-sdials > svg, #hc-widget .hc-wrow > svg { flex: 0 1 auto; min-width: 0; }",
+    "#hc-widget .hc-temp > .hc-dial { height: auto; }",
+    "#hc-widget .hc-sdials, #hc-widget .hc-wrow { max-width: 100%; }",
     "#hc-widget .hc-tcol { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }",
     "#hc-widget .hc-sdials, #hc-widget .hc-wrow { display: flex; align-items: center; justify-content: center; gap: 8px 14px; }",
     "#hc-widget .hc-stack { gap: 6px; }",
