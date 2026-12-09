@@ -49,7 +49,9 @@ shows just the dashboard (true full screen where the browser allows it,
 otherwise a full-window overlay, as on iPhone), keeps the screen awake
 where supported, has a sun/moon button for dark mode (remembered; with no
 saved choice it follows the device's light/dark setting; saved images
-stay light), and refreshes every minute just after HH:MM:00. Adding
+stay light), shrinks everything to fit the window's height (an iPad
+with the browser's bars showing), and refreshes every minute just after
+HH:MM:00. Adding
 `?pdial=0` to the page address (or `data-pressure-dial="0"` on the
 widget) shows a plain pressure chip instead of the dial. These come from the API's `current` block. It's worked out from the
 station's readings, with Tempest's own station summary used for feels

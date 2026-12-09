@@ -627,16 +627,16 @@
     "#hc-widget .hc-dark .hc-units button.active { background: #2f6aa0; color: #fff; }",
     "#hc-widget .hc-dark .hc-export { background: #1d2125; border-color: #3a4047; color: #9cc4ea; }",
     "#hc-widget .hc-dark .hc-export:hover:not(:disabled) { background: #2a3036; }",
-    "#hc-widget .hc-fs .hc-top-title { font-size: clamp(20px, 2.6vw, 38px); }",
-    "#hc-widget .hc-fs .hc-top-sub { font-size: clamp(13px, 1.3vw, 19px); }",
-    "#hc-widget .hc-fs .hc-dash { gap: clamp(8px, 1.2vw, 18px); }",
-    "#hc-widget .hc-fs .hc-tile { padding: clamp(10px, 1.4vw, 22px); gap: clamp(6px, .8vw, 12px); }",
-    "#hc-widget .hc-fs .hc-tl { font-size: clamp(12px, 1.1vw, 16px); }",
-    "#hc-widget .hc-fs .hc-tline { font-size: clamp(13px, 1.35vw, 20px); }",
-    "#hc-widget .hc-fs .hc-tv, #hc-widget .hc-fs .hc-wind-col .hc-tv { font-size: clamp(22px, 2.9vw, 42px); }",
-    "#hc-widget .hc-fs .hc-dial { width: clamp(130px, 19vw, 290px); height: auto; }",
-    "#hc-widget .hc-fs .hc-compass { width: clamp(70px, 10vw, 160px); height: auto; }",
-    "#hc-widget .hc-fs .hc-pdial { width: clamp(110px, 13vw, 210px); height: auto; }",
+    "#hc-widget .hc-fs .hc-top-title { font-size: calc(var(--hck, 1) * clamp(20px, 2.6vw, 38px)); }",
+    "#hc-widget .hc-fs .hc-top-sub { font-size: calc(var(--hck, 1) * clamp(13px, 1.3vw, 19px)); }",
+    "#hc-widget .hc-fs .hc-dash { gap: calc(var(--hck, 1) * clamp(8px, 1.2vw, 18px)); }",
+    "#hc-widget .hc-fs .hc-tile { padding: calc(var(--hck, 1) * clamp(10px, 1.4vw, 22px)); gap: calc(var(--hck, 1) * clamp(6px, .8vw, 12px)); }",
+    "#hc-widget .hc-fs .hc-tl { font-size: calc(var(--hck, 1) * clamp(12px, 1.1vw, 16px)); }",
+    "#hc-widget .hc-fs .hc-tline { font-size: calc(var(--hck, 1) * clamp(13px, 1.35vw, 20px)); }",
+    "#hc-widget .hc-fs .hc-tv, #hc-widget .hc-fs .hc-wind-col .hc-tv { font-size: calc(var(--hck, 1) * clamp(22px, 2.9vw, 42px)); }",
+    "#hc-widget .hc-fs .hc-dial { width: calc(var(--hck, 1) * clamp(130px, 19vw, 290px)); height: auto; }",
+    "#hc-widget .hc-fs .hc-compass { width: calc(var(--hck, 1) * clamp(70px, 10vw, 160px)); height: auto; }",
+    "#hc-widget .hc-fs .hc-pdial { width: calc(var(--hck, 1) * clamp(96px, 11vw, 180px)); height: auto; }",
     "#hc-widget .hc-dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }",
     "@container (min-width: 640px) { #hc-widget .hc-dash { grid-template-columns: repeat(4, minmax(0, 1fr)); } }",
     "#hc-widget .hc-tile { background: #f7f6f2; border: 1px solid #e0ddd4; border-radius: 10px; padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }",
@@ -651,7 +651,7 @@
     "#hc-widget .hc-wind-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }",
     "#hc-widget .hc-compass { flex: none; width: 84px; height: 84px; }",
     "#hc-widget .hc-dial { flex: none; width: 150px; height: 140px; }",
-    "#hc-widget .hc-pdial { flex: none; width: 118px; height: 110px; }",
+    "#hc-widget .hc-pdial { flex: none; width: 100px; height: 93px; }",
     "#hc-widget .hc-uv { display: inline-block; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 5px; margin-left: 4px; }",
     "@container (max-width: 420px) { #hc-widget .hc-tile { padding: 10px 11px; } #hc-widget .hc-tv { font-size: 20px; } #hc-widget .hc-wind-col .hc-tv { font-size: 22px; } #hc-widget .hc-compass { width: 64px; height: 64px; } #hc-widget .hc-dial { width: 124px; height: 116px; } #hc-widget .hc-top-title { font-size: 18px; } }"
   ].join("\n");
@@ -691,6 +691,7 @@
       navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }).catch(function () {});
     updateFsButton();
     applyTheme();
+    fitFs();
     load(true);
   }
   function exitFullscreen() {
@@ -702,7 +703,24 @@
     if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
     updateFsButton();
     applyTheme();
+    fitFs();
     scheduleRefresh();
+  }
+  // Shrink everything in full screen until it fits the window's height
+  // (an iPad in landscape with the browser's bars showing is short).
+  var fitting = false;
+  function fitFs() {
+    if (!wrap || fitting) return;
+    fitting = true;
+    wrap.style.removeProperty("--hck");
+    if (state.fs) {
+      var k = 1;
+      for (var i = 0; i < 6 && wrap.scrollHeight > wrap.clientHeight + 1 && k > 0.5; i++) {
+        k = Math.max(0.5, k * Math.min(0.97, wrap.clientHeight / wrap.scrollHeight));
+        wrap.style.setProperty("--hck", k.toFixed(3));
+      }
+    }
+    fitting = false;
   }
   function updateFsButton() {
     fsBtn.innerHTML = state.fs ? FS_EXIT_ICON : FS_ICON;
@@ -996,6 +1014,7 @@
         : valueHtml(t.value) + linesHtml(t.lines));
     });
     dash.innerHTML = html;
+    fitFs();
   }
 
   // ---------- square PNG of the dashboard ----------
@@ -1183,7 +1202,11 @@
       var c = cards[state.kind], changed = (c.el.clientWidth < 520) !== c.narrow;
       if (changed) drawCharts(lastData);
     }, 200);
+    fitFs();
   });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", fitFs);
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(fitFs, 50); }); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFs);
 
   // Auto-refresh "Current" every 5 minutes while the page stays open. The
   // next fetch is timed to just after the server's 5-minute cache expires

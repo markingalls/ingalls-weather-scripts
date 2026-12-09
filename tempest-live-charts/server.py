@@ -80,6 +80,7 @@ ARCHIVE_DAYS = 7
 FORECAST_CACHE_SECONDS = 1800
 STATION_CACHE_SECONDS = 6 * 3600
 UPSTREAM_TIMEOUT = 20
+MONTH_FILL_WAIT_SECONDS = 8
 
 STATION_LABEL_OVERRIDES = {
     "Highland Hills": "Highland Hills (Hermiston)",
@@ -90,7 +91,7 @@ I_EPOCH, I_WIND_LULL, I_WIND_AVG, I_WIND_GUST, I_WIND_DIR = 0, 1, 2, 3, 4
 I_STATION_PRESSURE, I_AIR_TEMP, I_RH = 6, 7, 8
 I_LUX, I_UV, I_SOLAR, I_RAIN_MM = 9, 10, 11, 12
 I_STRIKE_KM, I_STRIKES = 14, 15
-I_DAY_RAIN, I_DAY_RAIN_FINAL = 18, 20
+I_DAY_RAIN, I_RAIN_FINAL_MM, I_DAY_RAIN_FINAL = 18, 19, 20
 
 # The dashboard's pressure trend and lightning count look back this far.
 # Early in the day that reaches before midnight, so those hours come from a
@@ -353,16 +354,19 @@ class Upstream:
 
 # ---------- per-day response cache ----------
 
-def day_rain_mm(rows):
-    """A finished day's rain total (mm) from its obs_st rows."""
-    rows = [r for r in rows or [] if r and r[I_EPOCH] is not None]
+def day_rain_mm(rows, start, end):
+    """A finished day's rain total (mm): the sum of its per-minute amounts,
+    Rain Check's corrected ones (field 19) where the day has them. Summing
+    the minutes, rather than reading the last row's running day total,
+    isn't thrown off by a row just past midnight, where that total has
+    already started over."""
+    rows = [r for r in rows or [] if r and r[I_EPOCH] is not None and start <= r[I_EPOCH] < end]
     if not rows:
         return None
-    for i in (I_DAY_RAIN_FINAL, I_DAY_RAIN):
-        v = field(rows[-1], i)
-        if v is not None:
-            return v
-    return sum(field(r, I_RAIN_MM) or 0 for r in rows)
+    final = [field(r, I_RAIN_FINAL_MM) for r in rows]
+    if any(v is not None for v in final):
+        return round(sum(v or 0 for v in final), 3)
+    return round(sum(field(r, I_RAIN_MM) or 0 for r in rows), 3)
 
 
 class MonthRain:
@@ -378,6 +382,7 @@ class MonthRain:
         self._days = {}  # date -> (mm or None, expires monotonic)
         self._guard = threading.Lock()
         self._filling = False
+        self._thread = None
 
     def record(self, day, mm, settled):
         ttl = ARCHIVE_CACHE_SECONDS if settled else CACHE_SECONDS_TODAY
@@ -396,10 +401,19 @@ class MonthRain:
             expired = [d for d, v in known.items() if v is not None and v[1] <= now]
             if (missing or expired) and not self._filling:
                 self._filling = True
-                threading.Thread(target=self._fill, args=(missing + expired, tz, device_id),
-                                 daemon=True).start()
+                self._thread = threading.Thread(target=self._fill, args=(missing + expired, tz, device_id),
+                                                daemon=True)
+                self._thread.start()
+            thread = self._thread
         if missing:
-            return None
+            # Give a first fill a few seconds, so the first view after a
+            # restart usually has the total rather than a dash.
+            if thread:
+                thread.join(MONTH_FILL_WAIT_SECONDS)
+            with self._guard:
+                known = {d: self._days.get(d) for d in days}
+            if any(v is None for v in known.values()):
+                return None
         return round(sum(v[0] or 0 for v in known.values()), 2)
 
     def _fill(self, days, tz, device_id):
@@ -414,7 +428,7 @@ class MonthRain:
                     log(f"month rain {day}: {e}")
                     continue
                 settled = time.time() > end.timestamp() + ARCHIVE_SETTLE_SECONDS
-                self.record(day, day_rain_mm(rows), settled)
+                self.record(day, day_rain_mm(rows, start.timestamp(), end.timestamp()), settled)
             log(f"month rain: fetched {len(days)} day(s)")
         finally:
             with self._guard:
@@ -509,7 +523,7 @@ class DayCache:
                                                 else round(earlier + (current["rain_today_mm"] or 0), 2))
             day_rows = [r for r in rows or [] if r and r[I_EPOCH] is not None and r[I_EPOCH] >= day_start]
             if not is_today:
-                self.month_rain.record(day, day_rain_mm(day_rows), settled)
+                self.month_rain.record(day, day_rain_mm(day_rows, day_start, end.timestamp()), settled)
             payload = {
                 "station": {k: station[k] for k in ("label", "timezone", "elevation_m")},
                 "date": day.isoformat(),
@@ -522,6 +536,8 @@ class DayCache:
                 "current": current,
                 "obs": process_observations(day_rows, station["elevation_m"]),
             }
+            if current and current.get("rain_month_mm") is None:
+                ttl = min(ttl, 30)  # the month's earlier days are still loading
             self._entries[key] = {"payload": payload, "fetched": time.monotonic(), "ttl": ttl}
             # Drop days that have aged out of the archive window.
             oldest = (today - timedelta(days=ARCHIVE_DAYS)).isoformat()
