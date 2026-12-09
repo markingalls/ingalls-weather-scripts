@@ -492,11 +492,10 @@
 
   // ---------- page state + rendering ----------
   var KIND_NAMES = { temp: "Temperature", wind: "Wind", pressure: "Pressure" };
-  var state = { mode: "current", archive: null, kind: "temp", units: "F", fs: false, dark: null, flipped: false };
+  var state = { mode: "current", archive: null, kind: "temp", units: "F", fs: false, dark: null, flipped: null };
   try {
     var savedKind = window.localStorage.getItem("hcKind"); if (KIND_NAMES[savedKind]) state.kind = savedKind;
     var savedUnits = window.localStorage.getItem("hcUnits"); if (savedUnits === "C" || savedUnits === "F") state.units = savedUnits;
-    state.flipped = window.localStorage.getItem("hcFlip") === "1";
     var savedDark = window.localStorage.getItem("hcDark"); if (savedDark === "1" || savedDark === "0") state.dark = savedDark === "1";
   } catch (e) {}
   var cache = {};           // date|"today" -> {data, at}
@@ -1200,7 +1199,9 @@
         { label: "Lightning",
           value: { main: c.strikes_3h === null || c.strikes_3h === undefined ? "\u2014" : String(c.strikes_3h), small: c.strikes_3h === null || c.strikes_3h === undefined ? "" : (c.strikes_3h === 1 ? "strike" : "strikes") + " in 3 h" },
           lines: [strikeLine, [N("Today "), B(strikeCount(c.strikes_today))], [N(monthName + " "), B(strikeCount(c.strikes_month))]],
-          flip: airTile }
+          flip: airTile,
+          // Air Quality is the side shown first on a day with no lightning
+          airFirst: c.strikes_today === 0 }
       ]
     };
   }
@@ -1309,7 +1310,10 @@
     return t.graphic ? graphicTile(t) : t.dial ? '<div class="hc-center">' + primsSvg(t.dial, "hc-pdial", t.label + " dial") + linesHtml(t.lines) + "</div>"
       : valueHtml(t.value) + linesHtml(t.lines);
   }
-  function shownFace(t) { return t.flip && state.flipped ? t.flip : t; }
+  // state.flipped: null follows the day (AQI first with no lightning today);
+  // a tap sets it for the rest of the visit.
+  function showingAir(t) { return state.flipped === null ? !!t.airFirst : state.flipped; }
+  function shownFace(t) { return t.flip && showingAir(t) ? t.flip : t; }
   function liveHtml(m) {
     var html = "";
     html += tile("Temperature", '<div class="hc-center hc-temp">' + primsSvg(m.temp.dial, "hc-dial", "Temperature dial") +
@@ -1328,8 +1332,8 @@
     return html;
   }
   function toggleFlip() {
-    state.flipped = !state.flipped;
-    try { window.localStorage.setItem("hcFlip", state.flipped ? "1" : "0"); } catch (e) {}
+    var t = lastModel && lastModel.tiles && lastModel.tiles.filter(function (x) { return x.flip; })[0];
+    state.flipped = !(t ? showingAir(t) : state.flipped);
     if (lastData) renderDashboard(lastData);
     var el = dash.querySelector("[data-flip]"); if (el) el.focus({ preventScroll: true });
   }

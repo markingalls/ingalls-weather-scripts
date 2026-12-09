@@ -61,12 +61,13 @@ Above the charts, a **Current Conditions dashboard** (shown with
   peak under it.
 - **Lightning:** strikes in 3 h, last strike, today, the month so far.
   When PurpleAir is set up (see below), **tapping the tile flips it to Air
-  Quality** and back (the browser remembers which side): a 0-500 US EPA
+  Quality** and back: a 0-500 US EPA
   AQI dial in the official category colors, the category, and the day's
   max and min with their times. The AQI is from PM2.5 with EPA's
   PurpleAir correction (the AirNow Fire and Smoke Map's), from the
   sensor's latest reading; max and min also use its 10-minute averages
-  since midnight.
+  since midnight. On a day with no lightning yet, Air Quality is the side
+  that shows first; a tap still flips it, for the rest of that visit.
 
 The month and water-year totals add up
 each earlier day, fetched once in the background; finished days are kept
