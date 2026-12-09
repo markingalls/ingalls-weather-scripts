@@ -160,24 +160,9 @@ workflows. Each project lives in its own directory with its own README.
   Current Conditions page, drawn in the visitor's browser from a small
   cached data API on the droplet (`images.ingallswx.com/api/tempest/day`,
   at most 5 minutes old, fetched only when someone is looking). Each chart
-  saves a square PNG. Replaces the three `tempest-*-chart` PNG cron jobs
-  below.
-- [`tempest-temp-chart/`](tempest-temp-chart/) — generates a styled
-  same-day temperature chart from a personal WeatherFlow Tempest station:
-  air temperature and dew point lines across the full 24-hour local
-  calendar day, with current-conditions readouts and the day's low and
-  high circled and labeled. Formerly deployed at `images.ingallswx.com/hermiston_temp.png`; retired from the droplet in favor of `tempest-live-charts/`.
-- [`tempest-wind-chart/`](tempest-wind-chart/) — sibling to
-  `tempest-temp-chart/`, same station and same styling: a wind speed
-  line plus gust dots across the full 24-hour local calendar day, with
-  current-conditions wind (direction + mph) and gust readouts and the
-  day's peak gust circled and labeled. Formerly deployed at `images.ingallswx.com/hermiston_wind.png`; retired from the droplet in favor of `tempest-live-charts/`.
-- [`tempest-pressure-chart/`](tempest-pressure-chart/) — sibling to
-  `tempest-temp-chart/`, same station and same styling: a sea-level
-  pressure line (station pressure reduced via the standard barometric
-  formula and the station's own elevation) across the full 24-hour local
-  calendar day, with a current-conditions pressure readout and the day's
-  high and low circled and labeled. Formerly deployed at `images.ingallswx.com/hermiston_pressure.png`; retired from the droplet in favor of `tempest-live-charts/`.
+  saves a square PNG. Replaced the old `tempest-temp-chart`,
+  `tempest-wind-chart` and `tempest-pressure-chart` PNG cron jobs, since
+  removed (they're in the git history).
 - [`pressure-gradient-chart/`](pressure-gradient-chart/) — generates
   styled multi-day (3 days by default) pressure-gradient charts between
   pairs of NWS stations (station A minus station B pressure), with a

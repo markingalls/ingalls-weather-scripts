@@ -181,26 +181,15 @@ Run all of these on the droplet as root.
    with the PNG `<img>` tags and the Same Time/Archive Date script) with
    the contents of `widget.html`, and update the page.
 
-6. **Retire the PNG jobs.** Delete the six Tempest lines:
+6. **Retire the PNG jobs.** Done December 2026: the six Tempest cron
+   lines and the old `hermiston_*.png` files were removed from the
+   droplet, and the `tempest-temp-chart`, `tempest-wind-chart` and
+   `tempest-pressure-chart` folders from this repo (still in the git
+   history).
 
-   - `publish_tempest.py`, `publish_wind.py` and `publish_pressure.py`
-     (every 5 minutes).
-   - `publish_daily.py`, `publish_wind_daily.py` and
-     `publish_pressure_daily.py` (hourly at :10).
-
-   Keep the `TEMPEST_API_KEY=` line if any other job still uses it.
-
-   ```bash
-   crontab -e
-   ```
-
-   The old `hermiston_*.png` files in `/var/www/images` then stop
-   updating. Leave them for a few days in case anything else embeds them,
-   then delete them.
-
-To **roll back**, put the old Custom HTML block back (WordPress keeps
-page revisions) and restore the cron lines. The service and nginx
-locations can stay; they cost nothing when idle.
+To **roll back**, restore the old folders from git history, put the old
+Custom HTML block back (WordPress keeps page revisions) and restore the
+cron lines.
 
 ## Updating later
 
