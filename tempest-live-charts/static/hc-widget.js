@@ -613,6 +613,7 @@
     "#hc-widget .hc-top-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }",
     "#hc-widget .hc-units { display: inline-flex; border: 1px solid #ccc; border-radius: 6px; overflow: hidden; }",
     "#hc-widget .hc-center { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px 20px; flex-wrap: wrap; }",
+    "#hc-widget .hc-center.hc-stack { flex-direction: column; }",
     "#hc-widget .hc-units button { border: 0; background: #f7f6f2; color: #333; font: inherit; font-size: 14px; padding: 6px 14px; cursor: pointer; }",
     "#hc-widget .hc-units button + button { border-left: 1px solid #ccc; }",
     "#hc-widget .hc-units button.active { background: #1a4d7a; color: #fff; font-weight: 600; }",
@@ -1065,6 +1066,7 @@
         ]
       },
       wind: {
+        stack: true,   // compass above the speed, at every width
         dir: card ? dir : null,
         value: { prefix: card ? card + " avg" : "avg", main: sms(a.wind_avg_ms),
                  colors: has(a.wind_avg_ms) ? chipColors(interpColor(a.wind_avg_ms, WIND_TABLE)) : null },
@@ -1138,7 +1140,7 @@
     if (!show) { dash.innerHTML = ""; return; }
     var m = lastModel, html = "";
     html += tile("Temperature", '<div class="hc-center">' + primsSvg(m.temp.dial, "hc-dial", "Temperature dial") + linesHtml(m.temp.lines) + "</div>", true);
-    html += tile("Wind", '<div class="hc-center">' + primsSvg(compassPrims(m.wind.dir), "hc-compass") +
+    html += tile("Wind", '<div class="hc-center' + (m.wind.stack ? " hc-stack" : "") + '">' + primsSvg(compassPrims(m.wind.dir), "hc-compass") +
       '<div class="hc-wind-col">' + valueHtml(m.wind.value) + linesHtml(m.wind.lines) + "</div></div>", true);
     m.tiles.forEach(function (t) {
       html += tile(t.label, t.dial ? '<div class="hc-center">' + primsSvg(t.dial, "hc-pdial", t.label + " dial") + linesHtml(t.lines) + "</div>"
