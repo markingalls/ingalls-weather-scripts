@@ -20,8 +20,8 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 NoNewPrivileges=yes
-# /var/lib/tempest-live-charts: the water year's finished daily rain and
-# lightning totals (daily_totals.json), so a restart doesn't re-download them.
+# /var/lib/tempest-live-charts: the finished daily rain and lightning
+# totals archive (daily_rain.csv), so a restart doesn't re-download them.
 StateDirectory=tempest-live-charts
 MemoryMax=200M
 CPUQuota=50%

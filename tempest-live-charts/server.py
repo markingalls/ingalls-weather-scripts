@@ -18,6 +18,8 @@ the meantime is served from memory. No visitors, no work.
     GET /api/tempest/aqi              today's PurpleAir AQI, max and min (only
                                       when configured; the page asks for it only
                                       while its AQI side is showing)
+    GET /api/tempest/rain             daily rain (mm) from the archive's first
+                                      day through today (Precipitation charts)
     GET /api/tempest/health           "ok" -- for a quick liveness check
 
 The response carries every series the three charts need (temperature, dew
@@ -31,7 +33,8 @@ Every Tempest request spans one day at most: longer requests come back as
 5-minute averages, not 1-minute readings. The month-to-date rain total
 and water-year rain and lightning totals fetch each earlier day of the
 water year once, in the background, and keep finished days in
-$STATE_DIRECTORY/daily_totals.json (systemd's StateDirectory=).
+$STATE_DIRECTORY/daily_rain.csv (systemd's StateDirectory=), a permanent
+daily archive back to the station's install date (or TEMPEST_ARCHIVE_START).
 
 Caching: today's data is kept CACHE_SECONDS_TODAY (5 minutes); a finished
 past day for ARCHIVE_CACHE_SECONDS (it no longer changes). The response's
@@ -46,6 +49,9 @@ reads it from .env next to this file):
     TEMPEST_API_KEY     required -- https://tempestwx.com/settings/tokens
     TEMPEST_STATION_ID  optional -- pin a station (default: the account's
                         first station with a Tempest "ST" device)
+    TEMPEST_ARCHIVE_START  optional YYYY-MM-DD -- first day of the daily
+                        rain archive (default: the day the station was
+                        created on Tempest)
     PURPLEAIR_API_KEY, PURPLEAIR_SENSOR_INDEX
                         optional -- with both set, today's "current" block
                         gets an "aqi" reading (the dashboard's flip side
@@ -60,6 +66,7 @@ virtualenv. Same observation processing as the old fetch_tempest.py
 scripts: Magnus-Tetens dew point, station-elevation barometric reduction
 to sea level, m/s -> mph.
 """
+import csv
 import json
 import math
 import os
@@ -326,6 +333,7 @@ class Upstream:
                         "elevation_m": (st.get("station_meta") or {}).get("elevation") or 0,
                         "name": name,
                         "label": STATION_LABEL_OVERRIDES.get(name, name),
+                        "created_epoch": st.get("created_epoch"),
                     }
                     with self._lock:
                         self._station, self._station_at = info, time.monotonic()
@@ -622,15 +630,17 @@ def water_year_start(day):
 
 
 class DailyTotals:
-    """Rain and lightning totals for each earlier day of the water year, for
-    the dashboard's month and water-year lines. Each past day is fetched
-    once (one day per request, newest first) in a background thread, so a
-    page view never waits on months of downloads; a total stays null until
-    every day it covers is in. A day is re-fetched while Rain Check may
-    still revise it (CACHE_SECONDS_TODAY while it settles, then hourly);
-    after FINAL_AFTER_SECONDS it's final, kept for good, and saved to
-    STATE_FILE (when the service has a state directory) so a restart
-    doesn't download the water year again."""
+    """Rain and lightning totals for every earlier day since the station
+    started (the archive), for the dashboard's month and water-year lines
+    and the Precipitation charts. Each past day is fetched once (one day
+    per request, newest first, so this month and water year come first) in
+    a background thread, so a page view never waits on years of downloads;
+    a total stays null until every day it covers is in. A day is
+    re-fetched while Rain Check may still revise it (CACHE_SECONDS_TODAY
+    while it settles, then hourly); after FINAL_AFTER_SECONDS it's final,
+    kept for good, and saved to STATE_FILE, a small CSV (date, rain_mm,
+    strikes; about 7 KB a year), so a restart doesn't download it again.
+    A day the station has no readings for is saved with empty values."""
 
     def __init__(self, upstream, state_file=None):
         self.upstream = upstream
@@ -642,53 +652,89 @@ class DailyTotals:
         self._load()
 
     def _load(self):
-        if not self.state_file or not os.path.exists(self.state_file):
+        if not self.state_file:
             return
-        try:
-            with open(self.state_file) as f:
-                saved = json.load(f)
-            for k, v in saved.items():
-                self._days[date.fromisoformat(k)] = (v, math.inf)
-            log(f"daily totals: loaded {len(saved)} day(s)")
-        except (OSError, ValueError) as e:
-            log(f"daily totals: could not read {self.state_file}: {e}")
+        # daily_totals.json is the older, water-year-only file
+        legacy = os.path.join(os.path.dirname(self.state_file), "daily_totals.json")
+        if os.path.exists(legacy):
+            try:
+                with open(legacy) as f:
+                    for k, v in json.load(f).items():
+                        self._days[date.fromisoformat(k)] = (v, math.inf)
+            except (OSError, ValueError) as e:
+                log(f"daily totals: could not read {legacy}: {e}")
+        if os.path.exists(self.state_file):
+            try:
+                with open(self.state_file, newline="") as f:
+                    for row in csv.DictReader(f):
+                        rain, strikes = row.get("rain_mm") or "", row.get("strikes") or ""
+                        self._days[date.fromisoformat(row["date"])] = (
+                            [float(rain), int(strikes or 0)] if rain != "" else None, math.inf)
+            except (OSError, ValueError, KeyError) as e:
+                log(f"daily totals: could not read {self.state_file}: {e}")
+        if self._days:
+            log(f"daily totals: loaded {len(self._days)} day(s)")
 
     def _save(self):
         if not self.state_file:
             return
         with self._guard:
-            final = {d.isoformat(): v[0] for d, v in self._days.items() if v[1] == math.inf}
+            final = sorted((d, v[0]) for d, v in self._days.items() if v[1] == math.inf)
         try:
             tmp = self.state_file + ".tmp"
-            with open(tmp, "w") as f:
-                json.dump(final, f, separators=(",", ":"))
+            with open(tmp, "w", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(["date", "rain_mm", "strikes"])
+                for d, v in final:
+                    w.writerow([d.isoformat(), "" if v is None else round(v[0], 3), "" if v is None else v[1]])
             os.replace(tmp, self.state_file)
         except OSError as e:
             log(f"daily totals: could not save: {e}")
 
     def record(self, day, totals, end_ts):
         age = time.time() - end_ts
-        ttl = (math.inf if age > FINAL_AFTER_SECONDS and totals is not None
+        ttl = (math.inf if age > FINAL_AFTER_SECONDS
                else ARCHIVE_CACHE_SECONDS / 6 if age > ARCHIVE_SETTLE_SECONDS else CACHE_SECONDS_TODAY)
         with self._guard:
             self._days[day] = (totals, time.monotonic() + ttl)
 
-    def totals(self, today, tz, device_id):
+    def wanted(self, today, archive_start):
+        """Every day the archive keeps: from the station's start (or this
+        water year's start, if earlier) through yesterday."""
+        first = min(archive_start or today, water_year_start(today))
+        return [first + timedelta(days=i) for i in range((today - first).days)]
+
+    def ensure_fill(self, today, tz, device_id, archive_start):
+        """Start the background download of any day still missing or due a
+        re-check, newest first. Returns the fill thread (or None)."""
+        now = time.monotonic()
+        with self._guard:
+            for d in [d for d in self._days if d >= today]:
+                self._days.pop(d, None)
+            todo = [d for d in reversed(self.wanted(today, archive_start))
+                    if d not in self._days or self._days[d][1] <= now]
+            if todo and not self._filling:
+                self._filling = True
+                self._thread = threading.Thread(target=self._fill, args=(todo, tz, device_id), daemon=True)
+                self._thread.start()
+            return self._thread
+
+    def series(self, today, archive_start):
+        """(first day, [rain mm or None per day through yesterday], days not
+        yet downloaded) for the Precipitation charts."""
+        days = self.wanted(today, archive_start)
+        with self._guard:
+            vals = [self._days.get(d) for d in days]
+        rain = [None if v is None or v[0] is None else round(v[0][0], 2) for v in vals]
+        return (days[0] if days else today), rain, sum(1 for v in vals if v is None)
+
+    def totals(self, today, tz, device_id, archive_start=None):
         """{"month": [rain, strikes] | None, "wy": [rain, strikes] | None}
         over the days before today."""
         wy_start = water_year_start(today)
         days = [wy_start + timedelta(days=i) for i in range((today - wy_start).days)]
         month_days = [d for d in days if d.month == today.month and d.year == today.year]
-        now = time.monotonic()
-        with self._guard:
-            for d in [d for d in self._days if d < wy_start or d >= today]:
-                self._days.pop(d, None)
-            todo = [d for d in reversed(days) if d not in self._days or self._days[d][1] <= now]
-            if todo and not self._filling:
-                self._filling = True
-                self._thread = threading.Thread(target=self._fill, args=(todo, tz, device_id), daemon=True)
-                self._thread.start()
-            thread = self._thread
+        thread = self.ensure_fill(today, tz, device_id, archive_start)
         # Give a first fill a few seconds (it starts with this month), so the
         # first view after a restart usually has the month total.
         deadline = time.monotonic() + DAILY_FILL_WAIT_SECONDS
@@ -730,6 +776,8 @@ class DailyTotals:
                 if n % 30 == 29:
                     self._save()
                 time.sleep(DAILY_FILL_PAUSE_SECONDS)  # go easy on the Tempest API
+                if n % 200 == 199:
+                    log(f"daily totals: {n + 1} of {len(days)} day(s) fetched")
             self._save()
             log(f"daily totals: fetched {len(days)} day(s)")
         finally:
@@ -742,10 +790,48 @@ class DayCache:
         self.upstream = upstream
         self.air = air
         state_dir = (os.environ.get("STATE_DIRECTORY") or os.environ.get("TEMPEST_STATE_DIR") or "").split(":")[0]
-        self.daily = DailyTotals(upstream, os.path.join(state_dir, "daily_totals.json") if state_dir else None)
+        self.daily = DailyTotals(upstream, os.path.join(state_dir, "daily_rain.csv") if state_dir else None)
         self._entries = {}  # date iso -> {"payload", "fetched", "ttl"}
         self._locks = {}
         self._guard = threading.Lock()
+
+    @staticmethod
+    def archive_start(station, tz):
+        """First day of the rain archive: TEMPEST_ARCHIVE_START (YYYY-MM-DD)
+        if set, otherwise the day the station was created on Tempest."""
+        env = os.environ.get("TEMPEST_ARCHIVE_START")
+        if env:
+            try:
+                return date.fromisoformat(env)
+            except ValueError:
+                log(f"TEMPEST_ARCHIVE_START={env!r} is not YYYY-MM-DD; ignored")
+        created = station.get("created_epoch")
+        return datetime.fromtimestamp(created, tz).date() if created else None
+
+    def rain(self):
+        """Daily rain (mm) from the archive's first day through today, for
+        the Precipitation charts. Returns (payload, seconds it may be cached)."""
+        station = self.upstream.station()
+        tz = ZoneInfo(station["timezone"])
+        today = datetime.now(tz).date()
+        start = self.archive_start(station, tz)
+        self.daily.ensure_fill(today, tz, station["device_id"], start)
+        today_mm, max_age = None, CACHE_SECONDS_TODAY
+        try:
+            payload, max_age = self.get(None)
+            today_mm = (payload.get("current") or {}).get("rain_today_mm")
+        except UpstreamError as e:
+            log(f"rain: today unavailable: {e}")
+            max_age = 60
+        first, rain, pending = self.daily.series(today, start)
+        return {
+            "station": {k: station[k] for k in ("label", "timezone")},
+            "start": first.isoformat(),
+            "today": today.isoformat(),
+            "rain_mm": rain + [None if today_mm is None else round(today_mm, 2)],
+            "pending": pending,  # days still downloading (null until they're in)
+            "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }, (min(max_age, 30) if pending else max_age)
 
     def _lock_for(self, key):
         with self._guard:
@@ -822,7 +908,7 @@ class DayCache:
                 if current and rain is not None:
                     current["rain_today_mm"] = rain
                 if current:
-                    earlier = self.daily.totals(day, tz, station["device_id"])
+                    earlier = self.daily.totals(day, tz, station["device_id"], self.archive_start(station, tz))
                     for span in ("month", "wy"):
                         e = earlier[span]
                         current[f"rain_{span}_mm"] = None if e is None else round(e[0] + (current["rain_today_mm"] or 0), 2)
@@ -836,7 +922,7 @@ class DayCache:
                 self.daily.record(day, day_totals(day_rows, day_start, end.timestamp()), end.timestamp())
                 daily = build_daily(day_rows, day_start, end.timestamp(), station["elevation_m"])
                 if daily:
-                    self.daily.totals(today, tz, station["device_id"])  # make sure the rest is loading
+                    self.daily.totals(today, tz, station["device_id"], self.archive_start(station, tz))  # make sure the rest is loading
                     through = self.daily.through(day)
                     daily["rain_month_mm"] = through["month"][0] if through["month"] else None
                     daily["rain_wy_mm"] = through["wy"][0] if through["wy"] else None
@@ -897,6 +983,16 @@ def make_handler(cache):
                 return self._send(200, b"ok\n", content_type="text/plain")
             if parsed.path == "/api/tempest/aqi":
                 return self._aqi()
+            if parsed.path == "/api/tempest/rain":
+                try:
+                    payload, max_age = cache.rain()
+                except UpstreamError as e:
+                    log(f"rain: {e}")
+                    return self._send(502, {"error": "station data is temporarily unavailable"})
+                except Exception as e:
+                    log(f"rain unexpected error: {type(e).__name__}: {e}")
+                    return self._send(500, {"error": "internal error"})
+                return self._send(200, payload, max_age=max_age)
             if parsed.path != "/api/tempest/day":
                 return self._send(404, {"error": "not found"})
             query = urllib.parse.parse_qs(parsed.query)

@@ -112,6 +112,99 @@
   }
   function lastReal(pts) { for (var i = pts.length - 1; i >= 0; i--) if (pts[i].y !== null) return pts[i]; return null; }
 
+  // ---------- precipitation: daily rain archive + PRISM normals ----------
+  // PRISM 1991-2020 daily precipitation normal (in) at the station, Jan 1 ..
+  // Dec 31 of a leap year (366 values), from the "Highland Hills
+  // Precipitation" page.
+  var NORMALS = [0.044, 0.044, 0.043, 0.043, 0.042, 0.041, 0.039, 0.039, 0.038, 0.038, 0.038, 0.039, 0.04, 0.04, 0.041, 0.04, 0.04, 0.04, 0.039, 0.039, 0.038, 0.038, 0.038, 0.038, 0.038, 0.037, 0.036, 0.035, 0.034, 0.034, 0.033, 0.033, 0.032, 0.032, 0.032, 0.031, 0.031, 0.03, 0.03, 0.03, 0.031, 0.031, 0.031, 0.031, 0.031, 0.031, 0.031, 0.031, 0.031, 0.031, 0.031, 0.031, 0.03, 0.029, 0.028, 0.028, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.026, 0.026, 0.026, 0.025, 0.025, 0.025, 0.025, 0.026, 0.026, 0.027, 0.027, 0.028, 0.028, 0.028, 0.027, 0.027, 0.027, 0.026, 0.026, 0.026, 0.025, 0.025, 0.024, 0.023, 0.023, 0.022, 0.022, 0.022, 0.023, 0.023, 0.024, 0.024, 0.025, 0.025, 0.025, 0.025, 0.026, 0.026, 0.026, 0.026, 0.026, 0.026, 0.026, 0.026, 0.026, 0.025, 0.025, 0.024, 0.025, 0.025, 0.025, 0.025, 0.025, 0.025, 0.024, 0.023, 0.023, 0.023, 0.023, 0.024, 0.025, 0.027, 0.028, 0.029, 0.03, 0.031, 0.032, 0.033, 0.034, 0.034, 0.034, 0.034, 0.034, 0.033, 0.032, 0.031, 0.03, 0.029, 0.028, 0.028, 0.027, 0.027, 0.027, 0.028, 0.029, 0.03, 0.03, 0.03, 0.03, 0.03, 0.029, 0.028, 0.027, 0.025, 0.024, 0.022, 0.02, 0.019, 0.017, 0.015, 0.014, 0.013, 0.012, 0.012, 0.012, 0.012, 0.012, 0.011, 0.011, 0.01, 0.01, 0.01, 0.009, 0.009, 0.008, 0.008, 0.007, 0.007, 0.006, 0.006, 0.005, 0.005, 0.005, 0.005, 0.005, 0.006, 0.006, 0.006, 0.005, 0.005, 0.005, 0.005, 0.004, 0.004, 0.004, 0.003, 0.003, 0.003, 0.003, 0.002, 0.002, 0.002, 0.002, 0.002, 0.002, 0.003, 0.003, 0.003, 0.003, 0.003, 0.004, 0.004, 0.004, 0.005, 0.005, 0.005, 0.005, 0.006, 0.006, 0.006, 0.006, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.006, 0.006, 0.006, 0.006, 0.006, 0.006, 0.006, 0.006, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.008, 0.008, 0.008, 0.009, 0.009, 0.01, 0.011, 0.011, 0.012, 0.011, 0.011, 0.011, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.009, 0.01, 0.01, 0.011, 0.012, 0.013, 0.015, 0.017, 0.018, 0.019, 0.02, 0.022, 0.022, 0.023, 0.024, 0.024, 0.025, 0.025, 0.026, 0.026, 0.026, 0.026, 0.026, 0.026, 0.027, 0.028, 0.03, 0.031, 0.032, 0.033, 0.033, 0.034, 0.034, 0.035, 0.036, 0.037, 0.038, 0.038, 0.037, 0.037, 0.035, 0.034, 0.033, 0.032, 0.031, 0.032, 0.033, 0.033, 0.033, 0.033, 0.033, 0.033, 0.033, 0.034, 0.034, 0.035, 0.035, 0.036, 0.036, 0.036, 0.035, 0.034, 0.033, 0.032, 0.031, 0.031, 0.031, 0.032, 0.032, 0.033, 0.034, 0.035, 0.035, 0.036, 0.035, 0.035, 0.035, 0.035, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.037, 0.039, 0.041, 0.043, 0.044, 0.045, 0.045, 0.045, 0.045, 0.044];
+  var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function normalIn(ms) {   // ms: UTC midnight of a calendar day
+    var dt = new Date(ms);
+    return NORMALS[Math.round((Date.UTC(2020, dt.getUTCMonth(), dt.getUTCDate()) - Date.UTC(2020, 0, 1)) / 86400000)];
+  }
+  function todayMs() { var p = todayYMD().split("-"); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function ymd(ms) { var dt = new Date(ms); return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() }; }
+
+  // The daily series is fetched only while the Precipitation chart is
+  // showing, and again after 5 minutes (today's total moves).
+  var API_RAIN = API.replace(/\/day$/, "/rain");
+  var rain = { data: null, startMs: 0, due: 0, busy: false };
+  function ensureRain() {
+    if (rain.busy || Date.now() < rain.due) return;
+    rain.busy = true;
+    fetch(API_RAIN, { mode: "cors", cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        rain.data = j; rain.startMs = ymdToUTCDate(j.start).getTime();
+        rain.due = Date.now() + (j.pending ? 30 : 300) * 1000;
+      })
+      .catch(function () { rain.due = Date.now() + 60 * 1000; })
+      .then(function () {
+        rain.busy = false;
+        if (state.kind === "precip") { renderControls(); if (lastData) drawCharts(lastData); }
+      });
+  }
+
+  // The period picked in the Month / Water Year controls (default: the
+  // current month and water year), and what the dropdowns can offer.
+  function wyOf(y, m) { return m >= 10 ? y + 1 : y; }
+  function precipRange() {
+    var t = ymd(todayMs()), s = rain.data ? ymd(rain.startMs) : t;
+    return { first: s, today: t };
+  }
+  function precipPeriod() {
+    var R = precipRange(), t = R.today, p = state.precip;
+    if (p.kind === "wy") {
+      var wy = p.wy || wyOf(t.y, t.m);
+      return { kind: "wy", start: { y: wy - 1, m: 10, d: 1 }, end: { y: wy, m: 9, d: 30 }, name: "Water Year " + wy, slug: "wy" + wy };
+    }
+    var y = p.y || t.y, m = p.m || t.m;
+    return { kind: "month", start: { y: y, m: m, d: 1 }, end: { y: y, m: m, d: new Date(Date.UTC(y, m, 0)).getUTCDate() },
+             name: MONTH_NAMES[m - 1] + " " + y, slug: y + "-" + (m < 10 ? "0" : "") + m };
+  }
+  function precipSelect(label, options, value, onChange) {
+    var sel = document.createElement("select"); sel.className = "hc-sel"; sel.setAttribute("aria-label", label);
+    options.forEach(function (o) {
+      var op = document.createElement("option"); op.value = String(o[0]); op.textContent = o[1];
+      if (String(o[0]) === String(value)) op.selected = true;
+      sel.appendChild(op);
+    });
+    sel.addEventListener("change", function () { onChange(sel.value); });
+    return sel;
+  }
+  function renderPrecipControls(timeRow, arcRow, arcLbl) {
+    var R = precipRange(), t = R.today, f = R.first, p = state.precip;
+    [["month", "Month"], ["wy", "Water Year"]].forEach(function (k) {
+      var b = document.createElement("button"); b.type = "button";
+      b.className = "hc-btn" + (p.kind === k[0] ? " active" : ""); b.textContent = k[1];
+      b.setAttribute("aria-pressed", p.kind === k[0] ? "true" : "false");
+      b.addEventListener("click", function () { if (p.kind === k[0]) return; p.kind = k[0]; renderControls(); if (lastData) drawCharts(lastData); });
+      timeRow.appendChild(b);
+    });
+    arcLbl.style.display = ""; arcRow.style.display = ""; arcRow.innerHTML = "";
+    arcLbl.textContent = p.kind === "wy" ? "Water Year" : "Month";
+    function redraw() { renderControls(); if (lastData) drawCharts(lastData); }
+    if (p.kind === "wy") {
+      var wys = [];
+      for (var w = wyOf(t.y, t.m); w >= wyOf(f.y, f.m); w--) {
+        var partial = w === wyOf(f.y, f.m) && !(f.m === 10 && f.d === 1);
+        wys.push([w, "Water Year " + w + (partial ? " (from " + fmtShort.format(new Date(Date.UTC(f.y, f.m - 1, f.d))) + ")" : "")]);
+      }
+      arcRow.appendChild(precipSelect("Water year", wys, p.wy || wyOf(t.y, t.m), function (v) { p.wy = +v; redraw(); }));
+    } else {
+      var y = p.y || t.y, years = [], months = [];
+      for (var yy = t.y; yy >= f.y; yy--) years.push([yy, String(yy)]);
+      for (var mm = 1; mm <= 12; mm++) {
+        if ((y === f.y && mm < f.m) || (y === t.y && mm > t.m)) continue;
+        months.push([mm, MONTH_NAMES[mm - 1]]);
+      }
+      var m = p.m || t.m;
+      if (!months.some(function (o) { return o[0] === m; })) { m = months.length ? months[months.length - 1][0] : t.m; p.m = m; }
+      arcRow.appendChild(precipSelect("Month", months, m, function (v) { p.m = +v; redraw(); }));
+      arcRow.appendChild(precipSelect("Year", years, y, function (v) { p.y = +v; redraw(); }));
+    }
+  }
+
   // ---------- per-chart definitions ----------
   // Each returns everything both the on-screen chart and the square export need.
   var KINDS = {
@@ -199,9 +292,88 @@
         stats: d.is_today && cur ? [{ label: "Current\nPressure", value: cur.y.toFixed(1) + " mb", colors: chipColors(interpColor(cur.y * 100, PRESSURE_TABLE)) }] : [],
         last: cur
       };
+    },
+    // Cumulative precipitation for a month or water year: the station's
+    // daily rain (from /api/tempest/rain) added up, against the PRISM
+    // 1991-2020 daily normal added up from the same first day.
+    precip: function (d) {
+      var P = precipPeriod(), C = metric(), u = C ? " mm" : " in", digits = C ? 1 : 2;
+      var cv = function (inch) { return C ? inch * 25.4 : inch; };
+      var r = rain.data, label = d.station.label;
+      var days = [], t, end = Date.UTC(P.end.y, P.end.m - 1, P.end.d);
+      for (t = Date.UTC(P.start.y, P.start.m - 1, P.start.d); t <= end; t += 86400000) days.push(t);
+      var vals = days.map(function (ms) {
+        if (!r) return null;
+        var i = Math.round((ms - rain.startMs) / 86400000);
+        return i >= 0 && i < r.rain_mm.length ? r.rain_mm[i] : null;
+      });
+      var first = -1, last = -1;
+      vals.forEach(function (v, i) { if (v !== null && v !== undefined) { if (first < 0) first = i; last = i; } });
+      var obs = [], norm = [], ao = 0, an = 0, missing = 0;
+      days.forEach(function (ms, i) {
+        if (first >= 0 && i >= first) { an += normalIn(ms); norm.push({ x: ms, y: cv(an) }); }
+        if (first >= 0 && i >= first && i <= last) {
+          if (vals[i] === null || vals[i] === undefined) missing++;
+          ao += (vals[i] || 0) / 25.4; obs.push({ x: ms, y: cv(ao) });
+        }
+      });
+      var hasData = last >= 0, o = hasData ? obs[obs.length - 1].y : null, n = hasData ? norm[last - first].y : null;
+      var full = norm.length ? norm[norm.length - 1].y : null, pct = n > 0 ? Math.round(o / n * 100) : null;
+      var top = Math.max(o || 0, full || 0, C ? 5 : 0.2) * 1.08;
+      var step = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100].map(function (k) { return C ? k * 5 : k; })
+        .filter(function (k) { return top / k <= 7; })[0] || (C ? 250 : 10);
+      function f(v) { return v.toFixed(digits); }
+      function signed(v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(digits); }
+      var lastMs = hasData ? days[last] : null, isToday = lastMs !== null && lastMs === todayMs();
+      var notes = [];
+      if (hasData) {
+        notes.push("Through " + fmtShort.format(new Date(lastMs)) + (isToday ? " (today, so far)" : "") + ". Full " +
+          (P.kind === "wy" ? "water-year" : "month") + " normal: " + f(full) + u + ".");
+        if (first > 0) notes.push("Both lines start " + fmtShort.format(new Date(days[first])) + ", the first day of station records.");
+        if (missing && rain.data && rain.data.pending) notes.push("Earlier days are still downloading; the totals will fill in shortly.");
+        else if (missing) notes.push(missing + (missing === 1 ? " day has" : " days have") + " no station readings and count as 0.");
+      }
+      notes.push("Normal: PRISM Climate Group (Oregon State University) 1991–2020 daily normals, 800 m grid at the station.");
+      var pctColors = pct === null ? null : pct < 75 ? { bg: "#8c510a", fg: "#fff" } : pct > 125 ? { bg: "#01665e", fg: "#fff" } : { bg: "#e0ddd4", fg: "#000" };
+      return {
+        title: P.name + " Precipitation — " + label,
+        sub: "Tempest station vs 1991–2020 normal, accumulated" +
+          (rain.data ? " • Updated: " + hm(Date.parse(rain.data.fetched_at) / 1000) + " PT" : ""),
+        fileName: "hermiston-precipitation-" + P.slug + "-" + (C ? "mm" : "in") + ".png",
+        yTitle: "Accumulated Precipitation (" + u.trim() + ")", unit: u, digits: digits,
+        hasData: hasData,
+        emptyText: !rain.data ? "Loading station rain…" : "No station rain logged for this period",
+        x: {
+          min: days[0], max: days[days.length - 1], title: "Date",
+          fmt: function (v) { return fmtShort.format(new Date(v)); },
+          tip: function (v) { return fmtShort.format(new Date(v)); },
+          ticks: function (narrow) {
+            return days.filter(function (ms) {
+              var dt = new Date(ms), dd = dt.getUTCDate(), mm = dt.getUTCMonth() + 1;
+              if (P.kind === "month") return (dd - 1) % (narrow ? 7 : 4) === 0;
+              return dd === 1 && (narrow ? [10, 1, 4, 7] : [10, 12, 2, 4, 6, 8]).indexOf(mm) >= 0;
+            });
+          }
+        },
+        y: { min: 0, max: Math.ceil(top / step - 1e-9) * step, step: step,
+             fmt: function (v) { return String(Math.round(v * 100) / 100); } },
+        datasets: [
+          { label: "Tempest (Highland Hills)", data: obs, borderColor: BLUE, backgroundColor: BLUE, borderWidth: 2.6, order: 1 },
+          { label: "1991–2020 normal", data: norm, borderColor: GREEN, backgroundColor: GREEN, borderWidth: 2.0, order: 2 }
+        ],
+        markers: [],
+        labelBox: true,
+        caption: notes.join(" "),
+        stats: hasData ? [
+          { label: "Station\nTotal", value: f(o) + u, colors: { bg: BLUE, fg: "#fff" } },
+          { label: "Normal\nto Date", value: f(n) + u, colors: { bg: GREEN, fg: "#fff" } },
+          { label: "Percent\nof Normal", value: pct === null ? "N/A" : pct + "%", prefix: signed(o - n) + u, colors: pctColors }
+        ] : [],
+        last: hasData ? obs[obs.length - 1] : null
+      };
     }
   };
-  var ORDER = ["temp", "wind", "pressure"];
+  var ORDER = ["temp", "wind", "pressure", "precip"];
 
   // ---------- Chart.js plugins (drawn on top of the data) ----------
   var logoImg = null;
@@ -350,11 +522,12 @@
         layout: { padding: { top: 4 * s, right: 8 * s } },
         scales: {
           x: {
-            type: "linear", min: d.day_start * 1000, max: d.day_end * 1000,
+            type: "linear", min: def.x ? def.x.min : d.day_start * 1000, max: def.x ? def.x.max : d.day_end * 1000,
             grid: { display: false }, border: { color: "#000", width: s },
-            title: { display: !narrow, text: "Time", color: INK, font: titleFont },
-            ticks: { color: INK2, font: tickFont, maxRotation: 0, autoSkip: false, callback: function (v) { return hm(v / 1000); } },
+            title: { display: !narrow, text: def.x ? def.x.title : "Time", color: INK, font: titleFont },
+            ticks: { color: INK2, font: tickFont, maxRotation: 0, autoSkip: false, callback: function (v) { return def.x ? def.x.fmt(v) : hm(v / 1000); } },
             afterBuildTicks: function (axis) {
+              if (def.x) { axis.ticks = def.x.ticks(narrow).map(function (v) { return { value: v }; }); return; }
               var ticks = [];
               for (var t = d.day_start; t <= d.day_end; t += 3600) if (localHour(t) % stepH === 0) ticks.push({ value: t * 1000 });
               axis.ticks = ticks;
@@ -365,7 +538,7 @@
             grid: { color: GRID, lineWidth: 0.9 * s, drawTicks: true },
             border: { color: "#000", width: s },
             title: { display: true, text: def.yTitle, color: INK, font: titleFont },
-            ticks: { color: INK2, font: tickFont, stepSize: def.y.step, callback: function (v) { return String(Math.round(v * 10) / 10); } }
+            ticks: { color: INK2, font: tickFont, stepSize: def.y.step, callback: function (v) { return def.y.fmt ? def.y.fmt(v) : String(Math.round(v * 10) / 10); } }
           }
         },
         plugins: {
@@ -376,17 +549,17 @@
           tooltip: {
             enabled: opts.responsive, position: "hcPrimary",
             callbacks: {
-              title: function (items) { return items.length ? hm(items[0].parsed.x / 1000) : ""; },
+              title: function (items) { return items.length ? (def.x ? def.x.tip(items[0].parsed.x) : hm(items[0].parsed.x / 1000)) : ""; },
               label: function (item) {
-                return item.dataset.label + ": " + item.parsed.y.toFixed(1) + def.unit;
+                return item.dataset.label + ": " + item.parsed.y.toFixed(def.digits || 1) + def.unit;
               }
             }
           },
           hcOverlay: {
             scale: s, markers: def.hasData ? def.markers : [], labelBox: def.labelBox,
             labelSize: (narrow ? 10.5 : 12) * s, showLogo: opts.showLogo,
-            nowX: d.is_today && def.last ? def.last.x : null,
-            hasData: def.hasData, emptyText: d.is_today ? "No observations yet today" : "No observations that day"
+            nowX: d.is_today && def.last && !def.x ? def.last.x : null,
+            hasData: def.hasData, emptyText: def.emptyText || (d.is_today ? "No observations yet today" : "No observations that day")
           }
         }
       },
@@ -411,7 +584,7 @@
     ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
 
     fitFont(ctx, def.title, "700", 42, S - 2 * M); ctx.fillStyle = INK; ctx.fillText(def.title, M, 92);
-    ctx.font = "400 24px " + FONT; ctx.fillStyle = INK2; ctx.fillText(subtitle, M, 132);
+    ctx.font = "400 24px " + FONT; ctx.fillStyle = INK2; ctx.fillText(def.sub || subtitle, M, 132);
 
     var top = 160;
     if (def.stats.length) {
@@ -451,7 +624,7 @@
     ctx.font = "400 20px " + FONT; ctx.fillStyle = INK2; ctx.textAlign = "center";
     ctx.fillText("Ingalls Weather", S / 2, S - 26);
 
-    saveCanvas(out, "hermiston-" + (kind === "temp" ? "temperature" : kind) + "-" + d.date + ".png");
+    saveCanvas(out, def.fileName || "hermiston-" + (kind === "temp" ? "temperature" : kind) + "-" + d.date + ".png");
   }
   // Phones and tablets get the system share sheet, whose "Save Image" puts
   // the picture in Photos; computers download the file. The PNG is built
@@ -491,8 +664,9 @@
   }
 
   // ---------- page state + rendering ----------
-  var KIND_NAMES = { temp: "Temperature", wind: "Wind", pressure: "Pressure" };
-  var state = { mode: "current", archive: null, kind: "temp", units: "F", fs: false, dark: null, flipped: null };
+  var KIND_NAMES = { temp: "Temperature", wind: "Wind", pressure: "Pressure", precip: "Precipitation" };
+  var state = { mode: "current", archive: null, kind: "temp", units: "F", fs: false, dark: null, flipped: null,
+                precip: { kind: "month", y: null, m: null, wy: null } };   // null: the current month / water year
   try {
     var savedKind = window.localStorage.getItem("hcKind"); if (KIND_NAMES[savedKind]) state.kind = savedKind;
     var savedUnits = window.localStorage.getItem("hcUnits"); if (savedUnits === "C" || savedUnits === "F") state.units = savedUnits;
@@ -512,12 +686,13 @@
       el.innerHTML = '<div class="hc-head"><div class="hc-titles"><h3 class="hc-title"></h3><div class="hc-sub"></div></div>' +
         '<button type="button" class="hc-export" disabled title="Save square image" aria-label="Save square image">' + ICON + '</button></div>' +
         '<div class="hc-stats"></div><div class="hc-plot"><canvas role="img"></canvas><div class="hc-msg"></div></div>' +
-        '<div class="hc-foot">Ingalls Weather</div>';
+        '<p class="hc-cap" style="display:none"></p><div class="hc-foot">Ingalls Weather</div>';
       wrap.appendChild(el);
       var card = { el: el, chart: null, narrow: null,
         title: el.querySelector(".hc-title"), sub: el.querySelector(".hc-sub"), stats: el.querySelector(".hc-stats"),
         canvas: el.querySelector("canvas"), msg: el.querySelector(".hc-msg"), btn: el.querySelector(".hc-export") };
       card.btn.addEventListener("click", function () { if (lastData) exportSquare(kind, lastData, lastSubtitle); });
+      card.cap = el.querySelector(".hc-cap");
       cards[kind] = card;
     });
   }
@@ -558,9 +733,11 @@
       var card = cards[kind];
       card.el.style.display = kind === state.kind ? "" : "none";
       if (kind !== state.kind) { if (card.chart) { card.chart.destroy(); card.chart = null; } return; }
+      if (kind === "precip") ensureRain();
       var def = KINDS[kind](d);
       card.title.textContent = def.title;
-      card.sub.textContent = lastSubtitle;
+      card.sub.textContent = def.sub || lastSubtitle;
+      card.cap.textContent = def.caption || ""; card.cap.style.display = def.caption ? "" : "none";
       card.canvas.setAttribute("aria-label", def.title + ", " + lastSubtitle);
       renderStats(card, def.stats);
       card.btn.disabled = !def.hasData;
@@ -660,6 +837,9 @@
     "#hc-widget .hc-compass { flex: none; width: 84px; height: 84px; }",
     "#hc-widget .hc-dial { flex: none; width: 150px; height: 140px; }",
     "#hc-widget .hc-pdial { flex: none; width: 100px; height: 93px; }",
+    "#hc-widget select.hc-sel { border: 1px solid #ccc; background: #f7f6f2; color: #333; padding: 8px 30px 8px 12px; border-radius: 6px; font: inherit; font-size: 14px; cursor: pointer; -webkit-appearance: none; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 11px center; background-size: 11px 8px; }",
+    "#hc-widget select.hc-sel:hover { background-color: #e9e7e0; }",
+    "#hc-widget .hc-cap { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.45; color: #5a584f; }",
     "#hc-widget .hc-temp { flex-wrap: nowrap; gap: 10px 14px; }",
     // Never overlap: the three temperature dials (and the two wind dials)
     // shrink together when the tile is narrower than their full size.
@@ -1613,9 +1793,18 @@
       b.setAttribute("aria-pressed", state.kind === k ? "true" : "false");
       b.addEventListener("click", function () {
         if (state.kind === k) return;
+        var wasPrecip = state.kind === "precip";
         state.kind = k;
         try { window.localStorage.setItem("hcKind", k); } catch (e) {}
         renderKindRow();
+        if (k === "precip" || wasPrecip) {
+          // Precipitation picks its own month / water year; the dashboard
+          // above shows current conditions meanwhile.
+          var modeWas = state.mode;
+          if (k === "precip") state.mode = "current";
+          renderControls();
+          if (modeWas !== state.mode) { load(false); return; }
+        }
         if (lastData) drawCharts(lastData);
         else ORDER.forEach(function (kk) { cards[kk].el.style.display = kk === k ? "" : "none"; });
       });
@@ -1627,6 +1816,10 @@
     var timeRow = document.getElementById("hc-time-row");
     var arcRow = document.getElementById("hc-archive-row"), arcLbl = document.getElementById("hc-archive-label");
     timeRow.innerHTML = "";
+    var timeLbl = timeRow.previousElementSibling;
+    if (timeLbl) timeLbl.textContent = state.kind === "precip" ? "Period" : "Time";
+    if (state.kind === "precip") { renderPrecipControls(timeRow, arcRow, arcLbl); return; }
+    arcLbl.textContent = "Archive Date";
     [["current", "Current"], ["archive", "Archive"]].forEach(function (t) {
       var b = document.createElement("button"); b.type = "button";
       b.className = "hc-btn" + (state.mode === t[0] ? " active" : ""); b.textContent = t[1];

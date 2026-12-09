@@ -1,7 +1,8 @@
 # tempest-live-charts
 
 Live, interactive Chart.js versions of the Hermiston Tempest charts
-(temperature and dew point, wind and gusts, sea-level pressure) for
+(temperature and dew point, wind and gusts, sea-level pressure, and
+accumulated precipitation against normal) for
 <https://ingallswx.com/graphics/current-conditions/>. This replaces the
 `tempest-temp-chart`, `tempest-wind-chart` and `tempest-pressure-chart`
 PNG cron jobs, which rebuilt six images every 5 minutes and every hour
@@ -71,8 +72,12 @@ Above the charts, a **Current Conditions dashboard** (shown with
 
 The month and water-year totals add up
 each earlier day, fetched once in the background; finished days are kept
-in `/var/lib/tempest-live-charts/daily_totals.json` (the unit's
-`StateDirectory=`) so a restart doesn't download them again.
+in `/var/lib/tempest-live-charts/daily_rain.csv` (the unit's
+`StateDirectory=`) so a restart doesn't download them again. That file
+is a permanent daily archive (`date,rain_mm,strikes`, one line a day,
+about 7 KB a year) going back to the station's install date; it feeds
+the Precipitation chart's archive menus. An older `daily_totals.json` is
+read once and folded into it.
 An image button next to the units switch saves the dashboard as a
 square 1080×1080 PNG. On phones and tablets every save button (dashboard
 and charts) opens the share sheet instead, where **Save Image** puts it
@@ -139,6 +144,10 @@ chart and the logo.
 - `GET /api/tempest/aqi`: today's AQI, max and min from PurpleAir
   (404 when it isn't set up). The page calls it only while the AQI side
   is showing.
+- `GET /api/tempest/rain`: daily rain in mm from the archive start
+  through today (`start`, `today`, `rain_mm`, with `null` for a day
+  without data, and `pending`, the days still downloading), for the
+  Precipitation chart.
 - `GET /api/tempest/health`: returns `ok`.
 
 The day response has the station label, the day's start and end (epoch
@@ -232,6 +241,26 @@ Run all of these on the droplet as root.
 To **roll back**, restore the old folders from git history, put the old
 Custom HTML block back (WordPress keeps page revisions) and restore the
 cron lines.
+
+## Precipitation chart
+
+The fourth button in the chart row, **Precipitation**, plots the
+station's accumulated rain (blue) against the PRISM 1991-2020 daily
+normal at the station (green), like the old "Highland Hills
+Precipitation" page. With it selected the Time row reads **Period:
+Month | Water Year**, and drop-down menus pick the month and year (or
+the water year, October 1 to September 30). The default is the current
+month and water year. Above the chart: Station Total, Normal to Date,
+and Percent of Normal with the difference (brown under 75%, teal over
+125%). The caption under it says how far the data goes and the full
+period's normal. The save button names the file e.g.
+`hermiston-precipitation-2026-12-in.png`.
+
+The chart reads `GET /api/tempest/rain`. The first time the new server
+starts it downloads every day since the station was installed, one day
+at a time in the background (a few minutes; the chart shows what it has
+and fills in as it goes). Set `TEMPEST_ARCHIVE_START=YYYY-MM-DD` in
+`.env` to start the archive at another date.
 
 ## Air quality (PurpleAir)
 
