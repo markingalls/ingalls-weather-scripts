@@ -39,7 +39,8 @@ Above the charts, a **Current Conditions dashboard** (shown with
 - **Temperature:** a dial from -40 to 120 °F (-40 to 50 °C), colored
   like the temperature color table, with two smaller dials beside it for
   dew point (-20 to 80 °F / -30 to 30 °C, dew point colors) and relative
-  humidity (0-100%), and under those the day's `H: 46.4° at 14:35` and
+  humidity (0-100%). Each dial shows its unit (°F/°C, %) inside, above
+  the number, as the wind and pressure dials do. Under those are the day's `H: 46.4° at 14:35` and
   `L: 32.8° at 06:10`.
 - **Wind:** a compass with a green line toward where the wind comes from
   and the bearing (e.g. `245°`) under the center dot, drawn over the
@@ -50,12 +51,13 @@ Above the charts, a **Current Conditions dashboard** (shown with
   gust is underneath.
 - **Pressure:** a 950-1050 mb dial with a gray needle for 3 hours ago,
   and the 3-hour trend.
-- **Rain:** three gauges: today (0-0.5 in / 0-12 mm), and smaller ones
-  for the month so far (0-2 in / 0-50 mm) and the water year from
+- **Rain:** three gauges the same height: today (0-0.5 in / 0-12 mm),
+  and narrower ones for the month so far (0-2 in / 0-50 mm) and the water year from
   October 1, e.g. "WY 2027" (0-10 in / 0-250 mm). Each top goes up to the
   next round number when a total passes it. The rain rate shows only
   while it's raining.
-- **Solar:** a 0-1200 W/m² dial (higher if needed), with UV and today's
+- **Solar:** a 0-1200 W/m² dial (higher if needed), gray through red
+  and orange to white at 1150, with UV and today's
   peak under it.
 - **Lightning:** strikes in 3 h, last strike, today, the month so far.
   When PurpleAir is set up (see below), **tapping the tile flips it to Air

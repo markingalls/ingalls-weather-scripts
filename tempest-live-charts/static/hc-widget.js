@@ -892,7 +892,7 @@
       isMajor: function (v) { return (v + 40) % major === 0 || v === (C ? 50 : 120) || v === 0; },
       isLabel: function (v) { return (v + 40) % major === 0 || v === 0; },
       col: function (v) { return "rgb(" + interpColor(C ? v + 273.15 : fToK(v), TEMP_TABLE).map(Math.round).join(",") + ")"; },
-      value: t, reading: t === null ? "" : (Math.round(t * 10) / 10).toFixed(1) + (C ? "\u00b0C" : "\u00b0F")
+      value: t, reading: t === null ? "" : (Math.round(t * 10) / 10).toFixed(1), unitLabel: C ? "\u00b0C" : "\u00b0F", unitSize: 9
     });
   }
   // Almanac versions: the day's low..high, with the high over the low in the middle.
@@ -945,7 +945,7 @@
       isMajor: function (v) { return C ? v % 10 === 0 : v % 20 === 0; },
       isLabel: function (v) { return C ? ((v % 20) + 20) % 20 === 10 : v % 40 === 0 || v === -20; },
       col: function (v) { return "rgb(" + interpColor(C ? v + 273.15 : fToK(v), DEW_TABLE).map(Math.round).join(",") + ")"; },
-      value: t, reading: t === null ? "" : (Math.round(t * 10) / 10).toFixed(1) + "\u00b0", readingSize: 21,
+      value: t, reading: t === null ? "" : (Math.round(t * 10) / 10).toFixed(1), readingSize: 21, unitLabel: C ? "\u00b0C" : "\u00b0F", unitSize: 11,
       empty: "\u2014", caption: "Dew Point"
     });
   }
@@ -956,7 +956,7 @@
       isMajor: function (v) { return v % 50 === 0; },
       isLabel: function (v) { return v % 50 === 0; },
       col: function (v) { return "rgb(" + interpColor(v, RH_TABLE).map(Math.round).join(",") + ")"; },
-      value: rh === null || rh === undefined ? null : rh, reading: rh === null || rh === undefined ? "" : Math.round(rh) + "%", readingSize: 21,
+      value: rh === null || rh === undefined ? null : rh, reading: rh === null || rh === undefined ? "" : String(Math.round(rh)), readingSize: 21, unitLabel: "%", unitSize: 11,
       empty: "\u2014", caption: "Humidity"
     });
   }
@@ -978,7 +978,8 @@
     });
   }
   // Solar radiation, 0-1200 W/m2 unless it reads higher.
-  var SOLAR_TABLE = [[0, [70, 72, 92]], [200, [150, 130, 60]], [500, [235, 185, 20]], [800, [245, 135, 10]], [1100, [215, 60, 20]]];
+  var SOLAR_TABLE = [[0, [110, 110, 110]], [5, [122, 105, 106]], [50, [194, 53, 81]], [100, [199, 66, 81]], [200, [208, 90, 81]], [400, [226, 131, 90]],
+    [600, [242, 170, 110]], [800, [255, 208, 141]], [1000, [255, 245, 180]], [1150, [255, 255, 255]]];
   function solarDialPrims(wm2) {
     var top = Math.max(1200, Math.ceil((wm2 || 0) / 300) * 300);
     return gaugePrims({
@@ -1050,9 +1051,9 @@
     }
     var d = conv(dayMm), m = conv(monthMm), y = conv(wyMm);
     var dTop = topFor(d, C ? 12 : 0.5, C ? 5 : 0.25), mTop = topFor(m, C ? 50 : 2, C ? 25 : 1), yTop = topFor(y, C ? 250 : 10, C ? 50 : 5);
-    tube(40, 30, 6, 98, d, dTop, true, txt(d), "Today");
-    tube(88, 18, 42, 98, m, mTop, false, txt(m), monthName);
-    tube(130, 18, 42, 98, y, yTop, false, txt(y), "WY " + wy);
+    tube(40, 30, 14, 98, d, dTop, true, txt(d), "Today");
+    tube(88, 18, 14, 98, m, mTop, false, txt(m), monthName);
+    tube(130, 18, 14, 98, y, yTop, false, txt(y), "WY " + wy);
     return { w: 152, h: 132, prims: P };
   }
   function compassPrims(deg, opt) {
