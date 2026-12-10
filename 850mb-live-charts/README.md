@@ -24,10 +24,16 @@ server.py (127.0.0.1:8096, systemd) ── its own per-city cache
 WindBorne WM-6 point forecast (+ climatology, read from disk)
 ```
 
-- A city's copy is kept until the next 00:50, 03:50, ... 21:50 UTC, the
-  old cron schedule, so the chart is never older than it used to be, and
-  WindBorne is asked at most eight times a day per city, only for cities
-  somebody actually opens. Simultaneous visitors share one fetch
+- **Only the 00, 03, 06, ... 21z runs are served.** WM-6 runs hourly, each
+  ready around HH:50, but the server asks WindBorne for a specific run by
+  `initialization_time`: the 00z run from 00:50 to 03:50 UTC, the 03z run
+  from 03:50 to 06:50, and so on. The in-between runs are never shown. A
+  city's copy is kept until the next window opens, so WindBorne is asked at
+  most eight times a day per city, only for cities somebody actually opens.
+- **If a run is late** (not out yet at :50, WindBorne answers 400 "No
+  forecast outputs found"), the previous 3-hourly run is served and the new
+  one is tried again every 5 minutes until it's out. An open page follows
+  the same 5-minute retry. Simultaneous visitors share one fetch
   (`proxy_cache_lock` and server.py's per-city lock).
 - **If WindBorne is down:** the last good copy is served, the subtitle
   says "forecast update delayed", and it's tried again after 5 minutes.

@@ -342,6 +342,11 @@
     while (t <= now) t = new Date(t.getTime() + 3 * 3600000);
     return t.getTime() + 60000;
   }
+  function windowRunMs() {   // the 00/03/.../21z run whose window holds now (server.py's window_run)
+    var t = new Date(Date.now() - 50 * 60000);
+    t.setUTCMinutes(0, 0, 0); t.setUTCHours(t.getUTCHours() - t.getUTCHours() % 3);
+    return t.getTime();
+  }
   function load() {
     var loc = state.loc, my = ++seq, hit = cache[loc];
     clearTimeout(refreshTimer);
@@ -351,7 +356,14 @@
     fetch(API + "?loc=" + encodeURIComponent(loc), { mode: "cors" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (d) {
-        cache[loc] = { data: d, due: d.stale ? Date.now() + 5 * 60000 : nextRefreshMs() };
+        // The server serves the previous 3-hourly run until the window's own
+        // run is out; ask again in 5 minutes until it is.
+        var late = new Date(d.init).getTime() < windowRunMs();
+        cache[loc] = { data: d, due: d.stale || late ? Date.now() + 5 * 60000 : nextRefreshMs() };
+        if (late || d.stale) {
+          clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(function () { if (!document.hidden) load(); }, 5 * 60000 + 5000);
+        }
         if (my === seq) draw(d);
       })
       .catch(function () {

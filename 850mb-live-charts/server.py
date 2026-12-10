@@ -21,9 +21,14 @@ p01/p10/p25/p75/p90/p99 percentiles, and the 1991-2020 climatology at each
 of those times (°C, rounded to 0.1), plus the list of cities for the
 page's buttons.
 
-Caching: a city's copy is kept until the next 3-hourly refresh time
-(00:50, 03:50, ... 21:50 UTC, the old cron schedule), so WindBorne is asked
-at most eight times a day per city, and only for cities someone looks at.
+Runs: WM-6 runs hourly, each ready around HH:50. Only the 00, 03, 06, ...
+21z runs are served: the server asks WindBorne for the newest of those by
+its initialization_time, so a 22z or 23z run is never shown. A city's copy
+is kept until the next 3-hourly window opens (00:50, 03:50, ... 21:50 UTC),
+so WindBorne is asked at most eight times a day per city, and only for
+cities someone looks at. If the window's run isn't out yet at :50, the
+previous 3-hourly run is served and the new one tried again every
+RUN_RETRY_SECONDS until it is.
 The response's Cache-Control max-age is the time left on that copy, so
 nginx's proxy_cache and browsers reuse it for exactly as long. Concurrent
 requests for one city share a single fetch (per-city lock). If WindBorne
@@ -77,6 +82,7 @@ MAX_FORECAST_HOUR = 360          # WM-6 ensemble runs out to 15 days
 REFRESH_EVERY_HOURS = 3          # copies expire at 00:50, 03:50, ... UTC
 REFRESH_MINUTE = 50
 STALE_RETRY_SECONDS = 300
+RUN_RETRY_SECONDS = 300          # window's run not out yet: ask again this soon
 UPSTREAM_TIMEOUT = 60
 USER_AGENT = "ingalls-weather-850mb-live-charts/1.0"
 CLIMO_PERIOD = "1991-2020"
@@ -225,6 +231,17 @@ class Climatology:
 
 # ---------- forecast cache ----------
 
+def window_run(now):
+    """The 3-hourly run (00, 03, ... 21z) whose window holds now: the 21z
+run from 21:50 to 00:50, the 00z run from 00:50 to 03:50, and so on."""
+    t = now - timedelta(minutes=REFRESH_MINUTE)
+    return t.replace(hour=t.hour - t.hour % REFRESH_EVERY_HOURS, minute=0, second=0, microsecond=0)
+
+
+def iso_z(dt):
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def next_refresh(now):
     """The next 00:50 / 03:50 / ... 21:50 UTC after now."""
     base = now.replace(minute=REFRESH_MINUTE, second=0, microsecond=0)
@@ -249,13 +266,24 @@ class ForecastCache:
     def _remaining(entry):
         return (entry["expires"] - datetime.now(timezone.utc)).total_seconds()
 
-    def _fetch(self, loc):
+    def _fetch_run(self, loc, now):
+        """The window's 3-hourly run, or the one before it if that isn't out
+        yet. Returns (payload, True if it is the window's own run)."""
+        run = window_run(now)
+        try:
+            return self._fetch(loc, run), True
+        except UpstreamError as e:
+            log(f"{loc['slug']}: {iso_z(run)} run not available yet ({e}) -- trying {iso_z(run - timedelta(hours=REFRESH_EVERY_HOURS))}")
+            return self._fetch(loc, run - timedelta(hours=REFRESH_EVERY_HOURS)), False
+
+    def _fetch(self, loc, run):
         body = http_get(WB_BASE_URL + WB_PATH, {
             "coordinates": f"{loc['lat']},{loc['lon']}",
             "variable": "temperature",
             "level": PRESSURE_LEVEL,
             "include_distribution": "true",
             "max_forecast_hour": MAX_FORECAST_HOUR,
+            "initialization_time": iso_z(run),
         }, {"Authorization": f"Bearer {self.api_key}"})
         try:
             data = json.loads(body)
@@ -263,6 +291,9 @@ class ForecastCache:
             init = data["initialization_time"]
         except (ValueError, KeyError, IndexError, TypeError):
             raise UpstreamError("WindBorne returned an unexpected response") from None
+        got = datetime.fromisoformat(init.replace("Z", "+00:00"))
+        if got != run:
+            raise UpstreamError(f"asked for the {iso_z(run)} run, got {init}")
         if not points:
             raise UpstreamError("WindBorne returned no forecast points")
 
@@ -299,7 +330,7 @@ class ForecastCache:
                 return entry["payload"], self._remaining(entry)
             now = datetime.now(timezone.utc)
             try:
-                payload = self._fetch(loc)
+                payload, on_time = self._fetch_run(loc, now)
             except UpstreamError as e:
                 if not entry:
                     raise
@@ -311,7 +342,10 @@ class ForecastCache:
             payload["stale"] = False
             payload["fetched_at"] = now.isoformat(timespec="seconds")
             payload["locations"] = [{"slug": l["slug"], "short": l["short"]} for l in LOCATIONS]
-            entry = {"payload": payload, "expires": next_refresh(now)}
+            expires = next_refresh(now)
+            if not on_time:
+                expires = min(expires, now + timedelta(seconds=RUN_RETRY_SECONDS))
+            entry = {"payload": payload, "expires": expires}
             self._entries[loc["slug"]] = entry
             log(f"{loc['slug']}: fetched init {payload['init']}, {len(payload['series']['t'])} times")
             return payload, self._remaining(entry)
