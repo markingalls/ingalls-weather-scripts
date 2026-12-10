@@ -78,6 +78,7 @@ REFRESH_EVERY_HOURS = 3          # copies expire at 00:50, 03:50, ... UTC
 REFRESH_MINUTE = 50
 STALE_RETRY_SECONDS = 300
 UPSTREAM_TIMEOUT = 60
+USER_AGENT = "ingalls-weather-850mb-live-charts/1.0"
 CLIMO_PERIOD = "1991-2020"
 
 # Same points as 850-700-temp-chart/deploy/publish_charts.py, so the
@@ -118,7 +119,9 @@ def http_get(url, params=None, headers=None):
     """GET url and return the body. Errors are raised as UpstreamError with
     the query string left out of the message."""
     full = url + ("?" + urllib.parse.urlencode(params) if params else "")
-    req = urllib.request.Request(full, headers=headers or {})
+    # Python's default "Python-urllib/3.x" User-Agent is refused by some
+    # APIs (HTTP 403), so name the client.
+    req = urllib.request.Request(full, headers={"User-Agent": USER_AGENT, **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=UPSTREAM_TIMEOUT) as resp:
             return resp.read().decode("utf-8")
