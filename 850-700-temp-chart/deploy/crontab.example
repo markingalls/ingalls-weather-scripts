@@ -1,3 +1,7 @@
+# RETIRING: the live 850 mb charts are moving to ../../850mb-live-charts
+# (on-request, drawn in the browser). Remove this line from the droplet's
+# crontab once that's switched over -- see its README.
+#
 # Add this line to the droplet's existing crontab (crontab -e) alongside
 # the tri-cities-7day-forecast and western-us-noaa-outlooks lines already
 # there. Needs the same WB_API_KEY already exported at the top of that

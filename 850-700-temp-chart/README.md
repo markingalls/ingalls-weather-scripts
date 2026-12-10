@@ -11,7 +11,15 @@ instead of a map.
 Defaults to **KPSC** (Tri-Cities Airport, Pasco, WA) and **850 mb**, but any
 lat/lon and any WM-6 pressure level works.
 
-## Live deployment (`deploy/`)
+## Live deployment (`deploy/`) -- being replaced
+
+The site's 850 mb charts are moving to
+[`850mb-live-charts`](../850mb-live-charts/), which draws them in the
+visitor's browser and asks WindBorne only when someone is looking. Once
+that's switched over, the cron job below is removed (see that README's
+"Switching over"). Keep `deploy/climatology/` on the droplet: the new
+service reads those files.
+
 
 Published every 3 hours (00:50, 03:50, ... 21:50 UTC) to
 `images.ingallswx.com` for: Tri-Cities, Hermiston, and Portland (same

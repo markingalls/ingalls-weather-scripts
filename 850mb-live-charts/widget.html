@@ -1,0 +1,59 @@
+<!--
+  850 mb temperature live charts (WM-6 ensemble vs. climatology) -- paste
+  this whole file into a Custom HTML block on the WordPress page. The chart
+  code itself lives in static/wm6-widget.js on the droplet (served at
+  images.ingallswx.com/wm6/wm6-widget.js), because WordPress rewrites the
+  double-ampersand operator inside inline scripts and breaks them. See README.md.
+
+  data-loc pins the city the page opens on (tricities, hermiston, portland,
+  seattle, spokane, eugene, bellingham, bend, princegeorge); without it the
+  page opens on the visitor's last pick, or Tri-Cities. data-buttons="0"
+  hides the city buttons, for a page that shows a single city.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+
+<div id="wm6-widget" data-api="https://images.ingallswx.com/api/wm6/850" data-logo="https://images.ingallswx.com/widget/ingalls_weather_logo.png">
+  <style>
+    #wm6-widget { max-width: 860px; margin: 0 auto; font-family: Poppins, -apple-system, "Segoe UI", Roboto, sans-serif; color: #2b2a26; }
+    #wm6-widget *, #wm6-widget *::before, #wm6-widget *::after { box-sizing: border-box; }
+    #wm6-widget .w6-label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #666; text-align: center; margin: 14px 0 6px; }
+    #wm6-widget .w6-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+    #wm6-widget button.w6-btn { border: 1px solid #ccc; background: #f7f6f2; color: #333; padding: 8px 16px; border-radius: 6px; font: inherit; font-size: 14px; cursor: pointer; transition: background .15s ease; }
+    #wm6-widget button.w6-btn:hover { background: #e9e7e0; }
+    #wm6-widget button.w6-btn.active { background: #1a4d7a; border-color: #1a4d7a; color: #fff; font-weight: 600; }
+    #wm6-widget .w6-card { background: #f7f6f2; border: 1px solid #e0ddd4; border-radius: 10px; padding: 16px 16px 10px; margin-top: 18px; }
+    #wm6-widget .w6-head { display: flex; align-items: flex-start; gap: 12px; }
+    #wm6-widget .w6-titles { flex: 1; min-width: 0; }
+    #wm6-widget .w6-title { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 700; color: #2b2a26; }
+    #wm6-widget .w6-sub { margin-top: 3px; font-size: 13px; color: #5a584f; }
+    #wm6-widget .w6-export { flex: none; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #ccc; border-radius: 8px; background: #fff; color: #1a4d7a; cursor: pointer; padding: 0; }
+    #wm6-widget .w6-export:hover:not(:disabled) { background: #e9e7e0; }
+    #wm6-widget .w6-export:disabled { opacity: .4; cursor: default; }
+    #wm6-widget .w6-export svg { width: 22px; height: 22px; }
+    #wm6-widget .w6-plot { position: relative; height: clamp(300px, 58vw, 460px); margin-top: 10px; }
+    #wm6-widget .w6-msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #5a584f; font-size: 15px; background: rgba(255,255,255,.85); border-radius: 6px; }
+    #wm6-widget .w6-foot { text-align: center; font-size: 11px; color: #8a887e; margin-top: 6px; }
+    @media (max-width: 520px) {
+      #wm6-widget .w6-card { padding: 12px 10px 8px; }
+      #wm6-widget .w6-title { font-size: 17px; }
+      #wm6-widget .w6-sub { font-size: 12px; }
+      #wm6-widget button.w6-btn { padding: 7px 12px; font-size: 13px; }
+    }
+  </style>
+
+  <div class="w6-label" id="w6-loc-label">City</div>
+  <div class="w6-row" id="w6-loc-row"></div>
+  <div class="w6-row" id="w6-unit-row"></div>
+  <section class="w6-card">
+    <div class="w6-head">
+      <div class="w6-titles"><h3 class="w6-title">850 mb Temperature</h3><div class="w6-sub"></div></div>
+      <button type="button" class="w6-export" disabled title="Save square image" aria-label="Save square image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
+    </div>
+    <div class="w6-plot"><canvas role="img" aria-label="850 mb temperature forecast chart"></canvas><div class="w6-msg"></div></div>
+    <div class="w6-foot">WindBorne WeatherMesh-6 (ensemble) / NOAA NCEP–NCAR Reanalysis (climatology) — Ingalls Weather</div>
+  </section>
+</div>
+
+<script src="https://images.ingallswx.com/wm6/wm6-widget.js"></script>

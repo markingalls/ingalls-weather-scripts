@@ -1,0 +1,31 @@
+# systemd unit for the 850 mb live-charts data API (server.py).
+# Install: see ../README.md, "Switching over".
+[Unit]
+Description=Ingalls Weather 850 mb live-charts data API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/ingalls-weather-scripts/850mb-live-charts/server.py
+# WB_API_KEY lives here (chmod 600, read by systemd before the service
+# starts, so the service itself never needs access to the file).
+EnvironmentFile=/opt/ingalls-weather-scripts/850mb-live-charts/.env
+Restart=on-failure
+RestartSec=5
+
+# Runs as a throwaway unprivileged user with a read-only view of the
+# system: it reads server.py and the seeded climatology files in
+# 850-700-temp-chart/deploy/climatology/, and talks to the network.
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+# /var/lib/850mb-live-charts: climatology for any city that wasn't seeded,
+# fetched once from NOAA PSL.
+StateDirectory=850mb-live-charts
+MemoryMax=150M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

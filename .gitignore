@@ -517,3 +517,7 @@ honolulu-map/output/*.png
 oahu-map/output/*.png
 hawaii-full-map/output/*.png
 seattle-distance-map/output/*.png
+
+# --- 850mb-live-charts ---
+# state/ only exists when server.py runs outside systemd (local testing).
+850mb-live-charts/state/

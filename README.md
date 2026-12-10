@@ -19,7 +19,14 @@ workflows. Each project lives in its own directory with its own README.
 - [`850-700-temp-chart/`](850-700-temp-chart/) — generates a styled
   meteogram of the WindBorne WM-6 ensemble spread for a pressure-level
   temperature at a point (defaults to KPSC / 850 mb), compared against
-  long-term climatology.
+  long-term climatology. Its live site charts are now drawn by
+  `850mb-live-charts/`.
+- [`850mb-live-charts/`](850mb-live-charts/) — live Chart.js 850 mb
+  temperature charts (WM-6 ensemble spread vs. 1991-2020 climatology) for
+  nine PNW cities, drawn in the visitor's browser from a small cached data
+  API on the droplet (`images.ingallswx.com/api/wm6/850`, refreshed at
+  most every 3 hours and only when someone is looking). Replaces the
+  `850-700-temp-chart` PNG cron job.
 - [`columbia-basin-lightning-map/`](columbia-basin-lightning-map/) — the
   canonical Columbia Basin lightning map (same domain as
   `columbia-basin-alerts-map/`): the last 24 hours of GLM flash detections,
