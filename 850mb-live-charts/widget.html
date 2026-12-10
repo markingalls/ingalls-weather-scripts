@@ -7,8 +7,8 @@
 
   data-loc pins the city the page opens on (tricities, hermiston, portland,
   seattle, spokane, eugene, bellingham, bend, princegeorge); without it the
-  page opens on the visitor's last pick, or Tri-Cities. data-buttons="0"
-  hides the city buttons, for a page that shows a single city.
+  page opens on Washington > Tri-Cities. data-buttons="0"
+  hides the State / Province and Location buttons, for a page that shows a single city.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -43,9 +43,12 @@
     }
   </style>
 
-  <div class="w6-label" id="w6-loc-label">City</div>
-  <div class="w6-row" id="w6-loc-row"></div>
-  <div class="w6-row" id="w6-unit-row"></div>
+  <div id="w6-picker">
+    <div class="w6-label">State / Province</div>
+    <div class="w6-row" id="w6-region-row"></div>
+    <div class="w6-label">Location</div>
+    <div class="w6-row" id="w6-loc-row"></div>
+  </div>
   <section class="w6-card">
     <div class="w6-head">
       <div class="w6-titles"><h3 class="w6-title">850 mb Temperature</h3><div class="w6-sub"></div></div>

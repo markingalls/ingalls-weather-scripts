@@ -21,23 +21,27 @@
   var BAND = function (a) { return "rgba(22,79,41," + a + ")"; };
   var A_OUTER = 0.14, A_WIDE = 0.28, A_MID = 0.46;   // p01-p99, p10-p90, p25-p75
 
-  // Cities known before the first response arrives (the server sends the
-  // same list); slug -> button label.
-  var LOCS = [["tricities", "Tri-Cities"], ["hermiston", "Hermiston"], ["portland", "Portland"], ["seattle", "Seattle"],
-              ["spokane", "Spokane"], ["eugene", "Eugene"], ["bellingham", "Bellingham"], ["bend", "Bend"],
-              ["princegeorge", "Prince George"]];
+  // State / province -> locations, in button order. Slugs match server.py.
+  var REGIONS = [
+    ["British Columbia", [["princegeorge", "Prince George"]]],
+    ["Oregon", [["bend", "Bend"], ["eugene", "Eugene"], ["hermiston", "Hermiston"], ["portland", "Portland"]]],
+    ["Washington", [["bellingham", "Bellingham"], ["seattle", "Seattle"], ["spokane", "Spokane"], ["tricities", "Tri-Cities"]]]
+  ];
+  function regionOf(slug) {
+    for (var i = 0; i < REGIONS.length; i++)
+      if (REGIONS[i][1].some(function (l) { return l[0] === slug; })) return i;
+    return -1;
+  }
 
-  var state = { loc: "tricities", units: "C" };
-  try {
-    var savedLoc = window.localStorage.getItem("wm6Loc"); if (savedLoc) state.loc = savedLoc;
-    var savedUnits = window.localStorage.getItem("wm6Units"); if (savedUnits === "C" || savedUnits === "F") state.units = savedUnits;
-  } catch (e) {}
-  if (PINNED) state.loc = PINNED;
-  if (!LOCS.some(function (l) { return l[0] === state.loc; })) state.loc = LOCS[0][0];
+  // Opens on Washington > Tri-Cities unless the block pins another city.
+  var state = { loc: "tricities" };
+  if (PINNED && regionOf(PINNED) >= 0) state.loc = PINNED;
+  state.region = regionOf(state.loc);
 
   // ---------- units and time (always 24-hour, Pacific) ----------
-  function conv(c) { return c === null ? null : state.units === "F" ? c * 9 / 5 + 32 : c; }
-  function unit() { return state.units === "F" ? "\u00b0F" : "\u00b0C"; }
+  // Upper-air temperatures are always Celsius.
+  function conv(c) { return c; }
+  function unit() { return "\u00b0C"; }
   var fmtDay = new Intl.DateTimeFormat("en-US", { timeZone: TZ, month: "short", day: "numeric" });
   var fmtTip = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric" });
   var fmtHM = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -73,9 +77,9 @@
     var s = d.series, xs = s.t.map(function (t) { return t * 1000; });
     function pts(key) { return xs.map(function (x, i) { return { x: x, y: conv(s[key][i]) }; }); }
     function vals(key) { return s[key].filter(function (v) { return v !== null; }).map(conv); }
-    // y-axis fixed to the p10/p90 envelope plus a margin (5 C / 9 F), as
+    // y-axis fixed to the p10/p90 envelope plus 5 C, as
     // the PNG did, so a few p01/p99 outliers don't stretch it.
-    var pad = state.units === "F" ? 9 : 5;
+    var pad = 5;
     var lo = Math.min.apply(null, vals("p10").concat(vals("climo"))) - pad;
     var hi = Math.max.apply(null, vals("p90").concat(vals("climo"))) + pad;
     var y = niceAxis(lo, hi, 7);
@@ -280,8 +284,8 @@
   var el = {
     title: root.querySelector(".w6-title"), sub: root.querySelector(".w6-sub"),
     canvas: root.querySelector("canvas"), msg: root.querySelector(".w6-msg"), btn: root.querySelector(".w6-export"),
-    locRow: document.getElementById("w6-loc-row"), locLabel: document.getElementById("w6-loc-label"),
-    unitRow: document.getElementById("w6-unit-row")
+    regionRow: document.getElementById("w6-region-row"), locRow: document.getElementById("w6-loc-row"),
+    picker: document.getElementById("w6-picker")
   };
   var chart = null, chartNarrow = null, current = null, cache = {}, refreshTimer = null, seq = 0;
 
@@ -292,23 +296,22 @@
     return b;
   }
   function renderButtons() {
-    el.locRow.innerHTML = "";
-    el.locRow.style.display = el.locLabel.style.display = SHOW_BUTTONS ? "" : "none";
-    LOCS.forEach(function (l) {
-      el.locRow.appendChild(button(l[1], l[0] === state.loc, function () {
-        if (state.loc === l[0]) return;
-        state.loc = l[0];
-        try { window.localStorage.setItem("wm6Loc", state.loc); } catch (e) {}
+    el.picker.style.display = SHOW_BUTTONS ? "" : "none";
+    el.regionRow.innerHTML = "";
+    REGIONS.forEach(function (r, ri) {
+      el.regionRow.appendChild(button(r[0], ri === state.region, function () {
+        if (state.region === ri) return;
+        // A new state / province opens on its first location.
+        state.region = ri; state.loc = r[1][0][0];
         renderButtons(); load();
       }));
     });
-    el.unitRow.innerHTML = "";
-    [["C", "\u00b0C"], ["F", "\u00b0F"]].forEach(function (u) {
-      el.unitRow.appendChild(button(u[1], u[0] === state.units, function () {
-        if (state.units === u[0]) return;
-        state.units = u[0];
-        try { window.localStorage.setItem("wm6Units", state.units); } catch (e) {}
-        renderButtons(); if (current) draw(current);
+    el.locRow.innerHTML = "";
+    REGIONS[state.region][1].forEach(function (l) {
+      el.locRow.appendChild(button(l[1], l[0] === state.loc, function () {
+        if (state.loc === l[0]) return;
+        state.loc = l[0];
+        renderButtons(); load();
       }));
     });
   }

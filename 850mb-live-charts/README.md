@@ -40,13 +40,16 @@ WindBorne WM-6 point forecast (+ climatology, read from disk)
 - The charts are drawn in the visitor's browser, so the droplet does no
   image rendering at all.
 
-The page has a City row (the choice is remembered), a **°C / °F** switch
-(°C by default, as on the PNGs), and the chart: the ensemble mean (green),
+The page has two button rows, **State / Province** (British Columbia,
+Oregon, Washington) and **Location** (that state's cities, alphabetical),
+and always opens on Washington > Tri-Cities. Picking a state opens its
+first location. Temperatures are always °C, as is usual for upper-air
+charts. Then the chart: the ensemble mean (green),
 the 25–75th and 10–90th percentile bands, a faint 1st–99th band behind
 them, and the climatology (dashed orange), with a dotted line at the
 current time. Hovering or tapping shows the mean, both percentile ranges
 and the climatology at that time (Pacific, 24-hour). The y-axis is fixed
-to the p10/p90 envelope plus 5 °C (9 °F), as on the PNG. The image button
+to the p10/p90 envelope plus 5 °C, as on the PNG. The image button
 saves a square 1080×1080 PNG (title, chart, logo, sources), through the
 share sheet on phones and tablets so **Save Image** puts it in Photos.
 While the page is open it reloads itself a minute after each 3-hourly
@@ -54,9 +57,8 @@ refresh time; a hidden tab catches up when shown again.
 
 `widget.html` options, on the `#wm6-widget` div:
 
-- `data-loc="seattle"` opens on that city (otherwise the visitor's last
-  pick, or Tri-Cities).
-- `data-buttons="0"` hides the City row, for a page that shows one city.
+- `data-loc="seattle"` opens on that city instead of Tri-Cities.
+- `data-buttons="0"` hides both button rows, for a page that shows one city.
 
 ## Files
 
@@ -158,7 +160,7 @@ Run all of these on the droplet as root.
    all of `widget.html`, then preview. Once it looks right, replace the
    PNG `<img>` block(s) on the 850 mb page with it and update the page.
    If each city has its own page, give each its own block with
-   `data-loc` set (and `data-buttons="0"` if the City row isn't wanted).
+   `data-loc` set (and `data-buttons="0"` if the buttons aren't wanted).
 
 7. **Retire the PNG job.** Once the page is switched, remove the
    `850-700-temp-chart/deploy/publish_charts.py` line from `crontab -e`
@@ -188,8 +190,8 @@ After `git pull`:
   within 5 minutes.
 - If `deploy/nginx-locations.conf` changed, `nginx -t && systemctl reload nginx`.
 - Only a change to `widget.html` needs pasting into WordPress again.
-- Adding a city: add it to `LOCATIONS` in `server.py` and `LOCS` in
-  `static/wm6-widget.js`. Its climatology is fetched on first use.
+- Adding a city: add it to `LOCATIONS` in `server.py` and under its
+  state in `REGIONS` in `static/wm6-widget.js`. Its climatology is fetched on first use.
 
 ## Notes
 
