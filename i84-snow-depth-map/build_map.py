@@ -145,26 +145,50 @@ DEPTH_COLORS = [
 BARE_COLOR = "#e3e1da"
 
 # Labeled points -- repo default label style (CLAUDE.md). The I-84 towns,
-# plus a few off the corridor (Tollgate, Enterprise, Anthony Lakes, Halfway,
-# John Day). Deadman Pass, Stanfield, Union, Haines, Joseph and Farewell
-# Bend were left off because they crowd a neighbor.
+# plus towns off the corridor so the map isn't bare between them.
+# Deadman Pass, Stanfield, Union, Haines, Joseph, Prairie City, Richland
+# and Farewell Bend were left off because they crowd a neighbor, and
+# Heppner because its box runs off the left edge.
 # (name, lon, lat, (dx_pt, dy_pt) nudge of the whole label)
 LABELS = [
+    # I-84
     ("Hermiston", -119.2895, 45.8404, (0, 0)),
     ("Pendleton", -118.7886, 45.6721, (0, 0)),
     ("Meacham", -118.4219, 45.5104, (0, 0)),
-    ("Tollgate", -118.0886, 45.7787, (0, 0)),
     ("La Grande", -118.0877, 45.3246, (0, 0)),
-    ("Enterprise", -117.2788, 45.4263, (0, 0)),
     ("North Powder", -117.9177, 45.0293, (0, 6)),
-    ("Anthony Lakes", -118.2286, 44.9616, (0, -18)),
     ("Baker City", -117.8344, 44.7749, (0, 0)),
-    ("Halfway", -117.1121, 44.8779, (0, 0)),
     ("Durkee", -117.4627, 44.5849, (0, 0)),
-    ("John Day", -118.9533, 44.4160, (0, 0)),
     ("Huntington", -117.2663, 44.3513, (0, 0)),
     ("Ontario", -116.9629, 44.0266, (0, 0)),
+    # Off the corridor
+    ("Pilot Rock", -118.8297, 45.4835, (0, -16)),
+    ("Ukiah", -118.9311, 45.1335, (0, 0)),
+    ("Tollgate", -118.0886, 45.7787, (0, 0)),
+    ("Elgin", -117.9177, 45.5649, (0, 0)),
+    ("Wallowa", -117.5283, 45.5704, (0, 0)),
+    ("Enterprise", -117.2788, 45.4263, (0, 0)),
+    ("Imnaha", -116.8337, 45.5615, (0, 0)),
+    ("Anthony Lakes", -118.2286, 44.9616, (0, -18)),
+    ("Halfway", -117.1121, 44.8779, (0, 0)),
+    ("Cambridge", -116.6765, 44.5724, (0, 0)),
+    ("Long Creek", -119.1035, 44.7143, (0, 0)),
+    ("Sumpter", -118.2033, 44.7510, (0, -14)),
+    ("Unity", -118.1916, 44.4393, (0, 0)),
+    ("John Day", -118.9533, 44.4160, (0, 0)),
+    ("Ironside", -117.9416, 44.3207, (0, 0)),
+    ("Seneca", -118.9705, 44.1357, (0, 0)),
+    ("Weiser", -116.9693, 44.2510, (0, -8)),
 ]
+
+# Reports not in any feed, entered by hand: blended into the field like the
+# others, and they set their place's label exactly (when the name matches a
+# LABELS entry). (name, lon, lat, depth_in, local time "YYYY-MM-DD HH:MM", source)
+MANUAL_REPORTS = [
+    ("Anthony Lakes", -118.2286, 44.9616, 27.0, "2026-12-14 07:00",
+     "Anthony Lakes Mountain Resort base depth (ski area website)"),
+]
+
 NAME_FONTSIZE = 12.5
 VALUE_FONTSIZE = 20
 VALUE_GAP_PT = 7.0
@@ -348,7 +372,16 @@ def build_map(title, output_path):
 
     print("Downscaling SNODAS to terrain...")
     an = Analysis(sn["lat"], sn["lon"], sn["depth_in"], flon, flat, dem)
+    for name, lon_m, lat_m, depth, t_local, src in MANUAL_REPORTS:
+        t = datetime.strptime(t_local, "%Y-%m-%d %H:%M").replace(tzinfo=LOCAL_TZ).astimezone(timezone.utc)
+        obs.append(dict(id=f"manual:{name}", name=name, lat=lat_m, lon=lon_m, elev_ft=None, depth_in=depth,
+                        time_utc=t.isoformat(), source="Manual", network=src))
     an.apply_reports(obs, snodas_valid)
+    manual = {o["name"]: o for o in obs if o["source"] == "Manual"}
+    for o in manual.values():
+        status = "used" if o in an.kept else "REJECTED by QC"
+        print(f"Manual report {o['name']}: {o['depth_in']:.0f}\" ({o['network']}), analysis "
+              f"{o['analysis_in']:.1f}\" -- {status}")
     final = an.final
 
     in_map = lambda o: LON_MIN <= o["lon"] <= LON_MAX and LAT_MIN <= o["lat"] <= LAT_MAX
@@ -372,6 +405,8 @@ def build_map(title, output_path):
     label_vals = {}
     for name, lon_c, lat_c, _ in LABELS:
         val, raw, cz = an.label_value(lon_c, lat_c)
+        if name in manual:
+            val = manual[name]["depth_in"]  # a hand-entered report sets its own label
         label_vals[name] = val
         h = ""
         if hrrr is not None:
@@ -445,8 +480,8 @@ def build_map(title, output_path):
                               alpha=0.50, edgecolor="none"))
         t.set_path_effects(name_stroke)
         val = label_vals[name]
-        if val < 0.5:
-            continue  # no snow: name only
+        if round(val) < 1:
+            continue  # no snow (rounds to 0"): name only
         val_tr = offset_copy(geodetic_transform, fig=fig, x=nx, y=ny + VALUE_GAP_PT, units="points")
         v = ax.text(lon_c, lat_c, f'{val:.0f}"', fontsize=VALUE_FONTSIZE, fontproperties=poppins_bold,
                     color="white", ha="center", va="bottom", zorder=102, transform=val_tr)
@@ -506,7 +541,7 @@ def build_map(title, output_path):
     sv = snodas_valid.astimezone(LOCAL_TZ)
     fig.text(0.5, 0.012,
              f"NOHRSC SNODAS 1 km ({sv:%d %b %H:%M} {sv.tzname()}) downscaled to terrain, adjusted to {n_in} "
-             f"CoCoRaHS, NWS & SNOTEL reports — Ingalls Weather",
+             f"CoCoRaHS, NWS, SNOTEL{' & ski area' if manual else ''} reports — Ingalls Weather",
              fontsize=8.5, fontproperties=poppins_reg, color="#8a887e", ha="center", va="bottom")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
