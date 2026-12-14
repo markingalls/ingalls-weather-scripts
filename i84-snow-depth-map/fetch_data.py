@@ -30,6 +30,7 @@ import json
 import math
 import re
 import tarfile
+import time
 import html as htmlmod
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -54,10 +55,29 @@ def in_box(lon, lat, pad=0.0):
             BOX["lat_min"] - pad <= lat <= BOX["lat_max"] + pad)
 
 
-def _get(url, **kw):
-    r = requests.get(url, headers=HEADERS, timeout=TIMEOUT, **kw)
-    r.raise_for_status()
-    return r
+def _get(url, tries=4, **kw):
+    """GET with retries on connection/SSL errors and 5xx answers (backoff
+    2, 4, 8 s). A 4xx is raised at once -- e.g. a SNODAS day not posted yet."""
+    for attempt in range(tries):
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=TIMEOUT, **kw)
+            if r.status_code < 500 or attempt == tries - 1:
+                r.raise_for_status()
+                return r
+        except (requests.ConnectionError, requests.Timeout):
+            if attempt == tries - 1:
+                raise
+        time.sleep(2 ** (attempt + 1))
+
+
+def _try(label, fn, *args, default=None, **kw):
+    """Run one point-report fetcher; if its source is down even after
+    retries, warn and carry on without it rather than failing the map."""
+    try:
+        return fn(*args, **kw)
+    except requests.RequestException as e:
+        print(f"  WARNING: {label} unavailable, skipped ({type(e).__name__}: {str(e)[:120]})")
+        return default
 
 
 # ---------------------------------------------------------------------------
@@ -370,15 +390,15 @@ def fetch_all(now=None):
                         valid=valid.isoformat())
 
     print("Fetching point reports...")
-    snotel, snotel_shef = fetch_snotel(now)
-    cocorahs = fetch_cocorahs(day)
-    coop = fetch_iem_coop(day)
-    nohrsc = fetch_nohrsc(day, snotel_shef=snotel_shef)
+    snotel, snotel_shef = _try("SNOTEL", fetch_snotel, now, default=([], set()))
+    cocorahs = _try("CoCoRaHS", fetch_cocorahs, day, default=[])
+    coop = _try("NWS COOP (IEM)", fetch_iem_coop, day, default=[])
+    nohrsc = _try("NOHRSC obs list", fetch_nohrsc, day, snotel_shef=snotel_shef, default=[])
     # Too old to say anything about today's snowpack.
     cutoff = valid - timedelta(hours=30)
     obs = [o for o in merge_obs(snotel, cocorahs, coop, nohrsc)
            if datetime.fromisoformat(o["time_utc"]) >= cutoff]
-    lsrs = fetch_lsrs(now)
+    lsrs = _try("NWS LSRs", fetch_lsrs, now, default=[])
     with open(DATA_DIR / "obs.json", "w") as f:
         json.dump(dict(fetched_utc=now.isoformat(), obs=obs, lsrs=lsrs), f, indent=1)
     print(f"  {len(obs)} merged reports after dedupe")

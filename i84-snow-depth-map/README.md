@@ -82,6 +82,10 @@ these entries before each run; they don't expire on their own.
 
 ## Notes
 
+- Every download retries up to 4 times on connection errors. If a point-report
+  source is still down after that, the run warns and goes on without it.
+  SNODAS and terrain are required.
+
 - The map frame spans the canvas from the title's left edge (3%) to a
   matching 3% margin on the right; the domain is sized to fill that box.
 
