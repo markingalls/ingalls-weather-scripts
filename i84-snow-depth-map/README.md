@@ -1,9 +1,12 @@
-# I-84 Snow Depth Map
+# Northeast Oregon Snow Depth Map
 
-Square (Instagram) map of **snow on the ground** along the I-84 corridor
-from Hermiston over the Blue Mountains, through La Grande, North Powder and
-Baker City, down the Burnt River to Huntington and Ontario at the Idaho
-line. Hillshaded terrain sits under the depth colors, and the station
+Square (Instagram) map of **snow on the ground** across northeast Oregon,
+framed on the I-84 corridor from Hermiston over the Blue Mountains,
+through La Grande, North Powder and Baker City, down the Burnt River to
+Huntington and Ontario at the Idaho line. It also takes in the Wallowas,
+the Elkhorns and the Strawberries. Title "Northeast Oregon Snow Depth";
+the subtitle is just the valid time in PT (24-hour), which is the newest
+report used. Hillshaded terrain sits under the depth colors, and the station
 reports used are drawn as markers colored by their own measured depth.
 
 ## Usage
@@ -12,7 +15,7 @@ reports used are drawn as markers colored by their own measured depth.
 bash setup.sh                 # first time / fresh environment only
 python build_map.py           # fetch every source live, then render
 python build_map.py --cached  # re-render from data/ without re-fetching
-python build_map.py --title "Snow Along I-84 This Morning"
+python build_map.py --title "Snow Along I-84 This Morning"   # override the title
 ```
 
 No API keys. `fetch_data.py` can also be run on its own to refresh `data/`.
@@ -57,17 +60,19 @@ raw SNODAS and HRRR values, and recent NWS Local Storm Reports.
 ## Labels
 
 Repo default (see `CLAUDE.md`): no dots, Poppins name on a 50% black box,
-value above it. Places: Hermiston, Pendleton, Meacham, La Grande, North
-Powder, Baker City, Durkee, Huntington and Ontario. Deadman Pass, Stanfield,
-Union, Haines and Farewell Bend were left off because each crowds a
-neighbor. Values come from the **nearest native SNODAS cell** plus the
+value above it. Places: the I-84 towns (Hermiston, Pendleton, Meacham, La
+Grande, North Powder, Baker City, Durkee, Huntington, Ontario) plus
+Tollgate, Enterprise, Anthony Lakes, Halfway and John Day off the corridor.
+Deadman Pass, Stanfield, Union, Haines, Joseph and Farewell Bend were left
+off because each crowds a neighbor. Anthony Lakes is nudged 18 pt down and
+North Powder 6 pt up so the two don't touch. Values come from the **nearest native SNODAS cell** plus the
 report adjustment at that cell, not from the downscaled display raster.
 Under 0.5" the label shows the name only.
 
 ## Notes
 
-- Times are 24-hour throughout. The subtitle uses the newest report time
-  used; the footer gives the SNODAS snapshot time.
+- Times are 24-hour throughout. The subtitle gives the newest report time
+  used, in PT; the footer gives the SNODAS snapshot time.
 - Report coverage is thin along the interstate itself. Most reports are
   SNOTEL sites up high, plus CoCoRaHS around La Grande and Wallowa. Between
   reports the map is SNODAS plus terrain.

@@ -142,8 +142,8 @@ workflows. Each project lives in its own directory with its own README.
   northern Blue Mountains, to show downslope flow off the Blues warming
   Pendleton and Hermiston.
 
-- [`i84-snow-depth-map/`](i84-snow-depth-map/) — square map of snow depth
-  along I-84 from Hermiston to the Idaho line: NOHRSC SNODAS downscaled to
+- [`i84-snow-depth-map/`](i84-snow-depth-map/) — square "Northeast Oregon
+  Snow Depth" map framed on I-84 from Hermiston to the Idaho line: NOHRSC SNODAS downscaled to
   terrain, adjusted to quality-checked CoCoRaHS, NWS COOP/NOHRSC and SNOTEL
   reports, over hillshaded terrain.
 

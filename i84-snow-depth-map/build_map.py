@@ -1,10 +1,11 @@
 """
-I-84 Snow Depth Map -- Hermiston to the Idaho line
+Northeast Oregon Snow Depth Map
 Ingalls Weather
 
-Square (Instagram) map of snow on the ground along the I-84 corridor from
-Hermiston over the Blue Mountains, through La Grande and Baker City, down
-the Burnt River and Snake River to Ontario and the Idaho state line.
+Square (Instagram) map of snow on the ground across northeast Oregon,
+framed on the I-84 corridor from Hermiston over the Blue Mountains,
+through La Grande and Baker City, down the Burnt River and Snake River to
+Ontario and the Idaho state line, with a few towns off the corridor.
 
 How the depth field is built (see README for the reasoning):
 
@@ -143,18 +144,24 @@ DEPTH_COLORS = [
 ]
 BARE_COLOR = "#e3e1da"
 
-# Labeled points along I-84 -- repo default label style (CLAUDE.md). Kept to
-# well-spaced towns; Deadman Pass, Stanfield, Union, Haines and Farewell
+# Labeled points -- repo default label style (CLAUDE.md). The I-84 towns,
+# plus a few off the corridor (Tollgate, Enterprise, Anthony Lakes, Halfway,
+# John Day). Deadman Pass, Stanfield, Union, Haines, Joseph and Farewell
 # Bend were left off because they crowd a neighbor.
 # (name, lon, lat, (dx_pt, dy_pt) nudge of the whole label)
 LABELS = [
     ("Hermiston", -119.2895, 45.8404, (0, 0)),
     ("Pendleton", -118.7886, 45.6721, (0, 0)),
     ("Meacham", -118.4219, 45.5104, (0, 0)),
+    ("Tollgate", -118.0886, 45.7787, (0, 0)),
     ("La Grande", -118.0877, 45.3246, (0, 0)),
-    ("North Powder", -117.9177, 45.0293, (0, 0)),
+    ("Enterprise", -117.2788, 45.4263, (0, 0)),
+    ("North Powder", -117.9177, 45.0293, (0, 6)),
+    ("Anthony Lakes", -118.2286, 44.9616, (0, -18)),
     ("Baker City", -117.8344, 44.7749, (0, 0)),
+    ("Halfway", -117.1121, 44.8779, (0, 0)),
     ("Durkee", -117.4627, 44.5849, (0, 0)),
+    ("John Day", -118.9533, 44.4160, (0, 0)),
     ("Huntington", -117.2663, 44.3513, (0, 0)),
     ("Ontario", -116.9629, 44.0266, (0, 0)),
 ]
@@ -493,7 +500,7 @@ def build_map(title, output_path):
     newest_obs = max((datetime.fromisoformat(o["time_utc"]) for o in an.kept), default=snodas_valid)
     when = newest_obs.astimezone(LOCAL_TZ)
     fig.text(0.03, 0.975, title, fontsize=22, fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    fig.text(0.03, 0.937, f"Hermiston to the Idaho line • Snow depth as of {when:%A %d %b, %H:%M} {when.tzname()}",
+    fig.text(0.03, 0.937, f"Valid {when:%A %d %b, %H:%M} PT",
              fontsize=12, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
     n_in = sum(in_map(o) for o in an.kept)
     sv = snodas_valid.astimezone(LOCAL_TZ)
@@ -531,7 +538,7 @@ def build_map(title, output_path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="I-84 corridor snow depth map (SNODAS + terrain + reports).")
     parser.add_argument("--cached", action="store_true", help="Re-render from data/ without fetching.")
-    parser.add_argument("--title", type=str, default="Snow on the Ground Along I-84", help="Map title.")
+    parser.add_argument("--title", type=str, default="Northeast Oregon Snow Depth", help="Map title.")
     parser.add_argument("--out", type=Path, default=None, help="Output PNG path.")
     args = parser.parse_args()
 
