@@ -521,3 +521,9 @@ seattle-distance-map/output/*.png
 # --- 850mb-live-charts ---
 # state/ only exists when server.py runs outside systemd (local testing).
 850mb-live-charts/state/
+
+# --- i84-snow-depth-map ---
+# data/ is live SNODAS / terrain / report / HRRR data fetch_data.py
+# regenerates, and the rendered PNGs are outputs -- neither is source.
+i84-snow-depth-map/data/
+i84-snow-depth-map/output/*.png

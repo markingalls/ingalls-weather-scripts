@@ -142,6 +142,11 @@ workflows. Each project lives in its own directory with its own README.
   northern Blue Mountains, to show downslope flow off the Blues warming
   Pendleton and Hermiston.
 
+- [`i84-snow-depth-map/`](i84-snow-depth-map/) — square map of snow depth
+  along I-84 from Hermiston to the Idaho line: NOHRSC SNODAS downscaled to
+  terrain, adjusted to quality-checked CoCoRaHS, NWS COOP/NOHRSC and SNOTEL
+  reports, over hillshaded terrain.
+
 - [`tri-cities-equal-temp-reel/`](tri-cities-equal-temp-reel/) — renders
   a vertical FB/IG reel (MP4) of a year-clock pie that lights up the
   periods of the year sharing the same 1991-2020 normal daily average
