@@ -62,12 +62,11 @@ raw SNODAS and HRRR values, and recent NWS Local Storm Reports.
 Repo default (see `CLAUDE.md`): no dots, Poppins name on a 50% black box,
 value above it. Places: the I-84 towns (Hermiston, Pendleton, Meacham, La
 Grande, North Powder, Baker City, Durkee, Huntington, Ontario) plus towns
-off the corridor so the map isn't bare between them: Pilot Rock, Ukiah,
+off the corridor so the map isn't bare between them: Heppner, Pilot Rock, Ukiah,
 Tollgate, Elgin, Wallowa, Enterprise, Imnaha, Anthony Lakes, Sumpter,
 Halfway, Long Creek, John Day, Unity, Ironside, Seneca, Cambridge and
 Weiser. Left off: Deadman Pass, Stanfield, Union, Haines, Joseph, Prairie
-City, Richland and Farewell Bend, which crowd a neighbor, and Heppner,
-whose box runs off the left edge. Nudges: North Powder 6 pt up; Anthony
+City, Richland and Farewell Bend, which crowd a neighbor. Nudges: North Powder 6 pt up; Anthony
 Lakes 18 pt, Pilot Rock 16 pt, Sumpter 14 pt and Weiser 8 pt down.
 Values come from the **nearest native SNODAS cell** plus the
 report adjustment at that cell, not from the downscaled display raster.
@@ -82,6 +81,9 @@ the same QC), and it sets its own place's label exactly. Update or remove
 these entries before each run; they don't expire on their own.
 
 ## Notes
+
+- The map frame spans the canvas from the title's left edge (3%) to a
+  matching 3% margin on the right; the domain is sized to fill that box.
 
 - Times are 24-hour throughout. The subtitle gives the newest report time
   used, in PT; the footer gives the SNODAS snapshot time.

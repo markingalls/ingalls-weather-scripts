@@ -91,14 +91,14 @@ LOCAL_TZ = ZoneInfo("America/Los_Angeles")
 # ---------------------------------------------------------------------------
 FIG_WIDTH_IN, FIG_HEIGHT_IN = 10, 10
 FIG_DPI = 200
-AXES_RECT = [0.035, 0.135, 0.93, 0.765]
+AXES_RECT = [0.03, 0.135, 0.94, 0.765]  # left edge lines up with the title
 MAP_FRAME_INSET_PX = 22
 
 # ---------------------------------------------------------------------------
 # Map domain -- I-84 from Hermiston to Ontario / the Snake River. Sized so
 # the projected map fills the square canvas's axes box.
 # ---------------------------------------------------------------------------
-LON_MIN, LON_MAX = -119.62, -116.33
+LON_MIN, LON_MAX = -119.78, -116.17
 LAT_MIN, LAT_MAX = 43.86, 45.98
 CENTER_LON, CENTER_LAT = (LON_MIN + LON_MAX) / 2, (LAT_MIN + LAT_MAX) / 2
 
@@ -147,8 +147,7 @@ BARE_COLOR = "#e3e1da"
 # Labeled points -- repo default label style (CLAUDE.md). The I-84 towns,
 # plus towns off the corridor so the map isn't bare between them.
 # Deadman Pass, Stanfield, Union, Haines, Joseph, Prairie City, Richland
-# and Farewell Bend were left off because they crowd a neighbor, and
-# Heppner because its box runs off the left edge.
+# and Farewell Bend were left off because they crowd a neighbor.
 # (name, lon, lat, (dx_pt, dy_pt) nudge of the whole label)
 LABELS = [
     # I-84
@@ -162,6 +161,7 @@ LABELS = [
     ("Huntington", -117.2663, 44.3513, (0, 0)),
     ("Ontario", -116.9629, 44.0266, (0, 0)),
     # Off the corridor
+    ("Heppner", -119.5578, 45.3532, (0, 0)),
     ("Pilot Rock", -118.8297, 45.4835, (0, -16)),
     ("Ukiah", -118.9311, 45.1335, (0, 0)),
     ("Tollgate", -118.0886, 45.7787, (0, 0)),
