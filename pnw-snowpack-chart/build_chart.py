@@ -132,16 +132,23 @@ def main():
         latest_text += f"\n{pct:.0f}% of median"
     season_frac = (latest_date - norm_dates[0]) / (norm_dates[-1] - norm_dates[0])
     on_right = season_frac < 0.8
-    # sit the label well above the point (clear of the rising median curve)
-    # while there's room; once the line is in the top half of the plot,
-    # hang it below instead so it can't collide with the legend strip.
+    # While the snowpack is building (first ~80% of the season), sit the
+    # label just right of the point, centered on it -- in the open space
+    # under the rising median curve. Later in the season, when the point
+    # is near the right edge, hang it left of the point instead, above or
+    # below depending on where the line is.
     above = obs_vals[-1] < 0.5 * ymax
+    if on_right:
+        offset, ha, va = (12 * FS, -8 * FS), "left", "center"
+    else:
+        offset, ha, va = (-10 * FS, (100 if above else -60) * FS), "right", ("bottom" if above else "top")
     txt = ax.annotate(latest_text, xy=(latest_date, obs_vals[-1]),
-                       xytext=((10 if on_right else -10) * FS, (100 if above else -60) * FS), textcoords="offset points",
-                       ha="left" if on_right else "right", va="bottom" if above else "top",
+                       xytext=offset, textcoords="offset points", ha=ha, va=va,
                        fontproperties=f_med, fontsize=11.5 * FS, color=SWE_COLOR,
                        linespacing=1.25, zorder=Z_SWE + 2,
-                       arrowprops=dict(arrowstyle="-", color=SWE_COLOR, lw=0.9 * FS, shrinkA=2, shrinkB=5))
+                       # a leader line only when the label sits away from the point
+                       arrowprops=None if on_right else
+                       dict(arrowstyle="-", color=SWE_COLOR, lw=0.9 * FS, shrinkA=2, shrinkB=5))
     txt.set_path_effects(label_stroke)
 
     # median-peak callout
