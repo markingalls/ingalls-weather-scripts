@@ -30,6 +30,18 @@ than bottom-right, since that's empty space on a snowpack curve.
 - `requirements.txt` / `setup.sh` -- Python dependencies, plus the Poppins
   font (not packaged for apt).
 
+## Slide size
+
+`--width-px`/`--height-px` render the chart at an exact pixel size (no
+tight-bbox cropping), with type and lines scaled to suit. For the El Niño
+winter deck's snowpack slide (a 618×406 placeholder, at 2×), matching the
+NRCS iMap Pacific Northwest region (WA, OR, ID SNOTEL):
+
+```bash
+python3 fetch_snowpack.py --states WA OR ID --label "Pacific Northwest"
+python3 build_chart.py --width-px 1236 --height-px 812 --output output/pnw_snowpack_chart_slide.png
+```
+
 ## Station map (Washington + North Idaho)
 
 `build_map.py` is a companion map: every SNOTEL station in Washington and
