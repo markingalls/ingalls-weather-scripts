@@ -1,0 +1,7 @@
+matplotlib
+numpy
+requests
+xarray
+scipy
+cartopy
+shapely>=2.0

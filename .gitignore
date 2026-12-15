@@ -367,6 +367,7 @@ kennewick-longest-day-chart/output/*.png
 # each live run saves for a --data-dir re-render, and the rendered PNGs are
 # outputs -- neither is source, so don't track them.
 pnw-cpc-hazards-map/data/*.kml
+pnw-cpc-hazards-map/data/*.zip
 pnw-cpc-hazards-map/output/*.png
 
 # --- pnw-snowpack-chart ---
@@ -375,6 +376,7 @@ pnw-cpc-hazards-map/output/*.png
 # them.
 pnw-snowpack-chart/snowpack.json
 pnw-snowpack-chart/pnw_snowpack_chart*.png
+pnw-snowpack-chart/output/*.png
 
 # --- crunchwrap-crawl-forecast ---
 # forecast.json is live data fetch_forecast.py regenerates every run, and
@@ -521,3 +523,15 @@ seattle-distance-map/output/*.png
 # --- 850mb-live-charts ---
 # state/ only exists when server.py runs outside systemd (local testing).
 850mb-live-charts/state/
+
+# --- nino34-daily-chart / tropical-pacific-sst-map / nmme-seasonal-map ---
+# fetched data (CSV series, per-year cache, NMME netCDF) and rendered PNGs
+# are regenerable outputs, not source.
+nino34-daily-chart/nino34_daily.csv
+nino34-daily-chart/nino34_normal.csv
+nino34-daily-chart/cache/
+nino34-daily-chart/fetch.log
+nino34-daily-chart/output/*.png
+tropical-pacific-sst-map/output/*.png
+nmme-seasonal-map/data/*.nc
+nmme-seasonal-map/output/*.png

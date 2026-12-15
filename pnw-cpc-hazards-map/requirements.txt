@@ -4,3 +4,5 @@ shapely>=2.0
 Pillow
 numpy
 requests
+pyshp
+pyproj

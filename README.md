@@ -48,6 +48,13 @@ workflows. Each project lives in its own directory with its own README.
   maximum dew point depression across British Columbia, Washington,
   Oregon, and Idaho, with a dashed red outline where ECMWF IFS's fields
   are consistent with thunderstorms today.
+- [`nino34-daily-chart/`](nino34-daily-chart/) — daily Niño-3.4 SST from
+  NOAA OISST v2.1: this year vs every year since 1982 and the 1991–2020
+  normal.
+- [`tropical-pacific-sst-map/`](tropical-pacific-sst-map/) — 7-day mean
+  tropical Pacific SST anomaly map with the Niño-3.4 box labeled.
+- [`nmme-seasonal-map/`](nmme-seasonal-map/) — NMME ensemble-mean 3-month
+  temperature and precipitation anomalies over the Northwest, side by side.
 - [`pnw-cpc-hazards-map/`](pnw-cpc-hazards-map/) — the CPC Day 8–14
   heavy snow, heavy precipitation, and high wind hazard outlooks layered on
   one map over the Pacific Northwest and interior West, in CPC's own colors.

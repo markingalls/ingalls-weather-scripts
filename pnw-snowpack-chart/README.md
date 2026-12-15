@@ -30,6 +30,27 @@ than bottom-right, since that's empty space on a snowpack curve.
 - `requirements.txt` / `setup.sh` -- Python dependencies, plus the Poppins
   font (not packaged for apt).
 
+## Station map (Washington + North Idaho)
+
+`build_map.py` is a companion map: every SNOTEL station in Washington and
+North Idaho (the Panhandle and Clearwater basins, HUC 170101/170102/
+170103/170603), colored by today's SWE as a percent of its 1991–2020 daily
+median in NRCS's classes, with the Washington statewide and North Idaho
+figures in the header. Regional figures use the same index method as the
+chart: sum of SWE over the sum of those stations' medians, across stations
+reporting that day. A station whose median for the day is under 1" is drawn
+hollow, since a percent of a near-zero median says little. It fetches its
+own data (one AWDB call, ~20 s); `fetch_snowpack.py` isn't needed.
+
+```bash
+python3 build_map.py                     # latest well-reported day
+python3 build_map.py --date 2026-12-14
+```
+
+Output: `output/wa_n_idaho_snowpack_<date>.png`, 1236×812 px (2× a
+618×406 slide placeholder). NRCS's own published statewide numbers are
+basin-weighted, so they can differ from this by a few points.
+
 ## Usage
 
 ```bash

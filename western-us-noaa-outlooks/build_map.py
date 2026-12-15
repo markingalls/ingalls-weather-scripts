@@ -36,6 +36,12 @@ frame/style. Pick one with --product:
     spc_hail_day1 SPC Day 1 Hail Probability Outlook
     spc_hail_day2 SPC Day 2 Hail Probability Outlook
     wpc_precip    WPC Day 1 Excessive Rainfall Outlook
+    temp_seasonal   CPC 3-month (next season) Temperature Outlook
+    precip_seasonal CPC 3-month (next season) Precipitation Outlook
+
+A --region other than the default western_us renders a compact,
+presentation-slide-sized crop instead (see SLIDE_REGIONS), e.g.
+    python build_map.py --product temp_seasonal --region wa_n_idaho
     drought_monitor  U.S. Drought Monitor (NDMC weekly D0-D4 categories)
 
 USAGE
@@ -671,6 +677,37 @@ def date_from_fields(start_key, end_key):
     return fn
 
 
+SEASON_MONTHS = {"DJF": ("Dec", "Feb"), "JFM": ("Jan", "Mar"), "FMA": ("Feb", "Apr"),
+                 "MAM": ("Mar", "May"), "AMJ": ("Apr", "Jun"), "MJJ": ("May", "Jul"),
+                 "JJA": ("Jun", "Aug"), "JAS": ("Jul", "Sep"), "ASO": ("Aug", "Oct"),
+                 "SON": ("Sep", "Nov"), "OND": ("Oct", "Dec"), "NDJ": ("Nov", "Jan")}
+
+
+def season_info(placemarks):
+    """(season label, issued datetime) from CPC's seasonal KML fields --
+    "Valid Season" (e.g. "DJF 2026-2027") and "Forecast Date"."""
+    f = next((pm["fields"] for pm in placemarks if pm["fields"].get("Valid Season")), {})
+    code, _, years = f.get("Valid Season", "").partition(" ")
+    first, last = SEASON_MONTHS.get(code, (code, ""))
+    y0, _, y1 = years.partition("-")
+    if y1 and y1 != y0:
+        label = f"{first}–{last} {y0}–{y1[-2:]}"
+    else:
+        label = f"{first}–{last} {y0}".strip()
+    try:
+        issued = datetime.strptime(f.get("Forecast Date", ""), "%m/%d/%Y")
+    except ValueError:
+        issued = None
+    return label, issued
+
+
+def date_from_season(placemarks, fetched_at):
+    label, issued = season_info(placemarks)
+    if issued:
+        return f"valid {label}, issued {issued.strftime('%b')} {issued.day}, {issued.year}"
+    return f"valid {label}"
+
+
 def date_from_valid_expire_iso(placemarks, fetched_at):
     valids, expires = [], []
     for pm in placemarks:
@@ -1194,6 +1231,30 @@ PRODUCTS = {
         date=date_from_fields("Start Date", "End Date"),
         output="western_us_precip_wk34.png",
     ),
+    "temp_seasonal": dict(
+        title="Western U.S. Seasonal Temperature Outlook",
+        subtitle_prefix="NWS Climate Prediction Center — 3-Month Outlook",
+        agency="CPC",
+        urls=["https://ftp.cpc.ncep.noaa.gov/GIS/us_tempprcpfcst/seastemp_latest.zip"],
+        kml_member="lead1_temp.kml",  # the next 3-month season (DJF from a mid-Nov issuance)
+        parser=parse_kml_named,
+        style=cpc_prob_style(TEMP_CMAP),
+        date=date_from_season,
+        output="western_us_temp_seasonal.png",
+        slide_title="{season} Temperature Outlook",
+    ),
+    "precip_seasonal": dict(
+        title="Western U.S. Seasonal Precipitation Outlook",
+        subtitle_prefix="NWS Climate Prediction Center — 3-Month Outlook",
+        agency="CPC",
+        urls=["https://ftp.cpc.ncep.noaa.gov/GIS/us_tempprcpfcst/seasprcp_latest.zip"],
+        kml_member="lead1_prcp.kml",
+        parser=parse_kml_named,
+        style=cpc_prob_style(PRECIP_CMAP),
+        date=date_from_season,
+        output="western_us_precip_seasonal.png",
+        slide_title="{season} Precipitation Outlook",
+    ),
     "spc_fire": dict(
         title="Western U.S. Fire Weather Outlook",
         subtitle_prefix="NWS Storm Prediction Center — Day 1 Outlook",
@@ -1370,7 +1431,10 @@ def fetch_source(cfg, override_path):
             )
     if raw[:2] == b"PK":  # zip (kmz)
         with zipfile.ZipFile(io.BytesIO(raw)) as zf:
-            kml_name = next(n for n in zf.namelist() if n.lower().endswith(".kml"))
+            # CPC's seasonal zip holds one KML per lead (lead1..lead13);
+            # cfg["kml_member"] picks which. Everything else has just one.
+            member = cfg.get("kml_member")
+            kml_name = member if member else next(n for n in zf.namelist() if n.lower().endswith(".kml"))
             text = zf.read(kml_name).decode("utf-8", errors="ignore")
     else:
         text = raw.decode("utf-8", errors="ignore")
@@ -1722,6 +1786,162 @@ def build_map(product_key, output_path, override_path=None):
     else:
         print(f"NOTE: logo not found at {LOGO_FILE}, skipping (map saved without logo).")
 
+# ---------------------------------------------------------------------------
+# Slide-sized regional crops (--region). A smaller canvas sized for a slide
+# placeholder rather than Instagram: a two-line title block, the map on the
+# left filling the full height, and a legend column + logo on the right
+# (the legend would otherwise cover a good share of such a small crop).
+# Basemap layers are drawn directly from vector data -- no raster cache --
+# since these are one-off renders and the crop is small.
+# ---------------------------------------------------------------------------
+SLIDE_REGIONS = {
+    # Washington + North Idaho, sized for a 558x299 slide placeholder
+    # (rendered at 2x: 1116x598 px).
+    "wa_n_idaho": dict(
+        name="Washington & North Idaho",
+        width_px=1116, height_px=598,
+        lon_min=-124.85, lon_max=-115.35, lat_min=45.35, lat_max=49.25,
+        center_lon=-120.1, center_lat=47.3,
+        cities=[
+            ("Bellingham", -122.48, 48.75, "right"),
+            ("Seattle", -122.33, 47.61, "right"),
+            ("Portland", -122.68, 45.52, "right"),
+            ("Wenatchee", -120.31, 47.42, "right"),
+            ("Yakima", -120.51, 46.60, "left"),
+            ("Tri-Cities", -119.28, 46.23, "right"),
+            ("Spokane", -117.43, 47.66, "left"),
+            ("Coeur d'Alene", -116.78, 47.68, "below"),
+            ("Lewiston", -117.02, 46.42, "right"),
+        ],
+    ),
+}
+
+
+def build_slide_map(product_key, region_key, output_path, override_path=None):
+    cfg = PRODUCTS[product_key]
+    reg = SLIDE_REGIONS[region_key]
+    f_reg = fm.FontProperties(fname=POPPINS_REG_PATH)
+    f_med = fm.FontProperties(fname=POPPINS_MED_PATH)
+
+    text, fetched_at = fetch_source(cfg, override_path)
+    placemarks = cfg["parser"](text)
+    if not placemarks:
+        sys.exit(f"No placemarks found for '{product_key}'.")
+
+    frame = box(reg["lon_min"] - 2, reg["lat_min"] - 2, reg["lon_max"] + 2, reg["lat_max"] + 2)
+    styled = []
+    for pm in placemarks:
+        if not pm["rings"]:
+            continue
+        sty = cfg["style"](pm)
+        if sty is None:
+            continue
+        polys = [ShPolygon(r) for r in pm["rings"] if len(r) >= 3]
+        geom = polygons_only(shapely.make_valid(ShMultiPolygon(polys) if len(polys) > 1 else polys[0]))
+        # Clip to the (padded) crop so project_geom_safe only ever sees
+        # geometry well inside the visible hemisphere.
+        geom = polygons_only(geom.intersection(frame))
+        if geom.is_empty:
+            continue
+        styled.append({**sty, "geom": geom})
+    styled.sort(key=lambda d: d["order_key"])
+
+    W, H, DPI = reg["width_px"] / FIG_DPI, reg["height_px"] / FIG_DPI, FIG_DPI
+    pc = ccrs.PlateCarree()
+    proj = ccrs.NearsidePerspective(central_longitude=reg["center_lon"], central_latitude=reg["center_lat"],
+                                     satellite_height=4_000_000)
+    fig = plt.figure(figsize=(W, H), dpi=DPI)
+    fig.patch.set_facecolor("#f7f6f2")
+
+    # Map box: full height below the title block, width from the crop's
+    # own projected aspect, flush with the left margin.
+    margin_px, top_px = 22, 92
+    map_h_px = reg["height_px"] - top_px - margin_px
+    probe = fig.add_axes([0, 0, 1, 1], projection=proj)
+    probe.set_extent([reg["lon_min"], reg["lon_max"], reg["lat_min"], reg["lat_max"]], crs=pc)
+    x0, x1, y0, y1 = probe.get_extent()
+    probe.remove()
+    map_w_px = map_h_px * (x1 - x0) / (y1 - y0)
+    ax = fig.add_axes([margin_px / reg["width_px"], margin_px / reg["height_px"],
+                       map_w_px / reg["width_px"], map_h_px / reg["height_px"]], projection=proj)
+    ax.set_extent([reg["lon_min"], reg["lon_max"], reg["lat_min"], reg["lat_max"]], crs=pc)
+    ax.patch.set_facecolor("white")
+
+    land_geoms = load_land()
+    lake_geoms = load_lakes()
+    country_lines = load_country_lines()
+    state_lines = load_state_lines(country_lines)
+    ax.add_geometries(land_geoms, crs=pc, facecolor="#e3e1da", edgecolor="none", zorder=1)
+    ax.add_geometries(lake_geoms, crs=pc, facecolor="white", edgecolor="#b9b6ac", linewidth=0.5, zorder=50)
+    ax.add_geometries(state_lines, crs=pc, facecolor="none", edgecolor="#7d7a70", linewidth=0.7, zorder=51)
+    ax.add_geometries(country_lines, crs=pc, facecolor="none", edgecolor="#5a584f", linewidth=0.9, zorder=51.5)
+
+    fig.canvas.draw()
+    bb = ax.get_window_extent()
+    draw_hazard_layers(ax, pc, styled, int(bb.width), int(bb.height))
+
+    for name, lon, lat, pos in reg["cities"]:
+        ax.plot(lon, lat, marker="o", markersize=3.2, color="#3b3a35", zorder=100,
+                mec="white", mew=0.5, transform=pc)
+        dx = {"right": 0.12, "left": -0.12}.get(pos, 0.0)
+        dy = -0.09 if pos == "below" else 0.0
+        txt = ax.text(lon + dx, lat + dy, name, fontsize=7.6, fontproperties=f_med, color="#2b2a26",
+                       ha={"right": "left", "left": "right"}.get(pos, "center"),
+                       va="top" if pos == "below" else "center", zorder=101, transform=pc)
+        txt.set_path_effects([pe.withStroke(linewidth=1.4, foreground=(1, 1, 1, 0.7))])
+    ax.spines["geo"].set_edgecolor("black")
+    ax.spines["geo"].set_linewidth(1.2)
+
+    # Title block
+    season, issued = season_info(placemarks) if cfg["date"] is date_from_season else ("", None)
+    title = cfg.get("slide_title", cfg["title"]).format(season=season.split(" ")[0])
+    if cfg["date"] is date_from_season:
+        sub = f"NOAA Climate Prediction Center • {reg['name']}"
+        if issued:
+            sub += f" • issued {issued.strftime('%b')} {issued.day}, {issued.year}"
+    else:
+        sub = f"{cfg['subtitle_prefix']}, {cfg['date'](placemarks, fetched_at)}"
+    left = margin_px / reg["width_px"]
+    fig.text(left, 1 - 14 / reg["height_px"], title, fontsize=14, fontproperties=f_reg,
+             color="#2b2a26", ha="left", va="top")
+    fig.text(left, 1 - 58 / reg["height_px"], sub, fontsize=7.6, fontproperties=f_reg,
+             color="#5a584f", ha="left", va="top")
+
+    # Legend column, right of the map, top-aligned with it
+    col_x = (margin_px + map_w_px + 18) / reg["width_px"]
+    legend_by_label = {}
+    for item in styled:
+        legend_by_label.setdefault(item["label"], item)
+    ordered = sorted(legend_by_label.values(), key=lambda d: d["order_key"], reverse=True)
+    handles = [Patch(facecolor=d["color"], edgecolor=d["color"], alpha=d["alpha"],
+                     label=d["label"].replace(" Normal", "")) for d in ordered]
+    fig.text(col_x, 1 - top_px / reg["height_px"], "Chance of", fontsize=7.2, fontproperties=f_med,
+             color="#5a584f", ha="left", va="top")
+    leg = fig.legend(handles=handles, loc="upper left", frameon=False, prop=f_reg,
+                     handlelength=1.1, handleheight=1.1, handletextpad=0.5, borderpad=0, borderaxespad=0, labelspacing=0.55,
+                     bbox_to_anchor=(col_x, 1 - (top_px + 24) / reg["height_px"]))
+    for t in leg.get_texts():
+        t.set_color("#2b2a26")
+        t.set_fontsize(7.2)
+
+    fig.text(col_x, margin_px / reg["height_px"], f"NOAA / {cfg['agency']}\nIngalls Weather", fontsize=6.4,
+             fontproperties=f_reg, color="#8a887e", ha="left", va="bottom", linespacing=1.3)
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, facecolor=fig.get_facecolor(), dpi=DPI)
+    plt.close(fig)
+
+    if LOGO_FILE.exists():
+        base = Image.open(output_path).convert("RGB")
+        logo = Image.open(LOGO_FILE).convert("RGB")
+        tw = 92
+        logo = logo.resize((tw, int(logo.height * tw / logo.width)), Image.LANCZOS)
+        x = reg["width_px"] - margin_px - tw
+        y = reg["height_px"] - margin_px - logo.height - 52
+        base.paste(logo, (x, y))
+        base.save(output_path)
+    print(f"Saved {output_path} ({reg['width_px']}x{reg['height_px']})")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build an Ingalls Weather Western U.S. NOAA outlook map.")
@@ -1731,10 +1951,16 @@ if __name__ == "__main__":
                          help="Render from a local KML/KMZ instead of fetching the current one live.")
     parser.add_argument("--out", type=Path, default=None,
                          help="Output PNG path (default: output/<product's default filename>).")
+    parser.add_argument("--region", choices=["western_us", *SLIDE_REGIONS], default="western_us",
+                         help="western_us (default) for the standard map, or a slide-sized crop.")
     args = parser.parse_args()
 
     if args.file and not args.file.exists():
         sys.exit(f"--file {args.file} not found.")
 
+    if args.region != "western_us":
+        default_name = PRODUCTS[args.product]["output"].replace("western_us", args.region)
+        build_slide_map(args.product, args.region, args.out or (OUTPUT_DIR / default_name), args.file)
+        sys.exit(0)
     out_path = args.out or (OUTPUT_DIR / PRODUCTS[args.product]["output"])
     build_map(args.product, out_path, override_path=args.file)
