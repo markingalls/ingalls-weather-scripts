@@ -1,0 +1,12 @@
+{
+  "_note": "Preset for build_graphic.py. Forecast at these pass-level (highway summit) points with mountain-snow, using on-ground snow depth, not snowfall. Points are each highway's high point, traced along OpenStreetMap roads over Terrarium terrain (~30 m); OR-207's is the summit Mark gave (44 58.200 N, 119 43.446 W), which matches. Elevations are approximate; mountain-snow reads the real terrain itself.",
+  "title": "New Blue Mountain Snow",
+  "region": "Blue Mountains",
+  "background": "assets/backgrounds/snowy-gorge-road.jpg",
+  "passes": [
+    {"id": "tollgate", "name": "Tollgate",      "shields": ["OR-204"], "lat": 45.7411, "lon": -118.0381, "elev_ft": 5168},
+    {"id": "meacham",  "name": "Meacham",       "shields": ["I-84"],   "lat": 45.4625, "lon": -118.3856, "elev_ft": 4221},
+    {"id": "battle",   "name": "Battle Mtn",    "shields": ["US-395"], "lat": 45.2706, "lon": -118.9775, "elev_ft": 4281},
+    {"id": "heppner",  "name": "Heppner–Spray", "shields": ["OR-207"], "lat": 44.9700, "lon": -119.7241, "elev_ft": 4622}
+  ]
+}

@@ -18,6 +18,7 @@ display name, shields and pass-level lat/lon.
 | Preset | Title | Passes |
 |---|---|---|
 | `cascade-passes` | New Cascade Snow | Stevens (US-2), Snoqualmie (I-90), White (US-12), Columbia Gorge (I-84 / WA-14) |
+| `blue-mountains` | New Blue Mountain Snow | Tollgate (OR-204), Meacham (I-84), Battle Mtn (US-395), Heppner–Spray (OR-207) |
 
 ```
 python build_graphic.py --list-presets
@@ -25,7 +26,9 @@ python build_graphic.py --show-preset cascade-passes   # points to feed mountain
 ```
 
 To add a preset, copy `cascade-passes.json`, change the title, region,
-background and `passes`, and fetch any new shields (below).
+background and `passes`, and fetch any new shields (below). Put each pass
+at its highway's high point: the Blue Mountains points were found by
+tracing the roads (OpenStreetMap) over Terrarium terrain.
 
 ## Forecast JSON
 
@@ -55,7 +58,8 @@ background and `passes`, and fetch any new shields (below).
 ## Shields
 
 `shields` are file names in `assets/shields/` (`US-2` -> `us-2.png`).
-Have: `us-2`, `i-90`, `us-12`, `i-84`, `wa-14`, `us-97`, `or-35`. Grab
+Have: `us-2`, `i-90`, `us-12`, `i-84`, `wa-14`, `us-97`, `or-35`,
+`or-204`, `or-207`, `us-395`. Grab
 others from Wikimedia Commons with `python fetch_shield.py US-395 WA-410`
 (it guesses the Commons file name; pass `--file "OR 35.svg"` if a guess
 misses).
