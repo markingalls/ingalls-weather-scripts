@@ -9,7 +9,7 @@ through empty space, since the data already runs all the way to the
 edge of the plot. A dotted horizontal line at 0 mb marks the sign
 change, labeled "Onshore Flow" above and "Offshore Flow" below. Same
 canvas footprint and fonts as
-[`tempest-pressure-chart/`](../tempest-pressure-chart/) -- a cousin chart,
+the retired `tempest-pressure-chart` PNG chart (now `../tempest-live-charts/`) -- a cousin chart,
 not a sibling station, since both sides here come from NWS stations
 rather than a personal Tempest station. Unlike that chart, there's no
 current-conditions stat box -- this chart's whole point is the multi-day

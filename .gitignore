@@ -148,17 +148,6 @@ tri-cities-temp-chart/observed.json
 tri-cities-temp-chart/forecast.json
 tri-cities-temp-chart/climatology.json
 tri-cities-temp-chart/tri_cities_temp_chart*.png
-# --- wm6-synoptic-maps ---
-# build_map.py fetches its source grid live; output/ only holds saved
-# snapshots for a --file override (testing / avoiding re-fetching), and the
-# rendered PNGs are outputs -- neither is source, so don't track them.
-# basemap_cache/ holds the cached land-fill and line-overlay rasters
-# build_map.py rebuilds automatically (self-invalidating, see
-# _basemap_cache_key) -- regenerable build output, not source.
-wm6-synoptic-maps/output/*.npz
-wm6-synoptic-maps/output/*.png
-wm6-synoptic-maps/basemap_cache/
-
 # --- columbia-basin-alerts-map ---
 # fetch_alerts.py fetches its source live every run, and the rendered PNGs
 # are outputs -- neither is source, so don't track them. state/ is the
@@ -178,60 +167,6 @@ columbia-basin-alerts-map/basemap_cache/
 # count over at zero, same as the very first deploy).
 image-hit-stats/state/
 
-# --- tempest-temp-chart ---
-# tempest_obs.json/forecast.json are live data fetch_tempest.py and
-# fetch_forecast.py regenerate every run, and the rendered chart is an
-# output too -- none of these are source, so don't track them. Same for
-# publish_daily.py's own tempest_obs_daily.json and the (never actually
-# written) forecast_daily_unused.json it points build_chart.py at, and for
-# build_lookback_charts.py's per-day obs/chart files under lookback/ (a
-# local testing / one-time-backfill tool -- the published day1-5 images
-# normally live on the droplet's WEB_ROOT, not here). state/ is the
-# droplet-deploy guard's runtime state (lock files, logs, and the
-# last-rotation-date marker publish_daily.py's idempotency depends on) --
-# created on the server, not source.
-tempest-temp-chart/tempest_obs.json
-tempest-temp-chart/tempest_obs_daily.json
-tempest-temp-chart/forecast.json
-tempest-temp-chart/forecast_daily_unused.json
-tempest-temp-chart/tempest_temp_chart*.png
-tempest-temp-chart/lookback/
-tempest-temp-chart/state/
-
-# --- tempest-wind-chart ---
-# tempest_wind_obs.json is live data fetch_tempest.py regenerates every
-# run, and the rendered chart is an output too -- neither is source, so
-# don't track them. Same for publish_wind_daily.py's own
-# tempest_wind_obs_daily.json, and for build_lookback_charts.py's per-day
-# obs/chart files under lookback/ (a local testing / one-time-backfill
-# tool -- the published day1-5 images normally live on the droplet's
-# WEB_ROOT, not here). state/ is the droplet-deploy guard's runtime state
-# (lock files, logs, and the last-rotation-date marker
-# publish_wind_daily.py's idempotency depends on) -- created on the
-# server, not source.
-tempest-wind-chart/tempest_wind_obs.json
-tempest-wind-chart/tempest_wind_obs_daily.json
-tempest-wind-chart/tempest_wind_chart*.png
-tempest-wind-chart/lookback/
-tempest-wind-chart/state/
-
-# --- tempest-pressure-chart ---
-# tempest_pressure_obs.json is live data fetch_tempest.py regenerates
-# every run, and the rendered chart is an output too -- neither is
-# source, so don't track them. Same for publish_pressure_daily.py's own
-# tempest_pressure_obs_daily.json, and for build_lookback_charts.py's
-# per-day obs/chart files under lookback/ (a local testing /
-# one-time-backfill tool -- the published day1-5 images normally live on
-# the droplet's WEB_ROOT, not here). state/ is the droplet-deploy guard's
-# runtime state (lock files, logs, and the last-rotation-date marker
-# publish_pressure_daily.py's idempotency depends on) -- created on the
-# server, not source.
-tempest-pressure-chart/tempest_pressure_obs.json
-tempest-pressure-chart/tempest_pressure_obs_daily.json
-tempest-pressure-chart/tempest_pressure_chart*.png
-tempest-pressure-chart/lookback/
-tempest-pressure-chart/state/
-
 # --- pressure-gradient-chart ---
 # gradient_obs*.json/gradient_forecast*.json are live data fetch_gradient.py
 # and fetch_metamesh_gradient.py regenerate every run (one pair per file,
@@ -247,13 +182,6 @@ pressure-gradient-chart/*_gradient.png
 pressure-gradient-chart/*_gradient_forecast.png
 pressure-gradient-chart/state/
 
-# --- elida-moisture-pnw-map ---
-# build_map.py fetches WM-6 live and auto-saves a snapshot into output/ for
-# --file re-renders; the rendered PNGs are outputs too -- neither is source.
-elida-moisture-pnw-map/output/*.png
-elida-moisture-pnw-map/output/*.npz
-elida-moisture-pnw-map/data/*.npz
-
 # smoke*.json (default smoke.json, plus any one-off --output like
 # smoke_walla_walla.json) is live data fetch_smoke.py regenerates every
 # run, and the rendered chart is an output too -- neither is source, so
@@ -261,100 +189,12 @@ elida-moisture-pnw-map/data/*.npz
 hrrr-smoke-chart/smoke*.json
 hrrr-smoke-chart/hrrr_*_smoke_*.png
 
-# --- wm6-synoptic-maps ---
-# build_map.py fetches its source grids live; output/ only holds saved
-# snapshots for a --file override (testing / avoiding re-fetching), and the
-# rendered PNGs are outputs -- neither is source, so don't track them.
-wm6-synoptic-maps/output/*.npz
-wm6-synoptic-maps/output/*.png
-# --- wm6-synoptic-maps ---
-# build_map.py fetches its source grids live; output/ only holds saved
-# snapshots for a --file override (testing / avoiding re-fetching), and the
-# rendered PNGs are outputs -- neither is source, so don't track them.
-wm6-synoptic-maps/output/*.npz
-wm6-synoptic-maps/output/*.png
-
-# --- pnw-freeze-climatology ---
-# climatology.json is regenerated by fetch_climatology.py (a ~2-4 min fetch,
-# not tied to any specific run), and the rendered PNG is an output too --
-# neither is source, so don't track them.
-pnw-freeze-climatology/first_freeze_climatology.json
-pnw-freeze-climatology/output/*.png
-# --- pnw-freeze-climatology ---
-# climatology_change.json is regenerated by fetch_climatology.py (a
-# multi-minute fetch, not tied to any specific run), and the rendered PNG
-# is an output too -- neither is source, so don't track them.
-pnw-freeze-climatology/first_freeze_change.json
-pnw-freeze-climatology/output/*.png
-# --- pnw-freeze-climatology ---
-# climatology.json is regenerated by fetch_climatology.py (a multi-minute
-# fetch, not tied to any specific run), and the rendered PNG is an output
-# too -- neither is source, so don't track them.
-pnw-freeze-climatology/frost_free_days_climatology.json
-pnw-freeze-climatology/output/*.png
-# --- pnw-freeze-climatology ---
-# climatology_change.json is regenerated by fetch_climatology.py (a
-# multi-minute fetch, not tied to any specific run), and the rendered PNG
-# is an output too -- neither is source, so don't track them.
-pnw-freeze-climatology/frost_free_days_change.json
-pnw-freeze-climatology/output/*.png
-# --- scratch fetch logs ---
-# ad-hoc `> fetch.log 2>&1` redirects used to monitor long background
-# fetches -- not output either script writes by design, so don't track.
-pnw-freeze-climatology/fetch.log
-pnw-freeze-climatology/fetch.log
-
-# --- tri-cities-jja ---
-# jja_highs.json is live data fetch_jja_highs.py regenerates every run, and
-# the rendered calendar in output/ is an output too -- neither is source,
-# so don't track them.
-tri-cities-jja/jja_highs.json
-tri-cities-jja/output/*.png
-# --- tri-cities-jja ---
-# jja_history.json is live data fetch_jja_history.py regenerates every
-# run, and the rendered grid in output/ is an output too -- neither is
-# source, so don't track them.
-tri-cities-jja/jja_history.json
-tri-cities-jja/jja_history_full.json
-tri-cities-jja/output/*.png
-
 # --- pnw-low-landfall-map ---
 # build_map.py fetches its member fields live; output/ only holds saved
 # snapshots for a --file override (re-rendering without re-fetching), and the
 # rendered PNGs are outputs -- neither is source, so don't track them.
 pnw-low-landfall-map/output/*.npz
 pnw-low-landfall-map/output/*.png
-
-# --- fire-maps ---
-# build_map.py fetches the fire perimeter/roads/towns live for whichever
-# fire it's pointed at, and the rendered PNG is an output too -- neither
-# is source, so don't track them.
-fire-maps/output/*.png
-
-# --- fire-maps ---
-# build_map.py fetches every fire perimeter/roads/towns live for whichever
-# domain/year it's pointed at, and the rendered PNG is an output too --
-# neither is source, so don't track them.
-fire-maps/output/*.png
-
-# --- wm6-synoptic-maps ---
-# build_map.py fetches its source grids live; output/ only holds saved
-# snapshots for a --file override (testing / avoiding re-fetching), and the
-# rendered PNGs are outputs -- neither is source, so don't track them.
-# (The terrain grid it reads is cached in ../maps/ and *is* tracked.)
-wm6-synoptic-maps/output/*.npz
-wm6-synoptic-maps/output/*.png
-
-# --- wm6-synoptic-maps ---
-# same reasoning as wm6-synoptic-maps above.
-wm6-synoptic-maps/output/*.npz
-wm6-synoptic-maps/output/*.png
-
-# --- event-forecast-cards ---
-# forecast_<location>.json is live data fetch_forecast.py regenerates every
-# run, and the rendered graphics are outputs too -- neither is source.
-event-forecast-cards/forecast_*.json
-event-forecast-cards/*_trick_or_treat_forecast.png
 
 # --- north-america-time-zones / pnw-sunrise-map ---
 # rendered PNGs are outputs, not source.
@@ -378,19 +218,11 @@ pnw-snowpack-chart/snowpack.json
 pnw-snowpack-chart/pnw_snowpack_chart*.png
 pnw-snowpack-chart/output/*.png
 
-# --- event-forecast-cards ---
-# forecast.json is live data fetch_forecast.py regenerates every run, and
-# the rendered graphic is an output too -- neither is source.
-event-forecast-cards/crunchwrap_crawl_forecast.json
-event-forecast-cards/crunchwrap_crawl_forecast*.png
-
 # --- snow-level-chart ---
 # forecast_<site>.json is live data fetch_forecast.py regenerates every run,
 # and the rendered charts are outputs -- neither is source.
 snow-level-chart/forecast_*.json
 snow-level-chart/snow_level_*.png
-
-county-earthquake-map/output/*.png
 
 # --- rrfs-wind-cross-section ---
 # cross_section.json is live data fetch_cross_section.py regenerates every
@@ -439,19 +271,6 @@ county-geology-map/series_cvd/
 tri-cities-day-table/forecast*.json
 tri-cities-day-table/*_table.png
 
-# --- high-surf-vs-coastal-flood ---
-# the rendered graphic is an output, not source -- regenerate with
-# build_graphic.py rather than tracking it.
-high-surf-vs-coastal-flood/high_surf_vs_coastal_flood*.png
-
-pnw-museums-list/output/*.png
-
-# --- event-forecast-cards ---
-# forecast.json is live data fetch_forecast.py regenerates every run, and
-# the rendered graphic is an output too -- neither is source.
-event-forecast-cards/thanksgiving_forecast.json
-event-forecast-cards/thanksgiving_forecast*.png
-
 # --- pnw-precip-type-map ---
 # build_map.py fetches ECMWF IFS live each run; the .npz snapshots and
 # rendered PNGs in output/ are outputs, not source.
@@ -465,60 +284,17 @@ pnw-precip-type-map/output/*.png
 psc-flight-connections-map/output/*.json
 psc-flight-connections-map/output/*.png
 
-# --- puget-sound-tornado-warnings-map ---
-# tornado_warnings.json is data fetch_warnings.py regenerates on every run,
-# and the rendered map image is an output too. Neither is source, so don't
-# track them.
-puget-sound-tornado-warnings-map/tornado_warnings.json
-puget-sound-tornado-warnings-map/puget_sound_tornado_warnings*.png
-
 # --- low-tracking-radar-loop ---
 # build_loop.py fetches radar volumes, HRRR MSLP, and basemap tiles live;
 # output/cache/ holds the processed sweeps/fields/tiles so re-renders skip
 # re-fetching, and the rendered MP4/PNG are outputs -- neither is source.
 low-tracking-radar-loop/output/
 
-# --- hermiston-station-graphics ---
-# The exported sheet is a local copy of private data, and the PNGs are
-# outputs -- regenerate with build_graphic.py rather than tracking them.
-hermiston-station-graphics/*.xlsx
-hermiston-station-graphics/hermiston_summary_*.png
-
-# lake-county-fireball-map: the downloaded GOES netCDF cache, the
-# triangulation dump, and the rendered PNG are all outputs, not source.
-lake-county-fireball-map/output/cache/
-lake-county-fireball-map/output/*.json
-lake-county-fireball-map/output/*.png
-
-# fetch_climatology.py writes the raw per-station Thanksgiving pull to
-# output/, and build_map.py renders PNGs there -- neither is source, so
-# don't track them.
-pnw-snow-climatology/output/*.json
-pnw-snow-climatology/output/*.png
-
-# fetch_climatology.py writes the per-station first-snowfall pull to
-# output/, and build_map.py renders PNGs there -- neither is source, so
-# don't track them.
-pnw-snow-climatology/output/*.json
-pnw-snow-climatology/output/*.png
-
-# --- hermiston-station-graphics ---
-# the sheet export is personal station data refreshed every run, and the
-# rendered graphic is an output -- neither is source, so don't track them.
-hermiston-station-graphics/*.xlsx
-hermiston-station-graphics/hermiston_morning_low*.png
-
 # --- hermiston-geocolor-map ---
 # data/ is live GOES-18 scans and Census downloads fetch_data.py
 # regenerates, and the rendered PNG is an output -- neither is source.
 hermiston-geocolor-map/data/
 hermiston-geocolor-map/*.png
-
-hawaii-map/output/*.png
-honolulu-map/output/*.png
-oahu-map/output/*.png
-hawaii-full-map/output/*.png
-seattle-distance-map/output/*.png
 
 # --- 850mb-live-charts ---
 # state/ only exists when server.py runs outside systemd (local testing).
@@ -534,14 +310,77 @@ pass-snow-graphic/output/
 i84-snow-depth-map/data/
 i84-snow-depth-map/output/*.png
 
-# --- enso-outlook / enso-outlook / enso-outlook ---
-# fetched data (CSV series, per-year cache, NMME netCDF) and rendered PNGs
-# are regenerable outputs, not source.
+# --- wm6-synoptic-maps ---
+# Every build_*.py fetches its WM-6 fields live; output/ only holds saved
+# snapshots (snapshot_<map>_*.npz) for a --file re-render and the rendered
+# PNGs -- neither is source. basemap_cache/ holds build_tpw_map.py's cached
+# basemap rasters (self-invalidating, see _basemap_cache_key). The terrain
+# grid build_pnw_mslp_precip_map.py reads is cached in ../maps/ and *is* tracked.
+wm6-synoptic-maps/output/*.npz
+wm6-synoptic-maps/output/*.png
+wm6-synoptic-maps/basemap_cache/
+
+# --- pnw-freeze-climatology ---
+# Each map's climatology JSON is regenerated by its fetch_*.py (a
+# multi-minute fetch, not tied to any run), and the rendered PNGs are
+# outputs -- neither is source. fetch.log is an ad-hoc `> fetch.log 2>&1`
+# redirect for watching a long fetch.
+pnw-freeze-climatology/first_freeze_climatology.json
+pnw-freeze-climatology/first_freeze_change.json
+pnw-freeze-climatology/frost_free_days_climatology.json
+pnw-freeze-climatology/frost_free_days_change.json
+pnw-freeze-climatology/fetch.log
+pnw-freeze-climatology/output/*.png
+
+# --- pnw-snow-climatology ---
+# The fetch scripts write their per-station pulls to output/ and the build
+# scripts render PNGs there -- neither is source.
+pnw-snow-climatology/output/*.json
+pnw-snow-climatology/output/*.png
+
+# --- enso-outlook ---
+# Fetched data (Niño-3.4 CSV series and per-year cache, NMME netCDF) and the
+# rendered PNGs are regenerable outputs, not source.
 enso-outlook/nino34_daily.csv
 enso-outlook/nino34_normal.csv
 enso-outlook/cache/
+enso-outlook/data/*.nc
 enso-outlook/fetch.log
 enso-outlook/output/*.png
-enso-outlook/output/*.png
-enso-outlook/data/*.nc
-enso-outlook/output/*.png
+
+# --- event-forecast-cards ---
+# Each event's forecast JSON is live data its fetch_*.py regenerates every
+# run, and the rendered cards are outputs -- neither is source.
+event-forecast-cards/halloween_forecast_*.json
+event-forecast-cards/*_trick_or_treat_forecast.png
+event-forecast-cards/thanksgiving_forecast.json
+event-forecast-cards/thanksgiving_forecast*.png
+event-forecast-cards/crunchwrap_crawl_forecast.json
+event-forecast-cards/crunchwrap_crawl_forecast*.png
+
+# --- tri-cities-jja ---
+# jja_highs.json / jja_history*.json are live data the fetch scripts
+# regenerate every run, and the rendered graphics in output/ are outputs --
+# neither is source.
+tri-cities-jja/jja_highs.json
+tri-cities-jja/jja_history.json
+tri-cities-jja/jja_history_full.json
+tri-cities-jja/output/*.png
+
+# --- hermiston-station-graphics ---
+# The sheet export is a local copy of private station data, and the PNGs
+# are outputs -- neither is source, so don't track them.
+hermiston-station-graphics/*.xlsx
+hermiston-station-graphics/hermiston_summary_*.png
+hermiston-station-graphics/hermiston_morning_low*.png
+
+# --- fire-maps ---
+# Both scripts fetch perimeters/roads/towns live, and the rendered PNGs are
+# outputs -- neither is source.
+fire-maps/output/*.png
+
+# --- ecmwf-run-comparison ---
+# The SatelliteWx screenshots dropped into input/ and the rendered graphic
+# are per-event inputs and outputs, not source.
+ecmwf-run-comparison/input/*.png
+ecmwf-run-comparison/output/*.png

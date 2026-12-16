@@ -5,333 +5,143 @@ workflows. Each project lives in its own directory with its own README.
 
 ## Projects
 
-- [`columbia-basin-alerts-map/`](columbia-basin-alerts-map/) — generates a
-  styled map of active NWS weather alerts across the Columbia Basin for
-  Instagram.
-- [`western-us-noaa-outlooks/`](western-us-noaa-outlooks/) — generates
-  styled Western U.S. maps for a range of NOAA outlooks: CPC extreme heat,
-  temperature, and precipitation (6–10 day, 8–14 day, week 3–4); SPC fire
-  weather and severe weather; and WPC excessive rainfall.
-- [`columbia-basin-temps/`](columbia-basin-temps/) — the canonical
-  Columbia Basin temperature map (same domain as
-  `columbia-basin-alerts-map/`): high, low, or a specific hour's temps,
-  from WM-6 3km, NOAA HRRR, ECMWF IFS, or ECMWF AIFS.
-- [`850-700-temp-chart/`](850-700-temp-chart/) — generates a styled
-  meteogram of the WindBorne WM-6 ensemble spread for a pressure-level
-  temperature at a point (defaults to KPSC / 850 mb), compared against
-  long-term climatology. Its live site charts are now drawn by
-  `850mb-live-charts/`.
-- [`850mb-live-charts/`](850mb-live-charts/) — live Chart.js 850 mb
-  temperature charts (WM-6 ensemble spread vs. 1991-2020 climatology) for
-  nine PNW cities, drawn in the visitor's browser from a small cached data
-  API on the droplet (`images.ingallswx.com/api/wm6/850`, refreshed at
-  most every 3 hours and only when someone is looking). Replaces the
-  `850-700-temp-chart` PNG cron job.
-- [`columbia-basin-lightning-map/`](columbia-basin-lightning-map/) — the
-  canonical Columbia Basin lightning map (same domain as
-  `columbia-basin-alerts-map/`): the last 24 hours of GLM flash detections,
-  sourced from GOES-18.
+Grouped by theme. Folders with a `deploy/` folder run live on the droplet
+(see [Deployment](#deployment-digitalocean-droplet)).
+
+### Live site graphics (deployed)
+
+- [`columbia-basin-alerts-map/`](columbia-basin-alerts-map/) — active NWS
+  alerts for the Columbia Basin, Portland Metro and the wider Pacific
+  Northwest, refreshed every 10 minutes.
+- [`columbia-basin-lightning-map/`](columbia-basin-lightning-map/) — last
+  24 hours of GOES-18 GLM lightning for eight regions.
 - [`columbia-basin-lightning-realtime-map/`](columbia-basin-lightning-realtime-map/)
-  — real-time companion to `columbia-basin-lightning-map/`: the last 2
-  hours of GLM flash detections, with finer 0-30/30-60/60-120 minute
-  recency bands for watching an active storm right now.
+  — last 2 hours of lightning, with finer recency bands for an active storm.
 - [`columbia-basin-lightning-daily-map/`](columbia-basin-lightning-daily-map/)
-  — 5-day rolling archive of full-day lightning summaries, one map per
-  region per day (Columbia Basin, Portland Metro, Pacific Northwest, BC
-  Interior), from the same GOES-18 GLM data as the 24h/2h maps.
+  — 5-day rolling archive of full-day lightning maps.
+- [`wildcad-fires-map/`](wildcad-fires-map/) — currently active wildfires
+  across BC/WA/OR/ID, merged from WildCAD-E, CAL FIRE, BC Wildfire and
+  Alberta Wildfire.
+- [`western-us-noaa-outlooks/`](western-us-noaa-outlooks/) — CPC heat,
+  temperature and precipitation outlooks (6–10 day to seasonal), SPC fire
+  and severe weather, and WPC excessive rainfall over the Western U.S.
+- [`hrrr-smoke-chart/`](hrrr-smoke-chart/) — HRRR near-surface and
+  vertically integrated smoke meteograms over a 48-hour cycle.
+- [`pressure-gradient-chart/`](pressure-gradient-chart/) — multi-day
+  station-to-station pressure gradient (onshore/offshore flow), observed
+  and forecast.
+- [`tri-cities-7day-forecast/`](tri-cities-7day-forecast/) — TV-style
+  7-day forecast strip for the Tri-Cities (or any NWS point).
+- [`850-700-temp-chart/`](850-700-temp-chart/) — WM-6 ensemble spread
+  meteogram for a pressure-level temperature against climatology; its
+  seeded climatology feeds `850mb-live-charts/`.
+- [`850mb-live-charts/`](850mb-live-charts/) — live Chart.js 850 mb
+  temperature charts for nine PNW cities, drawn in the visitor's browser.
+- [`tempest-live-charts/`](tempest-live-charts/) — live Chart.js charts of
+  the Hermiston Tempest station (temperature, wind, pressure, precip).
+- [`image-hit-stats/`](image-hit-stats/) — self-hosted hit counts for
+  everything served from `images.ingallswx.com`.
+
+### Forecast maps
+
+- [`columbia-basin-temps/`](columbia-basin-temps/) — Columbia Basin
+  high, low or hourly temperature map from WM-6 3 km, HRRR, ECMWF IFS or
+  AIFS.
+- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — WM-6 single-time maps:
+  500 mb heights and wind, 850 mb temperature, MSLP and precipitation (two
+  frames), and precipitable water.
+- [`pnw-low-landfall-map/`](pnw-low-landfall-map/) — WM-6 ensemble
+  member tracks and landfall odds for a Pacific low hitting the PNW coast.
+- [`pnw-precip-type-map/`](pnw-precip-type-map/) — TV-style "highs and
+  weather" map for tomorrow: rain/mix/snow shading and city highs (ECMWF IFS).
+- [`dew-point-storm-map/`](dew-point-storm-map/) — today's maximum dew
+  point depression with an outline where ECMWF fields favor thunderstorms.
+- [`pnw-cpc-hazards-map/`](pnw-cpc-hazards-map/) — CPC Day 8–14 snow,
+  precipitation, wind and flooding hazards on one map.
+- [`enso-outlook/`](enso-outlook/) — El Niño deck graphics: daily
+  Niño-3.4 SST chart, tropical Pacific SST anomaly map, NMME seasonal
+  anomalies.
+- [`ecmwf-run-comparison/`](ecmwf-run-comparison/) — successive ECMWF runs
+  side by side for one valid time, from SatelliteWx screenshots.
+
+### Observations and analysis
+
+- [`blue-mountains-downslope-map/`](blue-mountains-downslope-map/) — RTMA
+  temperature with wind streamlines showing downslope flow off the Blues.
+- [`rrfs-wind-cross-section/`](rrfs-wind-cross-section/) — RRFS wind cross
+  section between two points (default Irrigon to Tollgate).
+- [`hermiston-geocolor-map/`](hermiston-geocolor-map/) — GOES-18 GeoColor
+  satellite image of the Hermiston area at full resolution.
 - [`lower-mainland-victoria-lightning-map/`](lower-mainland-victoria-lightning-map/)
-  — one-off map of a single past calendar day's GLM lightning flash
-  detections zoomed to Whistler, Hope, Port Renfrew, and Everett (Metro
-  Vancouver, the Fraser Valley, southern Vancouver Island, and the
-  northwest Puget Sound corridor), sourced from GOES-18.
-- [`dew-point-storm-map/`](dew-point-storm-map/) — one-off map of today's
-  maximum dew point depression across British Columbia, Washington,
-  Oregon, and Idaho, with a dashed red outline where ECMWF IFS's fields
-  are consistent with thunderstorms today.
-- [`enso-outlook/`](enso-outlook/) — daily Niño-3.4 SST from
-  NOAA OISST v2.1: this year vs every year since 1982 and the 1991–2020
-  normal.
-- [`enso-outlook/`](enso-outlook/) — 7-day mean
-  tropical Pacific SST anomaly map with the Niño-3.4 box labeled.
-- [`enso-outlook/`](enso-outlook/) — NMME ensemble-mean 3-month
-  temperature and precipitation anomalies over the Northwest, side by side.
-- [`pnw-cpc-hazards-map/`](pnw-cpc-hazards-map/) — the CPC Day 8–14
-  heavy snow, heavy precipitation, and high wind hazard outlooks layered on
-  one map over the Pacific Northwest and interior West, in CPC's own colors.
-- [`wildcad-fires-map/`](wildcad-fires-map/) — the canonical map of
-  currently active wildfires across the same domain as
-  `dew-point-storm-map/`, merged from WildCAD-E (US dispatch centers),
-  CAL FIRE (via NIFC WFIGS), BC Wildfire Service, and Alberta Wildfire.
-- [`fire-maps/`](fire-maps/) — zoomed local map of a
-  single wildfire's current NIFC-mapped perimeter (defaults to the
-  Colwash Fire, WA), against county lines, a highway hierarchy, and
-  nearby towns, all fetched live for whichever fire it's pointed at.
-- [`fire-maps/`](fire-maps/) — every wildfire perimeter
-  from a given year (default 2026) that falls inside a fixed map domain
-  (default: Benton City, WA), each fire a different color, same
-  road/town styling as `fire-maps`.
-- [`hrrr-smoke-chart/`](hrrr-smoke-chart/) — generates styled meteograms of
-  NOAA HRRR smoke (near-surface as AQI or raw µg/m³, or vertically
-  integrated) for one or more points over a full 48-hour HRRR cycle
-  (defaults to Kennewick, WA and Hermiston, OR).
-- [`north-america-time-zones/`](north-america-time-zones/) — map of
-  North America's time zones for winter 2026–27, reflecting the Canadian
-  provinces/territories that stopped changing clocks in 2026 (B.C.,
-  Alberta, Manitoba, N.W.T., parts of northwestern Ontario).
-- [`pnw-sunrise-map/`](pnw-sunrise-map/) — map of local sunrise clock time
-  across the Pacific Northwest and southern B.C./Alberta for a given date
-  (defaults to Nov 1, 2026, when B.C. and Alberta don't fall back).
-- [`kennewick-longest-day-chart/`](kennewick-longest-day-chart/) — chart
-  comparing the 25-hour fall-back day, the 24-hour summer solstice, and the
-  23-hour spring-forward day in Kennewick, with sunrise/sunset shading.
-- [`tri-cities-7day-forecast/`](tri-cities-7day-forecast/) — generates a
-  TV-style 7-day forecast graphic for the Tri-Cities: day-of-week, high/low
-  temps, and a daytime-condition icon per day, from the NWS forecast.
-- [`event-forecast-cards/`](event-forecast-cards/)
-  — Halloween-themed spin on `tri-cities-7day-forecast/`: three cards
-  (default 16:00, 18:00, and 20:00) for trick-or-treat night in the Tri-Cities,
-  Yakima, or Hermiston, with feels-like temps, precip chance, wind, and
-  what-to-wear tips.
-- [`event-forecast-cards/`](event-forecast-cards/) — taco-themed
-  race-day forecast for the Tri-Cities Crunchwrap Crawl: three cards for the
-  start, last year's winning time, and cutoff, with feels-like temps, precip chance,
-  wind, and runner tips.
+  — one past calendar day's lightning around Vancouver, Victoria and the
+  northwest Puget Sound.
 
-- [`tri-cities-day-table/`](tri-cities-day-table/) — generates a
-  single-day forecast table for the Tri-Cities (defaults to the next
-  Wednesday): temperature and chance of precip at 3-hour steps, from NWS
-  hourly and the ECMWF ensemble.
+### Snow
 
-- [`event-forecast-cards/`](event-forecast-cards/) — autumn-themed
-  Thanksgiving Day forecast for the Tri-Cities: four cards (default 07:00,
-  11:00, 15:00, 19:00) with feels-like temps, precip chance, wind, and
-  holiday tips.
+- [`pass-snow-graphic/`](pass-snow-graphic/) — mountain pass snow card
+  (Cascades, Blue Mountains, Oregon Cascades presets) from a small JSON file.
+- [`snow-level-chart/`](snow-level-chart/) — 5-day WM-6 snow level chart
+  for a pass or ski area.
+- [`i84-snow-depth-map/`](i84-snow-depth-map/) — Northeast Oregon snow
+  depth along I-84 from SNODAS plus station reports.
+- [`pnw-snowpack-chart/`](pnw-snowpack-chart/) — water-year SWE against the
+  median, plus a Washington + North Idaho percent-of-median station map.
 
-- [`hermiston-station-graphics/`](hermiston-station-graphics/) — generates a
-  square TV-style "This Morning's Low" graphic for the Hermiston weather
-  station, from the station's daily-summary Google Sheet.
-- [`tri-cities-temp-chart/`](tri-cities-temp-chart/) — generates a styled
-  14-day chart of Tri-Cities daily high temperature: 7 days observed
-  (xmACIS) and 7 days forecast (WindBorne MetaMesh), against 1991-2020
-  daily climatology (percentile shading and normal from xmACIS; record
-  highs pooled across Tri-Cities-area stations).
-- [`tri-cities-jja/`](tri-cities-jja/) — generates a
-  wall-calendar-style graphic of Tri-Cities daily high temperature across
-  meteorological summer (June-July-August): one cell per day, shaded on a
-  purple-to-maroon spectrum by that day's departure from the 1991-2020
-  average (xmACIS).
-- [`tri-cities-jja/`](tri-cities-jja/) — companion
-  graphics to `tri-cities-jja`: a year-over-year grid of
-  Tri-Cities JJA high-temperature departure from the 1991-2020 average
-  (years across as columns, June/July/August/season as rows), plus a
-  line chart of raw JJA mean high across the station's full usable
-  period of record (back to 1894) against that same average (xmACIS).
+### Climatology
 
-- [`pnw-snowpack-chart/`](pnw-snowpack-chart/) — generates a styled
-  water-year (Oct 1 – Aug 1) chart of Pacific Northwest snowpack: this
-  year's regional snow-pillow snow water equivalent across WA, OR, ID
-  (NRCS SNOTEL), and southern BC's Pacific Northwest drainages (BC River
-  Forecast Centre) against the 1991-2020
-  daily median.
+- [`pnw-freeze-climatology/`](pnw-freeze-climatology/) — first fall
+  freeze date, frost-free days, and how each has changed since 1961–1975.
+- [`pnw-snow-climatology/`](pnw-snow-climatology/) — first measurable
+  snowfall date and percent of Thanksgivings with snow.
+- [`tri-cities-temp-chart/`](tri-cities-temp-chart/) — 14-day observed
+  and forecast highs against the 1991–2020 climatology.
+- [`tri-cities-jja/`](tri-cities-jja/) — summer daily-high calendar, plus
+  year-by-year departure grid and trend chart.
+- [`tri-cities-equal-temp-reel/`](tri-cities-equal-temp-reel/) — reel of
+  the parts of the year that share the same normal temperature.
 
-- [`snow-level-chart/`](snow-level-chart/) — generates a styled 5-day
-  snow level chart from the WindBorne WM-6 temperature profile, with dotted
-  reference lines; built-in sites for Snoqualmie Pass and Mount Hood.
+### Tri-Cities and Hermiston forecast and station graphics
 
-- [`rrfs-wind-cross-section/`](rrfs-wind-cross-section/) — styled
-  vertical cross section of NOAA RRFS winds from the ground to 700 mb
-  along a line (defaults to Irrigon to Tollgate, OR), shaded with the
-  Tempest station wind chart's color table, with barbs and terrain.
+- [`tri-cities-day-table/`](tri-cities-day-table/) — single-day forecast
+  table at 3-hour steps.
+- [`event-forecast-cards/`](event-forecast-cards/) — themed cards for
+  Halloween, Thanksgiving and the Crunchwrap Crawl race.
+- [`hermiston-station-graphics/`](hermiston-station-graphics/) — monthly
+  summary and "This Morning's Low" from the Hermiston station sheet.
 
-- [`blue-mountains-downslope-map/`](blue-mountains-downslope-map/) —
-  one-off map of the latest NOAA RTMA 2m temperature with 10m wind
-  streamlines and terrain contours over the Tri-Cities, Walla Walla, and
-  northern Blue Mountains, to show downslope flow off the Blues warming
-  Pendleton and Hermiston.
+### Fire
 
-- [`i84-snow-depth-map/`](i84-snow-depth-map/) — square "Northeast Oregon
-  Snow Depth" map framed on I-84 from Hermiston to the Idaho line: NOHRSC SNODAS downscaled to
-  terrain, adjusted to quality-checked CoCoRaHS, NWS COOP/NOHRSC and SNOTEL
-  reports, over hillshaded terrain.
+- [`fire-maps/`](fire-maps/) — one fire's NIFC perimeter, or every
+  perimeter in a domain for a year. (Live active fires:
+  `wildcad-fires-map/` above.)
 
-- [`tri-cities-equal-temp-reel/`](tri-cities-equal-temp-reel/) — renders
-  a vertical FB/IG reel (MP4) of a year-clock pie that lights up the
-  periods of the year sharing the same 1991-2020 normal daily average
-  temperature at KPSC, as a temperature sweeps from coldest to warmest.
+### Geology and earthquakes
 
-- [`pnw-precip-type-map/`](pnw-precip-type-map/) — TV-style "forecast
-  highs and weather" map of the Pacific Northwest for tomorrow: rain / mix /
-  snow shading (light/moderate/heavy) and highs at select cities, from
-  ECMWF IFS.
+- [`county-geology-map/`](county-geology-map/) — geologic map for any
+  Washington or Oregon county, using the shared geology colors.
+- [`wallowa-geology-map/`](wallowa-geology-map/) — Wallowa County geology
+  with the most recent M3+ earthquake marked.
+- [`wallowa-earthquakes-map/`](wallowa-earthquakes-map/) — every M3.0+
+  earthquake on record in and around Wallowa County.
 
-- [`hermiston-station-graphics/`](hermiston-station-graphics/) — generates a
-  square monthly weather summary graphic for the Hermiston, OR station from
-  the Hermiston Weather sheet, colored with the sheet's own per-value colors.
-- [`la-alerts-map/`](la-alerts-map/) — one-off square variant of
-  `columbia-basin-alerts-map/` for Greater Los Angeles, including coastal
-  and offshore marine alerts.
-- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of total
-  precipitable water for a single valid time, from the WindBorne
-  WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest
-  corner of Saskatchewan.
-- [`tempest-live-charts/`](tempest-live-charts/) — live Chart.js
-  temperature/dew point, wind/gust and sea-level pressure charts for the
-  Current Conditions page, drawn in the visitor's browser from a small
-  cached data API on the droplet (`images.ingallswx.com/api/tempest/day`,
-  at most 5 minutes old, fetched only when someone is looking). Each chart
-  saves a square PNG. Replaced the old `tempest-temp-chart`,
-  `tempest-wind-chart` and `tempest-pressure-chart` PNG cron jobs, since
-  removed (they're in the git history).
-- [`pressure-gradient-chart/`](pressure-gradient-chart/) — generates
-  styled multi-day (3 days by default) pressure-gradient charts between
-  pairs of NWS stations (station A minus station B pressure), with a
-  dotted zero line labeled "Onshore Flow" above and "Offshore Flow"
-  below. Seven pairs deployed live (see `deploy/pairs.py`): AST-PDX,
-  PDX-DLS, PDX-GEG, PDX-HRI, SEA-ELN, HRI-ALW, DLS-HRI, each bracketing a
-  Pacific Northwest terrain gap or valley. Sourced from `api.weather.gov`'s
-  per-station feed at each station's own ~5-minute reporting cadence
-  (NWS ASOS/AWOS specials, not just the hourly METAR). Deployed live at
-  `images.ingallswx.com/<slug>_gradient.png` per pair (e.g.
-  `pdx_hri_gradient.png`), refreshed every 15 minutes. A second version
-  per pair (`fetch_metamesh_gradient.py` + `build_forecast_chart.py`)
-  plots the past day's observed gradient (solid) plus the next 5 days
-  from WindBorne MetaMesh (dashed), deployed live at
-  `images.ingallswx.com/<slug>_gradient_forecast.png` (refreshed hourly).
+### Time, travel and video
 
-- [`elida-moisture-pnw-map/`](elida-moisture-pnw-map/) — one-off map of
-  WM-6's ensemble chance of TPW > 1" (max over the next 10 days) tracking
-  the moisture plume from Tropical Storm Elida up toward the Pacific
-  Northwest.
-
-- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of 500
-  mb geopotential height (contoured every 6 dam) and wind speed (shaded
-  purple from 30 kt), from the WindBorne WeatherMesh-6 global ensemble
-  mean, centered on Portland, OR and spanning north to SE Alaska.
-- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of mean sea level
-  pressure (contoured every 4 hPa) and 3-hour accumulated precipitation
-  (shaded in a standard QPF ramp), from the WindBorne WeatherMesh-6 global
-  ensemble mean, same Portland-to-SE-Alaska domain as
-  `wm6-synoptic-maps/`.
-
-- [`pnw-freeze-climatology/`](pnw-freeze-climatology/) — climatology map
-  (same domain as `dew-point-storm-map/`) of each NOAA GHCN-Daily
-  station's 1991-2020 average first fall date its low temperature drops
-  to ≤32°F, plotted as dots across BC/WA/OR/ID.
-- [`pnw-freeze-climatology/`](pnw-freeze-climatology/) —
-  companion to `pnw-freeze-climatology/`: each long-record station's change
-  in average first freeze date between 1961-1975 and 2006-2020.
-- [`pnw-freeze-climatology/`](pnw-freeze-climatology/) — companion to
-  `pnw-freeze-climatology/`: each station's 1991-2020 average frost-free
-  period length (days between the last spring and first fall freeze).
-- [`pnw-freeze-climatology/`](pnw-freeze-climatology/) —
-  companion to `pnw-freeze-climatology/`: each long-record station's
-  change in average frost-free period length between 1961-1975 and
-  2006-2020.
-
-- [`pnw-low-landfall-map/`](pnw-low-landfall-map/) — reusable
-  Instagram-portrait map of a Pacific surface low's landfall across the
-  WindBorne WM-6 ensemble. It shows all 128 member tracks, the ensemble
-  mean track (or cluster means when landfall is bimodal), and the chance
-  of landfall within 100 km along the outer coast.
-
-- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of MSLP
-  isobars + 3-hour precip over the Pacific Northwest for a single valid
-  time, from WindBorne WM-6, with snow colors wherever ~3 km terrain sits
-  above the model's freezing level.
-
-- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of 850 mb temperature
-  and geopotential heights over the Pacific Northwest, with closed lows
-  marked, from the WindBorne WeatherMesh-6 global ensemble mean, using the
-  standard Ingalls temperature color table.
-
-- [`county-earthquake-map/`](county-earthquake-map/) — one-off map of
-  Washington, Oregon, and Idaho counties shaded by the largest earthquake
-  on record in each, from the USGS ComCat catalog.
-
-- [`wallowa-earthquakes-map/`](wallowa-earthquakes-map/) — map of every
-  M3.0+ earthquake on record in and around Wallowa County, OR from USGS
-  ComCat, with the most recent quake in red and circles sized by
-  magnitude.
-- [`wallowa-geology-map/`](wallowa-geology-map/) — geologic map of
-  Wallowa County (USGS SGMC units and faults) with highways, cities, and
-  the most recent M3+ earthquake marked.
-- [`county-geology-map/`](county-geology-map/) — reusable 4:5 geologic
-  map for any Washington or Oregon county (`--state OR --county Baker`),
-  from WA DNR's 1:100,000 map or DOGAMI's OGDC-7, using the shared
-  geology colors.
-
-- [`high-surf-vs-coastal-flood/`](high-surf-vs-coastal-flood/) — static
-  explainer graphic contrasting NWS High Surf and Coastal Flood alerts
-  (cause, threat, who's at risk, what to do, and alert levels in official
-  NWS colors).
-
-- [`pnw-museums-list/`](pnw-museums-list/) — generates a styled,
-  to-do-style Instagram graphic of a Pacific Northwest museum bucket
-  list.
-
-- [`psc-flight-connections-map/`](psc-flight-connections-map/) — US +
-  southern Canada and world maps of every airport reachable from PSC with
-  0 or 1 layovers, colored by layover airport, scraped from Wikipedia's
-  airport "Airlines and destinations" tables.
-
-- [`puget-sound-tornado-warnings-map/`](puget-sound-tornado-warnings-map/)
-  — one-off map of every polygon-era (2007+) NWS Seattle Tornado Warning,
-  over western Washington, with the most recent warning day highlighted
-  (built for the 26 Nov 2026 King County warning).
-
-- [`low-tracking-radar-loop/`](low-tracking-radar-loop/) — a 9:16
-  Facebook Reel radar loop (KLGX by default) on a satellite basemap where
-  the camera follows a surface low, tracked in HRRR MSLP, as it makes
-  landfall. The workflow and house style for making new ones are in
-  [`.claude/skills/radar-loop/SKILL.md`](.claude/skills/radar-loop/SKILL.md).
-
-- [`lake-county-fireball-map/`](lake-county-fireball-map/) — one-off
-  square graphic of the Dec 2, 2026 fireball over Lake County, OR,
-  triangulated from GOES-18 and GOES-19 GLM detections and drawn over
-  the GOES-18 infrared image.
-
-- [`pnw-snow-climatology/`](pnw-snow-climatology/)
-  — gridded map of how often the Pacific Northwest has had snow on Thanksgiving
-  (measurable snowfall, or snow on the ground), built from every ACIS
-  station's full period of record plus terrain, with major cities labeled.
-- [`pnw-snow-climatology/`](pnw-snow-climatology/) — companion
-  gridded map of the date by which half of winters have had their first
-  measurable snowfall (NOAA's "first dates" method, 1991–2020) across the
-  same Pacific Northwest domain, from ACIS stations plus terrain, with
-  "Rare" where snow skips most winters.
-
-- [`hermiston-geocolor-map/`](hermiston-geocolor-map/) — square,
-  post-ready GOES-18 GeoColor satellite map of the Hermiston area at ABI's
-  full 0.5 km resolution, from the newest 5-minute scan, with highways and
-  cities styled like the geologic maps.
-
-- [`hawaii-map/`](hawaii-map/) — styled reference basemap of the main
-  Hawaiian Islands (land, counties, major roads, towns, summits) in the
-  same look as the Columbia Basin maps; no weather data.
-- [`honolulu-map/`](honolulu-map/) — companion city-scale basemap of urban
-  Honolulu (Pearl Harbor to Koko Crater) in the same full-bleed style:
-  full-resolution Census shoreline, street grid, neighborhoods; no
-  weather data.
-- [`oahu-map/`](oahu-map/) — island-scale Oʻahu basemap in the same
-  full-bleed style: towns, ranges, urban-area shading, runways; no
-  weather data.
-- [`hawaii-full-map/`](hawaii-full-map/) — the entire Hawaiian chain, Kure
-  Atoll to the Big Island, with every Honolulu County island (Oʻahu and
-  the Northwestern Hawaiian Islands) circled in red; same full-bleed
-  style, no weather data.
-- [`seattle-distance-map/`](seattle-distance-map/) — the Honolulu-to-Kure
-  distance (1,371 mi) laid out from Seattle along the great circle,
-  for scale; Seattle to Omaha (1,370 mi) is a near-exact match.
-- [`image-hit-stats/`](image-hit-stats/) — small self-hosted hit-count
-  dashboard for everything served from `images.ingallswx.com`, built from
-  the droplet's nginx access log.
+- [`north-america-time-zones/`](north-america-time-zones/) — winter
+  2026–27 time zones after western Canada stopped changing clocks.
+- [`pnw-sunrise-map/`](pnw-sunrise-map/) — sunrise clock time across the
+  PNW on the first fall-back without B.C./Alberta changing.
+- [`kennewick-longest-day-chart/`](kennewick-longest-day-chart/) — the
+  25-hour fall-back day in Kennewick.
+- [`psc-flight-connections-map/`](psc-flight-connections-map/) — every
+  airport reachable from PSC with zero or one layover.
+- [`low-tracking-radar-loop/`](low-tracking-radar-loop/) — storm-following
+  NEXRAD radar loop reel (1080x1920 MP4).
 
 ## Shared resources
 
 - [`maps/`](maps/) — reusable basemap data shared across mapping scripts:
-  coastlines, borders, counties, roads, ~3 km Pacific Northwest terrain,
-  and Hawaii-only counties, roads, and Oʻahu land (used by `hawaii-map/`,
-  `honolulu-map/`, and `oahu-map/`). Also holds the shared geology color
+  coastlines, borders, counties, roads and ~3 km Pacific Northwest
+  terrain. Also holds the shared geology color
   table (`geology_classes.json`) and the crosswalks into it from USGS SGMC
   (`geology_sgmc.py`), WA DNR 1:100k (`geology_wadnr.py`) and DOGAMI OGDC-7
   (`geology_ogdc.py`); every geology map uses these, so rock classes keep

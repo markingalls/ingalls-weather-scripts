@@ -5,9 +5,8 @@ along a straight line between two points, from the ground up to the 700 mb
 surface. Defaults to **Irrigon, OR → Tollgate, OR** (Columbia Basin floor up
 the west slope of the Blue Mountains).
 
-- **Shading:** wind speed (mph), using the same color table as the Tempest
-  station wind chart (`tempest-wind-chart/build_chart.py`'s
-  `WIND_COLOR_TABLE`).
+- **Shading:** wind speed (mph), using the color table from the retired
+  Tempest station wind chart (`WIND_COLOR_TABLE` in `build_chart.py`).
 - **Arrow:** the downslope jet off the Blue Mountains -- a smoothed trace
   of the peak-wind height (fastest wind in the lowest 3,000 ft above the
   ground/inversion) from near Tollgate down the slope, ending over Adams

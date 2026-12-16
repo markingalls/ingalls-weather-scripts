@@ -4,8 +4,8 @@ Ingalls Weather
 
 Renders cross_section.json (see fetch_cross_section.py) into a styled
 height-vs-distance cross section: wind speed shaded with the same color
-table as the Tempest station wind chart (tempest-wind-chart/build_chart.py's
-WIND_COLOR_TABLE), an arrow tracing the downslope jet off the mountains, and model terrain filled in
+table as the retired Tempest station wind chart (WIND_COLOR_TABLE
+below), an arrow tracing the downslope jet off the mountains, and model terrain filled in
 along the bottom. Only the layer from the ground up to the 700 mb surface is
 shown. Vertical scale is heavily exaggerated (the section is ~70 mi long and
 ~2 mi tall) -- the exaggeration factor is printed in the footer.
@@ -66,8 +66,9 @@ KM_TO_MI = 0.621371
 MS_TO_MPH = 2.23694
 MS_TO_KT = 1.94384
 
-# Same table as tempest-wind-chart/build_chart.py (the weather station wind
-# chart's stat-box colors) -- (m/s, (R, G, B)) control points, linearly
+# Same table as the retired tempest-wind-chart PNG script (the weather
+# station wind chart's stat-box colors; that script is gone, so this copy
+# is now the reference) -- (m/s, (R, G, B)) control points, linearly
 # interpolated by interp_color(). Kept in the source table's own m/s units;
 # converted to mph only for the shading bins and colorbar labels.
 WIND_COLOR_TABLE = [
