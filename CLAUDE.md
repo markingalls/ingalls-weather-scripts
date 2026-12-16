@@ -43,7 +43,13 @@ re-deriving it.
 
 ## Pass snow card
 
-When the mountain-snow skill is run for the Cascade passes and a graphic is
-wanted, populate `pass-snow-graphic/` (see its README): locations from
-`passes.json`, the new-snowfall low-high range at pass level as each row's
-`low`/`high`, then `python build_graphic.py <file>.json`.
+When the mountain-snow skill is run for the passes and a graphic is wanted,
+populate `pass-snow-graphic/` (see its README): locations from
+`passes.json`, then `python build_graphic.py <file>.json`.
+
+- **Always snow depth, not falling snow:** each row's `low`/`high` is the
+  skill's estimated on-ground accumulation range, never new snowfall.
+- **Always pass level** (highway summit), not the upper mountain, unless
+  the request says otherwise.
+- Missing highway shields: grab them from Wikipedia/Commons with
+  `python fetch_shield.py <shield>`.

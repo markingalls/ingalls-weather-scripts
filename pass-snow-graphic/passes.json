@@ -1,5 +1,5 @@
 {
-  "_note": "Row presets for build_graphic.py and point locations for the mountain-snow skill. Elevations are approximate highway summits; mountain-snow reads the real terrain itself.",
+  "_note": "Row presets for build_graphic.py and point locations for the mountain-snow skill. Forecast at these pass-level (highway summit) points, using on-ground snow depth, not snowfall. Elevations are approximate; mountain-snow reads the real terrain itself.",
   "stevens":    {"name": "Stevens",        "shields": ["US-2"],          "lat": 47.7464, "lon": -121.0890, "elev_ft": 4061},
   "snoqualmie": {"name": "Snoqualmie",     "shields": ["I-90"],          "lat": 47.4249, "lon": -121.4134, "elev_ft": 3022},
   "white":      {"name": "White",          "shields": ["US-12"],         "lat": 46.6383, "lon": -121.3911, "elev_ft": 4500},

@@ -8,7 +8,7 @@ Usage:
 The JSON holds the title, subtitle and one entry per row. A row's value is
 either a ready-made string ("Some Mix") or a low/high pair in inches, which
 is formatted as 17-24". See README.md for the format and for how to fill it
-from a mountain-snow forecast.
+from a mountain-snow forecast (on-ground snow depth at pass level).
 """
 import argparse
 import json
@@ -87,6 +87,8 @@ def header_panel(w, h):
 def logo_tile(size):
     """Repo logo on its own pale square, zoomed out to match the Canva crop."""
     src = Image.open(LOGO).convert("RGBA")
+    m = 8   # the source has a dark 1-px line on its right edge: trim the border
+    src = src.crop((m, m, src.width - m, src.height - m))
     tile = Image.new("RGBA", (size, size), src.getpixel((4, 4))[:3] + (255,))
     inner = round(size * 0.76)
     tile.alpha_composite(src.resize((inner, inner), Image.LANCZOS),
@@ -98,7 +100,7 @@ def shield(name, size):
     key = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")   # "US 2" -> us-2
     path = HERE / "assets" / "shields" / f"{key}.png"
     if not path.exists():
-        raise SystemExit(f"No shield image for {name!r}: add {path}")
+        raise SystemExit(f"No shield image for {name!r}: run  python fetch_shield.py {name}")
     return Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
 
 
