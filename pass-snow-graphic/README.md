@@ -18,7 +18,7 @@ display name, shields and pass-level lat/lon.
 | Preset | Title | Passes |
 |---|---|---|
 | `cascade-passes` | New Cascade Snow | Stevens (US-2), Snoqualmie (I-90), White (US-12), Columbia Gorge (I-84 / WA-14) |
-| `blue-mountains` | New Blue Mountain Snow | Tollgate (OR-204), Meacham (I-84), Battle Mtn (US-395), Heppner–Spray (OR-207) |
+| `blue-mountains` | Blue Mountain Snow | Tollgate (OR-204), Meacham (I-84), Battle Mtn (US-395), Heppner–Spray (OR-207) |
 
 ```
 python build_graphic.py --list-presets
