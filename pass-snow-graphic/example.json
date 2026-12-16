@@ -1,11 +1,10 @@
 {
-  "title": "New Cascade Snow",
-  "subtitle": "Cascades – December 17-21",
-  "background": "assets/backgrounds/snowy-gorge-road.jpg",
-  "rows": [
-    {"shields": ["US-2"],  "name": "Stevens",    "low": 17, "high": 24},
-    {"shields": ["I-90"],  "name": "Snoqualmie", "low": 10, "high": 16},
-    {"shields": ["US-12"], "name": "White",      "low": 18, "high": 25},
-    {"shields": ["I-84", "WA-14"], "name": "Columbia Gorge", "value": "Some Mix"}
-  ]
+  "preset": "cascade-passes",
+  "dates": "December 17-21",
+  "values": {
+    "stevens":    {"low": 17, "high": 24},
+    "snoqualmie": {"low": 10, "high": 16},
+    "white":      {"low": 18, "high": 25},
+    "gorge":      {"value": "Some Mix"}
+  }
 }

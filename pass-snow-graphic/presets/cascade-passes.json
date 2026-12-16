@@ -1,0 +1,12 @@
+{
+  "_note": "Preset for build_graphic.py. Forecast at these pass-level (highway summit) points with mountain-snow, using on-ground snow depth, not snowfall. Elevations are approximate; mountain-snow reads the real terrain itself.",
+  "title": "New Cascade Snow",
+  "region": "Cascades",
+  "background": "assets/backgrounds/snowy-gorge-road.jpg",
+  "passes": [
+    {"id": "stevens",    "name": "Stevens",        "shields": ["US-2"],          "lat": 47.7464, "lon": -121.0890, "elev_ft": 4061},
+    {"id": "snoqualmie", "name": "Snoqualmie",     "shields": ["I-90"],          "lat": 47.4249, "lon": -121.4134, "elev_ft": 3022},
+    {"id": "white",      "name": "White",          "shields": ["US-12"],         "lat": 46.6383, "lon": -121.3911, "elev_ft": 4500},
+    {"id": "gorge",      "name": "Columbia Gorge", "shields": ["I-84", "WA-14"], "lat": 45.6696, "lon": -121.8906, "elev_ft": 100}
+  ]
+}

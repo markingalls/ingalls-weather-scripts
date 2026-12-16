@@ -4,11 +4,15 @@
 Usage:
     python build_graphic.py example.json                # -> output/<slug>.png
     python build_graphic.py example.json -o card.png --scale 1
+    python build_graphic.py --list-presets
+    python build_graphic.py --show-preset cascade-passes   # pass points for mountain-snow
 
-The JSON holds the title, subtitle and one entry per row. A row's value is
-either a ready-made string ("Some Mix") or a low/high pair in inches, which
-is formatted as 17-24". See README.md for the format and for how to fill it
-from a mountain-snow forecast (on-ground snow depth at pass level).
+A forecast JSON names a preset (presets/<name>.json: title, region,
+background and the passes with their shields and lat/lon) and gives the
+dates and one value per pass id. A value is either a ready-made string
+("Some Mix") or a low/high pair in inches, shown as 17-24". A JSON with its
+own "rows" list works without a preset. See README.md, including how to
+fill it from a mountain-snow forecast (on-ground snow depth at pass level).
 """
 import argparse
 import json
@@ -111,9 +115,43 @@ def text_mid(draw, xy, text, f, anchor_x):
     draw.text((x, y - (cap[1] + cap[3]) / 2), text, font=f, fill=CREAM, anchor=anchor_x + "s")
 
 
+def load_preset(name):
+    path = HERE / "presets" / f"{name}.json"
+    if not path.exists():
+        have = ", ".join(sorted(p.stem for p in (HERE / "presets").glob("*.json")))
+        raise SystemExit(f"No preset {name!r}. Have: {have}")
+    return json.loads(path.read_text())
+
+
+def resolve(cfg):
+    """Merge a forecast JSON with its preset into title/subtitle/background/rows.
+
+    Rows follow the preset's pass order; a pass with no entry in "values" is
+    left off (noted on the console). Keys in the forecast JSON override the
+    preset's title/background. Without "preset", cfg must hold its own rows.
+    """
+    if "preset" not in cfg:
+        return cfg
+    pre = load_preset(cfg["preset"])
+    vals = cfg.get("values", {})
+    ids = [p["id"] for p in pre["passes"]]
+    unknown = set(vals) - set(ids)
+    if unknown:
+        raise SystemExit(f"Unknown pass id(s) {sorted(unknown)} for preset {cfg['preset']!r}; ids: {ids}")
+    rows = []
+    for p in pre["passes"]:
+        if p["id"] not in vals:
+            print(f"  (no value for {p['id']}: left off)")
+            continue
+        rows.append({"name": p["name"], "shields": p.get("shields", []), **vals[p["id"]]})
+    subtitle = cfg.get("subtitle") or " – ".join(x for x in (pre.get("region"), cfg.get("dates")) if x)
+    return {"title": cfg.get("title", pre["title"]), "subtitle": subtitle,
+            "background": cfg.get("background", pre.get("background")), "rows": rows}
+
+
 def build(cfg, scale=2):
     S = lambda v: round(v * scale)
-    bg_path = HERE / cfg.get("background", "assets/backgrounds/snowy-gorge-road.jpg")
+    bg_path = HERE / (cfg.get("background") or "assets/backgrounds/snowy-gorge-road.jpg")
     im = cover(Image.open(bg_path).convert("RGB"), S(W), S(H)).convert("RGBA")
 
     # Header: faded panel, title, subtitle
@@ -170,12 +208,28 @@ def build(cfg, scale=2):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("config", help="JSON file with title, subtitle and rows")
+    ap.add_argument("config", nargs="?", help="forecast JSON (preset + values, or its own rows)")
     ap.add_argument("-o", "--out", help="output PNG (default output/<title>.png)")
     ap.add_argument("--scale", type=float, default=2, help="2 = 1880x1576 (default), 1 = 940x788")
+    ap.add_argument("--list-presets", action="store_true", help="list presets and exit")
+    ap.add_argument("--show-preset", metavar="NAME", help="print a preset's pass points (for mountain-snow) and exit")
     a = ap.parse_args()
 
-    cfg = json.loads(Path(a.config).read_text())
+    if a.list_presets:
+        for p in sorted((HERE / "presets").glob("*.json")):
+            pre = json.loads(p.read_text())
+            print(f"{p.stem:<20} {pre['title']}  ({', '.join(x['id'] for x in pre['passes'])})")
+        return
+    if a.show_preset:
+        pre = load_preset(a.show_preset)
+        print(f"{a.show_preset}: {pre['title']} (pass level, on-ground snow depth)")
+        for x in pre["passes"]:
+            print(f"  {x['id']:<12} {x['name']:<16} {x['lat']:.4f},{x['lon']:.4f}  ~{x['elev_ft']} ft  {' '.join(x.get('shields', []))}")
+        return
+    if not a.config:
+        ap.error("give a forecast JSON, --list-presets or --show-preset NAME")
+
+    cfg = resolve(json.loads(Path(a.config).read_text()))
     out = Path(a.out) if a.out else HERE / "output" / (re.sub(r"[^a-z0-9]+", "-", cfg["title"].lower()).strip("-") + ".png")
     out.parent.mkdir(parents=True, exist_ok=True)
     build(cfg, a.scale).save(out, optimize=True)
