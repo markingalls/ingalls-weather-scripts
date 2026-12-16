@@ -43,10 +43,23 @@ parse_hazard_kml() honors <innerBoundaryIs> anyway rather than filling
 holes in, should a future issuance draw, say, a Slight Risk ring around
 a Moderate Risk.
 
+A fourth, optional layer is CPC's "Flooding Possible" (and, when issued,
+"Flooding Likely" / "Flooding Imminent or Occurring") areas. CPC carries
+these in its deterministic heavy-precipitation hazards shapefile rather
+than in the threats KMLs:
+    https://ftp.cpc.ncep.noaa.gov/GIS/us_hazards/Prcp_D8-14_latest.zip
+(Lambert Conformal; reprojected here). Only its "Flooding ..." features
+are used -- its "Heavy Precipitation" features duplicate the
+probabilistic Heavy Precip KML. The flooding hatch color is ours, not
+CPC's (the shapefile carries no styles).
+
 USAGE
 -----
     python3 build_map.py
-    python3 build_map.py --data-dir data/     # render from saved KMLs, no fetch
+    python3 build_map.py --data-dir data/     # render from saved files, no fetch
+    python3 build_map.py --layout slide       # 924x874 px PNW crop for a slide:
+                                              #   Heavy Precip + Flooding only
+    python3 build_map.py --hazards prcp flood # choose layers (snow prcp wind flood)
 
 Every live run saves the three fetched KMLs into data/ so --data-dir can
 re-render without re-fetching.
@@ -178,6 +191,28 @@ CITIES = [
     ("Rapid City", -103.2310, 44.0805, "left"),
 ]
 
+# Slide layout (--layout slide): a tighter Pacific Northwest crop at a
+# fixed 924x874 px (2x a 462x437 slide placeholder), smaller type, and
+# fewer cities so labels don't crowd the smaller map.
+SLIDE = dict(
+    lon_min=-126.2, lon_max=-110.6, lat_min=41.6, lat_max=49.7,
+    center_lon=-118.4, center_lat=45.6,
+    width_px=924, height_px=874,
+    side_px=22, top_px=118, bottom_px_per_row=40, bottom_px_base=36,
+    cities=[
+        ("Vancouver", -123.1207, 49.2827, "left"),
+        ("Seattle", -122.3321, 47.6062, "left"),
+        ("Portland", -122.6784, 45.5152, "left"),
+        ("Eugene", -123.0868, 44.0521, "left"),
+        ("Bend", -121.3153, 44.0582, "right"),
+        ("Tri-Cities", -119.2781, 46.2565, "right"),
+        ("Spokane", -117.4260, 47.6588, "left"),
+        ("Boise", -116.2023, 43.6150, "left"),
+        ("Missoula", -113.9940, 46.8721, "left"),
+        ("Idaho Falls", -112.0362, 43.4917, "left"),
+    ],
+)
+
 # ---------------------------------------------------------------------------
 # Hazard layers, listed TOP to BOTTOM (draw order is the reverse). Each
 # category's "mode" is one of:
@@ -232,6 +267,24 @@ HAZARDS = [
 ]
 RISK_ORDER = ["Slight", "Moderate", "High"]
 
+# Flooding, from CPC's deterministic heavy-precip hazards shapefile (see the
+# module docstring). Hatched so a Heavy Precip fill underneath still shows.
+FLOOD_HAZARD = dict(
+    key="flood",
+    title="Flooding",
+    url="https://ftp.cpc.ncep.noaa.gov/GIS/us_hazards/Prcp_D8-14_latest.zip",
+    label_prefix="Flooding ",
+    risk_order=["Possible", "Likely", "Imminent or Occurring"],
+    categories={
+        "Possible":              dict(mode="hatch", color="#1f5fa8", hatch="xxx", alpha=1.0),
+        "Likely":                dict(mode="hatch", color="#123b75", hatch="xxxx", alpha=1.0),
+        "Imminent or Occurring": dict(mode="hatch", color="#0a2450", hatch="xxxxx", alpha=1.0),
+    },
+)
+HAZARDS.append(FLOOD_HAZARD)
+DEFAULT_HAZARDS = ["snow", "prcp", "wind"]
+SLIDE_HAZARDS = ["prcp", "flood"]
+
 HAZARD_EDGE_WIDTH = 1.2
 # How close (deg) an outline-only category's edge can sit to the US/Canada
 # border and still get trimmed as "drawn along the border" -- see
@@ -244,7 +297,7 @@ plt.rcParams["hatch.linewidth"] = 1.0
 # Layer z-order bases (each hazard's categories stack a little above its
 # base, Slight lowest). Land sits at 1, borders at 7-7.5 (above every hazard
 # layer so state lines stay readable through the fills), cities at 10+.
-LAYER_ZORDER = {"wind": 3, "prcp": 4, "snow": 5}
+LAYER_ZORDER = {"wind": 3, "prcp": 4, "flood": 4.8, "snow": 5}
 
 # Per-category z-order overrides. The wind Moderate/High hatch sits above
 # the rain fills (but below snow): drawn under a 70%-opaque rain fill it
@@ -325,7 +378,7 @@ def kml_category_colors(text, hazard):
     return colors
 
 
-def parse_hazard_kml(text, hazard):
+def parse_hazard_kml(text, hazard, bbox=None):
     """Returns {risk: {"geom": shapely geom, "start": dt|None, "end": dt|None}}
     for each risk level present inside the map frame."""
     out = {}
@@ -340,7 +393,7 @@ def parse_hazard_kml(text, hazard):
             if name:
                 print(f"WARNING: unrecognized {hazard['title']} category '{name}', skipping.")
             continue
-        polys = [p for p in _parse_polygons(pm) if p.intersects(MAP_BBOX)]
+        polys = [p for p in _parse_polygons(pm) if p.intersects(bbox if bbox is not None else MAP_BBOX)]
         if not polys:
             continue  # this placemark's area is elsewhere in CONUS
         entry = out.setdefault(risk, {"geoms": [], "starts": [], "ends": []})
@@ -358,6 +411,47 @@ def parse_hazard_kml(text, hazard):
         }
         for risk, e in out.items()
     }
+
+
+def parse_flood_zip(raw, hazard, bbox=None):
+    """Same return shape as parse_hazard_kml, from CPC's Prcp_D8-14 zip
+    (shapefile in Lambert Conformal), keeping only "Flooding ..." features."""
+    import io
+    import zipfile
+    import shapefile
+    from pyproj import CRS, Transformer
+    from shapely.ops import transform as shp_transform
+
+    bbox = bbox if bbox is not None else MAP_BBOX
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        names = zf.namelist()
+        base = next(n[:-4] for n in names if n.lower().endswith(".shp"))
+        rdr = shapefile.Reader(shp=io.BytesIO(zf.read(base + ".shp")),
+                               shx=io.BytesIO(zf.read(base + ".shx")),
+                               dbf=io.BytesIO(zf.read(base + ".dbf")))
+        prj = zf.read(base + ".prj").decode() if base + ".prj" in names else None
+    to_ll = Transformer.from_crs(CRS.from_wkt(prj) if prj else CRS.from_epsg(4326), CRS.from_epsg(4326),
+                                 always_xy=True).transform
+    out = {}
+    for rec, shp in zip(rdr.records(), rdr.shapes()):
+        label = (rec["Label"] or "").strip()
+        if not label.startswith(hazard["label_prefix"]):
+            continue
+        risk = label[len(hazard["label_prefix"]):]
+        if risk not in hazard["categories"]:
+            print(f"WARNING: unrecognized flooding category '{label}', skipping.")
+            continue
+        geom = shp_transform(to_ll, shapely.make_valid(shape(shp.__geo_interface__)))
+        if not geom.intersects(bbox):
+            continue
+        e = out.setdefault(risk, {"geoms": [], "starts": [], "ends": []})
+        e["geoms"].append(geom)
+        for key, bucket in (("Start_Date", "starts"), ("End_Date", "ends")):
+            if rec[key]:
+                e[bucket].append(datetime(rec[key].year, rec[key].month, rec[key].day))
+    return {r: {"geom": unary_union(e["geoms"]),
+                "start": min(e["starts"]) if e["starts"] else None,
+                "end": max(e["ends"]) if e["ends"] else None} for r, e in out.items()}
 
 
 def all_placemark_dates(text):
@@ -386,11 +480,30 @@ def format_range(s, e, with_year=True):
 # Fetching
 # ---------------------------------------------------------------------------
 
-def fetch_kmls(data_dir):
-    """Returns {hazard key: KML text}. Live fetch unless data_dir is given;
-    a live fetch also saves each KML to DATA_DIR for later --data-dir use."""
+def fetch_kmls(data_dir, hazards=None):
+    """Returns {hazard key: KML text (bytes for the flooding zip)}. Live
+    fetch unless data_dir is given; a live fetch also saves each file to
+    DATA_DIR for later --data-dir use."""
     texts = {}
-    for hz in HAZARDS:
+    for hz in hazards or HAZARDS:
+        if hz["key"] == "flood":
+            fname = hz["url"].rsplit("/", 1)[1]
+            if data_dir:
+                path = Path(data_dir) / fname
+                if not path.exists():
+                    sys.exit(f"--data-dir: {path} not found.")
+                texts["flood"] = path.read_bytes()
+                continue
+            print(f"Fetching {hz['url']} ...")
+            try:
+                resp = requests.get(hz["url"], timeout=60)
+                resp.raise_for_status()
+            except requests.RequestException as e:
+                sys.exit(f"Could not fetch {hz['url']}: {e}")
+            texts["flood"] = resp.content
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            (DATA_DIR / fname).write_bytes(resp.content)
+            continue
         fname = hz["url"].rsplit("/", 1)[1]
         if data_dir:
             path = Path(data_dir) / fname
@@ -473,7 +586,7 @@ def draw_hazard(ax, pc, hz, areas, border_buffer):
     which side it's on, so a stroke there just reads as a recolored
     international border rather than a hazard edge."""
     base_z = LAYER_ZORDER[hz["key"]]
-    present = [r for r in RISK_ORDER if r in areas]
+    present = [r for r in hz.get("risk_order", RISK_ORDER) if r in areas]
     for i, risk in enumerate(present):
         sty = hz["categories"][risk]
         geom = areas[risk]["geom"]
@@ -505,22 +618,73 @@ def legend_handle(sty, label):
     return Patch(facecolor="white", edgecolor=sty["color"], linewidth=OUTLINE_WIDTH, label=label)
 
 
-def build_map(texts, output_path):
+def layout_geometry(layout, n_rows):
+    """Figure geometry for a layout: the standard Instagram map (module
+    constants above) or the slide crop (SLIDE). Everything is in inches /
+    figure fractions, as in the standard layout."""
+    if layout == "standard":
+        return dict(
+            lon_min=LON_MIN, lon_max=LON_MAX, lat_min=LAT_MIN, lat_max=LAT_MAX,
+            center_lon=CENTER_LON, center_lat=CENTER_LAT,
+            fig_w=FIG_WIDTH_IN, fig_h=FIG_HEIGHT_IN, axes_rect=AXES_RECT, side=SIDE_MARGIN_FRAC,
+            cities=CITIES, city_fs=8.25, city_ms=3.6,
+            title_fs=19, sub_fs=11.5, valid_fs=10.5, title_y=(0.195, 0.51, 0.77),
+            row_label_fs=9.5, row_text_fs=8.75, row_ys_in=[1.05, 0.78, 0.51, 0.24][:n_rows],
+            swatch_dx=0.115, attrib_fs=9, attrib_y_in=0.12, logo_frac=0.08,
+        )
+    g = SLIDE
+    dpi = FIG_DPI
+    fig_w = g["width_px"] / dpi
+    fig_h = g["height_px"] / dpi
+    side = g["side_px"] / g["width_px"]
+    top_in = g["top_px"] / dpi
+    bottom_in = (g["bottom_px_base"] + g["bottom_px_per_row"] * n_rows) / dpi
+    map_h_in = fig_h - top_in - bottom_in
+    map_w_in = fig_w * (1 - 2 * side)
+    return dict(
+        lon_min=g["lon_min"], lon_max=g["lon_max"], lat_min=g["lat_min"], lat_max=g["lat_max"],
+        center_lon=g["center_lon"], center_lat=g["center_lat"],
+        fig_w=fig_w, fig_h=fig_h, side=side,
+        axes_rect=[side, bottom_in / fig_h, map_w_in / fig_w, map_h_in / fig_h],
+        cities=g["cities"], city_fs=6.6, city_ms=2.8,
+        title_fs=13, sub_fs=7.6, valid_fs=7.2, title_y=(0.07, 0.36, 0.48),
+        row_label_fs=7.2, row_text_fs=6.8,
+        row_ys_in=[(g["bottom_px_base"] + g["bottom_px_per_row"] * (n_rows - 0.5 - k)) / dpi
+                   for k in range(n_rows)],
+        swatch_dx=0.2, attrib_fs=6.2, attrib_y_in=0.05, logo_frac=0.1,
+    )
+
+
+def build_map(texts, output_path, hazards=None, layout="standard"):
+    hazards = hazards or [hz for hz in HAZARDS if hz["key"] in DEFAULT_HAZARDS]
+    G = layout_geometry(layout, len(hazards))
+    fig_h_in = G["fig_h"]
+
+    def from_top(inches):
+        return 1 - inches / fig_h_in
+
+    def from_bottom(inches):
+        return inches / fig_h_in
+
     poppins_reg = fm.FontProperties(fname=POPPINS_REG_PATH)
     poppins_semibold = fm.FontProperties(fname=POPPINS_MED_PATH)
+    bbox = box(G["lon_min"] - 1, G["lat_min"] - 1, G["lon_max"] + 1, G["lat_max"] + 1)
 
     areas_by_hazard = {}
     all_starts, all_ends = [], []
-    for hz in HAZARDS:
-        for risk, color in kml_category_colors(texts[hz["key"]], hz).items():
-            if color != hz["categories"][risk]["color"]:
-                print(f"NOTE: CPC {hz['title']} {risk} color is now {color} "
-                      f"(was {hz['categories'][risk]['color']}) -- using CPC's.")
-            hz["categories"][risk]["color"] = color
-        areas_by_hazard[hz["key"]] = parse_hazard_kml(texts[hz["key"]], hz)
-        s, e = all_placemark_dates(texts[hz["key"]])
-        all_starts += s
-        all_ends += e
+    for hz in hazards:
+        if hz["key"] == "flood":
+            areas_by_hazard["flood"] = parse_flood_zip(texts["flood"], hz, bbox)
+        else:
+            for risk, color in kml_category_colors(texts[hz["key"]], hz).items():
+                if color != hz["categories"][risk]["color"]:
+                    print(f"NOTE: CPC {hz['title']} {risk} color is now {color} "
+                          f"(was {hz['categories'][risk]['color']}) -- using CPC's.")
+                hz["categories"][risk]["color"] = color
+            areas_by_hazard[hz["key"]] = parse_hazard_kml(texts[hz["key"]], hz, bbox)
+            s, e = all_placemark_dates(texts[hz["key"]])
+            all_starts += s
+            all_ends += e
         summary = ", ".join(f"{r} ({format_range(a['start'], a['end'], False)})"
                             for r, a in areas_by_hazard[hz["key"]].items()) or "none in frame"
         print(f"{hz['title']}: {summary}")
@@ -534,13 +698,13 @@ def build_map(texts, output_path):
     state_lines = load_state_lines(country_lines)
 
     pc = ccrs.PlateCarree()
-    proj = ccrs.NearsidePerspective(central_longitude=CENTER_LON, central_latitude=CENTER_LAT,
+    proj = ccrs.NearsidePerspective(central_longitude=G["center_lon"], central_latitude=G["center_lat"],
                                      satellite_height=4_000_000)
-    fig = plt.figure(figsize=(FIG_WIDTH_IN, FIG_HEIGHT_IN), dpi=FIG_DPI)
+    fig = plt.figure(figsize=(G["fig_w"], G["fig_h"]), dpi=FIG_DPI)
     fig.patch.set_facecolor("#f7f6f2")
 
-    ax = fig.add_axes(AXES_RECT, projection=proj)
-    ax.set_extent([LON_MIN, LON_MAX, LAT_MIN, LAT_MAX], crs=pc)
+    ax = fig.add_axes(G["axes_rect"], projection=proj)
+    ax.set_extent([G["lon_min"], G["lon_max"], G["lat_min"], G["lat_max"]], crs=pc)
     ax.patch.set_facecolor("#bfe1ef")  # pastel ocean, as in wildcad-fires-map
 
     ax.add_geometries(land_geoms, crs=pc, facecolor="#e3e1da", edgecolor="#4a6b7a", linewidth=0.8, zorder=1)
@@ -550,7 +714,7 @@ def build_map(texts, output_path):
 
     border_buffer = unary_union(country_lines).buffer(BORDER_TRIM_BUFFER_DEG)
     # Bottom layer first, so the top layer (snow) draws last.
-    for hz in reversed(HAZARDS):
+    for hz in sorted(hazards, key=lambda h: LAYER_ZORDER[h["key"]]):
         draw_hazard(ax, pc, hz, areas_by_hazard[hz["key"]], border_buffer)
 
     geodetic_transform = pc._as_mpl_transform(ax)
@@ -561,21 +725,21 @@ def build_map(texts, output_path):
     # with a margin so a label doesn't spill over the frame edge.
     x0, x1, y0, y1 = ax.get_extent()
     margin = 0.03 * (y1 - y0)
-    for name, lon_c, lat_c, pos in CITIES:
+    for name, lon_c, lat_c, pos in G["cities"]:
         px, py = proj.transform_point(lon_c, lat_c, pc)
         if not (x0 + margin <= px <= x1 - margin and y0 + margin <= py <= y1 - margin):
             continue
-        ax.plot(lon_c, lat_c, marker="o", markersize=3.6, color="#3a3835", zorder=10,
+        ax.plot(lon_c, lat_c, marker="o", markersize=G["city_ms"], color="#3a3835", zorder=10,
                 mec="white", mew=0.6, transform=pc)
         dx_pt = 6 if pos == "right" else -6
         ha = "left" if pos == "right" else "right"
         name_transform = offset_copy(geodetic_transform, fig=fig, x=dx_pt, y=0, units="points")
-        txt = ax.text(lon_c, lat_c, name, fontsize=8.25, fontproperties=poppins_semibold,
+        txt = ax.text(lon_c, lat_c, name, fontsize=G["city_fs"], fontproperties=poppins_semibold,
                        color="#3a3835", ha=ha, va="center", zorder=11, transform=name_transform)
         txt.set_path_effects(city_stroke)
 
     ax.spines['geo'].set_edgecolor('black')
-    ax.spines['geo'].set_linewidth(1.6)
+    ax.spines['geo'].set_linewidth(1.6 if layout == "standard" else 1.2)
 
     # Legend -- below the map, one row per hazard in the same top-to-bottom
     # order as the map's layering. Row label in a fixed left column; risk
@@ -583,20 +747,21 @@ def build_map(texts, output_path):
     # categories present in the frame are listed.
     fig.canvas.draw()
     frame_px = ax.get_window_extent()
-    fig_w_px = FIG_WIDTH_IN * FIG_DPI
+    fig_w_px = G["fig_w"] * FIG_DPI
     frame_left = frame_px.x0 / fig_w_px
     label_x = frame_left + 0.005
-    swatch_x = frame_left + 0.115
-    row_ys = [from_bottom(1.05), from_bottom(0.78), from_bottom(0.51)]
-    for hz, y in zip(HAZARDS, row_ys):
-        fig.text(label_x, y, hz["title"], fontsize=9.5, fontproperties=poppins_semibold,
+    swatch_x = frame_left + G["swatch_dx"]
+    legend_order = sorted(hazards, key=lambda h: -LAYER_ZORDER[h["key"]])
+    for hz, y_in in zip(legend_order, G["row_ys_in"]):
+        y = from_bottom(y_in)
+        fig.text(label_x, y, hz["title"], fontsize=G["row_label_fs"], fontproperties=poppins_semibold,
                  color="#2b2a26", ha="left", va="center")
         areas = areas_by_hazard[hz["key"]]
         handles = [legend_handle(hz["categories"][r],
                                  f"{r} ({format_range(areas[r]['start'], areas[r]['end'], False)})")
-                   for r in RISK_ORDER if r in areas]
+                   for r in hz.get("risk_order", RISK_ORDER) if r in areas]
         if not handles:
-            fig.text(swatch_x, y, "No risk areas in the region", fontsize=8.75, fontproperties=poppins_reg,
+            fig.text(swatch_x, y, "No risk areas in the region", fontsize=G["row_text_fs"], fontproperties=poppins_reg,
                      color="#8a887e", ha="left", va="center")
             continue
         leg = fig.legend(handles=handles, loc="center left", frameon=False, prop=poppins_reg,
@@ -605,17 +770,28 @@ def build_map(texts, output_path):
                           bbox_to_anchor=(swatch_x, y))
         for text in leg.get_texts():
             text.set_color("#2b2a26")
-            text.set_fontsize(8.75)
+            text.set_fontsize(G["row_text_fs"])
 
     # Title & subtitle above the map
-    fig.text(SIDE_MARGIN_FRAC, from_top(0.195), "Pacific Northwest 8–14 Day Hazards", fontsize=19,
+    names = [{"prcp": "Heavy Precipitation", "snow": "Heavy Snow", "wind": "High Winds",
+              "flood": "Flooding"}[h["key"]] for h in legend_order]
+    if layout == "standard":
+        title = "Pacific Northwest 8–14 Day Hazards"
+        sub = "NWS Climate Prediction Center — " + ", ".join(names)
+    else:
+        title = "Week-2 Hazards: " + " & ".join(
+            {"prcp": "Heavy Precip", "snow": "Heavy Snow", "wind": "High Winds", "flood": "Flooding"}[h["key"]]
+            for h in hazards)
+        sub = "NWS Climate Prediction Center, Day 8–14 outlook"
+    ty = G["title_y"]
+    fig.text(G["side"], from_top(ty[0]), title, fontsize=G["title_fs"],
               fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    fig.text(SIDE_MARGIN_FRAC, from_top(0.51), "NWS Climate Prediction Center — Heavy Snow, Heavy Precipitation, High Winds",
-              fontsize=11.5, fontproperties=poppins_semibold, color="#3a3835", ha="left", va="top")
-    fig.text(SIDE_MARGIN_FRAC, from_top(0.77), f"Valid {period} • U.S. only",
-              fontsize=10.5, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
+    fig.text(G["side"], from_top(ty[1]), sub,
+              fontsize=G["sub_fs"], fontproperties=poppins_semibold, color="#3a3835", ha="left", va="top")
+    fig.text(G["side"], from_top(ty[2]), f"Valid {period} • U.S. only",
+              fontsize=G["valid_fs"], fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
 
-    fig.text(0.5, from_bottom(0.12), "NOAA / CPC — Ingalls Weather", fontsize=9,
+    fig.text(0.5, from_bottom(G["attrib_y_in"]), "NOAA / CPC — Ingalls Weather", fontsize=G["attrib_fs"],
               fontproperties=poppins_reg, color="#8a887e", ha="center", va="bottom")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -637,11 +813,12 @@ def build_map(texts, output_path):
         frame_bottom_px = max(black_rows) if black_rows else bh - 20
 
         logo = Image.open(LOGO_FILE).convert("RGB")
-        target_w = int(bw * 0.08)
+        target_w = int(bw * G["logo_frac"])
         target_h = int(logo.height * target_w / logo.width)
         logo_resized = logo.resize((target_w, target_h), Image.LANCZOS)
 
-        pos = (frame_left_px + MAP_FRAME_INSET_PX, frame_bottom_px - MAP_FRAME_INSET_PX - target_h)
+        inset = MAP_FRAME_INSET_PX if layout == "standard" else 14
+        pos = (frame_left_px + inset, frame_bottom_px - inset - target_h)
         base.paste(logo_resized, pos)
         base.save(output_path)
         print(f"Composited logo at {pos}")
@@ -653,17 +830,24 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Build an Ingalls Weather Pacific Northwest CPC Day 8-14 hazards map.")
     parser.add_argument("--data-dir", type=Path, default=None,
-                         help="Render from snow/prcp/wind_prob_D8_14.kml saved in this directory "
-                              "instead of fetching live (every live run saves them to data/).")
+                         help="Render from the files saved in this directory (snow/prcp/wind_prob_D8_14.kml, "
+                              "Prcp_D8-14_latest.zip) instead of fetching live (every live run saves them to data/).")
+    parser.add_argument("--layout", choices=["standard", "slide"], default="standard",
+                         help="standard (default) Instagram map, or a 924x874 px PNW crop for a slide.")
+    parser.add_argument("--hazards", nargs="+", choices=[hz["key"] for hz in HAZARDS], default=None,
+                         help="Layers to draw (default: snow prcp wind; slide layout: prcp flood).")
     parser.add_argument("--out", type=Path, default=None,
-                         help="Output PNG path (default: output/pnw_cpc_hazards_<start date>.png).")
+                         help="Output PNG path (default: output/pnw_cpc_hazards[_slide]_<start date>.png).")
     args = parser.parse_args()
 
-    texts = fetch_kmls(args.data_dir)
+    keys = args.hazards or (SLIDE_HAZARDS if args.layout == "slide" else DEFAULT_HAZARDS)
+    hazards = [hz for hz in HAZARDS if hz["key"] in keys]
+    texts = fetch_kmls(args.data_dir, hazards)
     if args.out:
         out_path = args.out
     else:
-        starts = [s for t in texts.values() for s in all_placemark_dates(t)[0]]
+        starts = [s for k, t in texts.items() if k != "flood" for s in all_placemark_dates(t)[0]]
         stamp = min(starts).strftime("%Y-%m-%d") if starts else datetime.now().strftime("%Y-%m-%d")
-        out_path = OUTPUT_DIR / f"pnw_cpc_hazards_{stamp}.png"
-    build_map(texts, out_path)
+        suffix = "_slide" if args.layout == "slide" else ""
+        out_path = OUTPUT_DIR / f"pnw_cpc_hazards{suffix}_{stamp}.png"
+    build_map(texts, out_path, hazards, args.layout)

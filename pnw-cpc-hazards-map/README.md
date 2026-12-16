@@ -28,6 +28,18 @@ python3 build_map.py --data-dir data/   # re-render from the last fetch, no netw
 
 Output lands in `output/pnw_cpc_hazards_<period start>.png`.
 
+### Slide layout and layer choice
+
+```bash
+python3 build_map.py --layout slide              # Heavy Precip + Flooding, 924x874 px
+python3 build_map.py --hazards prcp flood        # any subset of: snow prcp wind flood
+```
+
+`--layout slide` is a tighter Pacific Northwest crop (WA/OR/ID, western
+MT) sized for a 462×437 px slide placeholder at 2×, with smaller type and
+fewer cities. It defaults to Heavy Precipitation plus Flooding; output is
+`output/pnw_cpc_hazards_slide_<period start>.png`.
+
 ## Data
 
 CPC publishes a stable "latest" KML per hazard, fetched live each run (and
@@ -38,6 +50,13 @@ saved into `data/` for `--data-dir`):
 - `wind_prob_D8_14.kml` — High Winds
 
 all under `https://www.cpc.ncep.noaa.gov/products/predictions/threats/`.
+
+Flooding (`--hazards flood`) comes from CPC's deterministic hazards
+shapefile, `https://ftp.cpc.ncep.noaa.gov/GIS/us_hazards/Prcp_D8-14_latest.zip`
+(saved into `data/` like the KMLs). Only its "Flooding Possible / Likely /
+Imminent or Occurring" features are used. Its "Heavy Precipitation"
+features duplicate the probabilistic KML. The shapefile has no styles, so
+the blue cross-hatch is ours, not CPC's.
 
 ## Notes
 

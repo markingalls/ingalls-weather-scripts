@@ -38,6 +38,8 @@ per outlook.
 | `spc_hail_day2` | Hail Probability Outlook, Day 2            | SPC |
 | `wpc_precip`  | Excessive Rainfall Outlook, Day 1            | WPC |
 | `drought_monitor` | U.S. Drought Monitor (D0–D4)             | NDMC |
+| `temp_seasonal` | Temperature Outlook, next 3-month season (e.g. Dec–Feb) | CPC |
+| `precip_seasonal` | Precipitation Outlook, next 3-month season | CPC |
 
 ## Usage
 
@@ -51,6 +53,23 @@ python build_map.py --product spc_severe
 Each product's current KML/KMZ is fetched live over HTTPS — no manual
 download step. Output PNG lands in `output/` (filename varies by product,
 e.g. `western_us_temp_8_14.png`).
+
+### Slide-sized regional crops
+
+`--region wa_n_idaho` renders a compact Washington + North Idaho crop at
+1116×598 px (2× a 558×299 slide placeholder) instead of the Western U.S.
+map: a two-line title, the map on the left, and the legend and logo in a
+column on the right. Crops live in `SLIDE_REGIONS` in `build_map.py`.
+
+```bash
+python build_map.py --product temp_seasonal --region wa_n_idaho
+python build_map.py --product precip_seasonal --region wa_n_idaho
+```
+
+The seasonal products read `seastemp_latest.zip` / `seasprcp_latest.zip`
+from `ftp.cpc.ncep.noaa.gov/GIS/us_tempprcpfcst/`. Each zip holds one KML
+per lead; `lead1_*.kml` is the next season (Dec–Feb from the mid-November
+issuance, Jan–Mar after the mid-December one).
 
 To render from a file you already have instead of fetching (useful for
 testing, or if a source is temporarily down), pass `--file path/to/thing.kml`

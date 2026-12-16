@@ -55,6 +55,10 @@ def parse_args():
     ap = argparse.ArgumentParser(description="Render the Pacific Northwest snowpack chart.")
     ap.add_argument("--input", default="snowpack.json")
     ap.add_argument("--output", default="pnw_snowpack_chart.png")
+    ap.add_argument("--width-px", type=int, default=None,
+                    help="Exact output size for a slide (e.g. 1236); type and lines scale to fit. "
+                         "Default: the standard 12x8.3 in Instagram chart.")
+    ap.add_argument("--height-px", type=int, default=None)
     return ap.parse_args()
 
 
@@ -88,20 +92,28 @@ def main():
     peak_date = datetime.fromisoformat(peak["date"])
 
     # ---------- figure (same footprint as the other charts) ----------
-    fig = plt.figure(figsize=(12, 8.3), dpi=200)
+    sized = args.width_px is not None
+    if sized:
+        fig_w_in = args.width_px / 200
+        fig_h_in = (args.height_px or round(args.width_px * 8.3 / 12)) / 200
+        # Type scales less than the canvas so it stays readable on a slide.
+        FS = max(0.62, (fig_w_in / 12) ** 0.55)
+    else:
+        fig_w_in, fig_h_in, FS = 12, 8.3, 1.0
+    fig = plt.figure(figsize=(fig_w_in, fig_h_in), dpi=200)
     fig.patch.set_facecolor(BG)
-    ax = fig.add_axes([0.075, 0.10, 0.87, 0.65])
+    ax = fig.add_axes([0.10, 0.10, 0.86, 0.64] if sized else [0.075, 0.10, 0.87, 0.65])
     ax.set_facecolor("white")
 
     median_label = f"Median ({data['normals_period']})"
     obs_label = f"WY{wy} (Oct 1 – {latest_date.strftime('%b %-d')})"
 
-    ax.plot(norm_dates, median_vals, color=CLIMO_LINE, linewidth=2.2, linestyle="--",
+    ax.plot(norm_dates, median_vals, color=CLIMO_LINE, linewidth=2.2 * FS, linestyle="--",
             dashes=(6, 3), zorder=Z_MEDIAN, label=median_label)
 
-    ax.plot(obs_dates, obs_vals, color=SWE_COLOR, linewidth=2.8, zorder=Z_SWE,
+    ax.plot(obs_dates, obs_vals, color=SWE_COLOR, linewidth=2.8 * FS, zorder=Z_SWE,
             solid_capstyle="round", label=obs_label)
-    ax.plot([latest_date], [obs_vals[-1]], marker="o", markersize=7, color=SWE_COLOR,
+    ax.plot([latest_date], [obs_vals[-1]], marker="o", markersize=7 * FS, color=SWE_COLOR,
             markeredgecolor="white", markeredgewidth=1.4, zorder=Z_SWE + 1)
 
     # ---------- y-axis: 0 .. a bit above the taller of the two curves ----------
@@ -109,7 +121,7 @@ def main():
     ax.set_ylim(0, ymax * 1.14)
 
     # ---------- labels ----------
-    label_stroke = [pe.withStroke(linewidth=3, foreground="white")]
+    label_stroke = [pe.withStroke(linewidth=3 * FS, foreground="white")]
 
     # latest value + percent of median, offset up-and-right of the point
     # (flipped to the left once the season is far enough along that the
@@ -120,31 +132,38 @@ def main():
         latest_text += f"\n{pct:.0f}% of median"
     season_frac = (latest_date - norm_dates[0]) / (norm_dates[-1] - norm_dates[0])
     on_right = season_frac < 0.8
-    # sit the label well above the point (clear of the rising median curve)
-    # while there's room; once the line is in the top half of the plot,
-    # hang it below instead so it can't collide with the legend strip.
+    # While the snowpack is building (first ~80% of the season), sit the
+    # label just right of the point, centered on it -- in the open space
+    # under the rising median curve. Later in the season, when the point
+    # is near the right edge, hang it left of the point instead, above or
+    # below depending on where the line is.
     above = obs_vals[-1] < 0.5 * ymax
+    if on_right:
+        offset, ha, va = (12 * FS, -8 * FS), "left", "center"
+    else:
+        offset, ha, va = (-10 * FS, (100 if above else -60) * FS), "right", ("bottom" if above else "top")
     txt = ax.annotate(latest_text, xy=(latest_date, obs_vals[-1]),
-                       xytext=(10 if on_right else -10, 100 if above else -60), textcoords="offset points",
-                       ha="left" if on_right else "right", va="bottom" if above else "top",
-                       fontproperties=f_med, fontsize=11.5, color=SWE_COLOR,
+                       xytext=offset, textcoords="offset points", ha=ha, va=va,
+                       fontproperties=f_med, fontsize=11.5 * FS, color=SWE_COLOR,
                        linespacing=1.25, zorder=Z_SWE + 2,
-                       arrowprops=dict(arrowstyle="-", color=SWE_COLOR, lw=0.9, shrinkA=2, shrinkB=5))
+                       # a leader line only when the label sits away from the point
+                       arrowprops=None if on_right else
+                       dict(arrowstyle="-", color=SWE_COLOR, lw=0.9 * FS, shrinkA=2, shrinkB=5))
     txt.set_path_effects(label_stroke)
 
     # median-peak callout
-    ax.plot([peak_date], [peak["median_swe_in"]], marker="o", markersize=5.5, color=CLIMO_LINE,
+    ax.plot([peak_date], [peak["median_swe_in"]], marker="o", markersize=5.5 * FS, color=CLIMO_LINE,
             markeredgecolor="white", markeredgewidth=1.2, zorder=Z_MEDIAN + 0.5)
     ptxt = ax.annotate(f"Median peak {peak['median_swe_in']:.1f}\" ({peak_date.strftime('%b %-d')})",
                         xy=(peak_date, peak["median_swe_in"]), xytext=(0, 10), textcoords="offset points",
-                        ha="center", va="bottom", fontproperties=f_med, fontsize=10,
+                        ha="center", va="bottom", fontproperties=f_med, fontsize=10 * FS,
                         color=CLIMO_LINE, zorder=Z_MEDIAN + 0.5)
     ptxt.set_path_effects(label_stroke)
 
     # ---------- axes styling ----------
-    ax.set_ylabel("Snow Water Equivalent (in)", fontproperties=f_med, fontsize=12, color=INK)
+    ax.set_ylabel("Snow Water Equivalent (in)", fontproperties=f_med, fontsize=12 * FS, color=INK)
     ax.set_axisbelow(False)
-    ax.grid(axis="y", color=GRID_COLOR, alpha=0.25, linewidth=0.9, zorder=Z_GRID)
+    ax.grid(axis="y", color=GRID_COLOR, alpha=0.25, linewidth=0.9 * FS, zorder=Z_GRID)
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
     for spine in ("left", "bottom"):
@@ -155,16 +174,16 @@ def main():
     ax.set_xlim(norm_dates[0], norm_dates[-1])
     ax.xaxis.set_major_locator(mdates.MonthLocator())
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %-d"))
-    ax.tick_params(axis="both", colors=AXIS_COLOR, labelsize=10, length=4)
+    ax.tick_params(axis="both", colors=AXIS_COLOR, labelsize=10 * FS, length=4)
     for tick in ax.get_xticklabels():
         tick.set_fontproperties(f_reg)
         tick.set_color(INK_SECONDARY)
-        tick.set_fontsize(10)
+        tick.set_fontsize(10 * FS)
         tick.set_rotation(0)
     for tick in ax.get_yticklabels():
         tick.set_fontproperties(f_reg)
         tick.set_color(INK_SECONDARY)
-        tick.set_fontsize(10)
+        tick.set_fontsize(10 * FS)
 
     fig.canvas.draw()
     axpos = ax.get_position()
@@ -178,9 +197,10 @@ def main():
     leg = fig.legend([by_label[l] for l in order], order,
                       loc="lower left", bbox_to_anchor=(left_x, top_y + 0.012),
                       bbox_transform=fig.transFigure, ncol=len(order), frameon=False,
-                      prop=f_reg, fontsize=10.5, handlelength=1.6, columnspacing=1.6)
+                      prop=f_reg, fontsize=10.5 * FS, handlelength=1.6, columnspacing=1.6)
     for text in leg.get_texts():
         text.set_color(INK_SECONDARY)
+        text.set_fontsize(10.5 * FS)  # prop= overrides fontsize=, so set it here
 
     # ---------- logo (top-right inside the plot, clear of the median peak) ----------
     LOGO_PATH = "../assets/ingalls_weather_logo.png"
@@ -189,7 +209,7 @@ def main():
         img_h, img_w = logo_img.shape[0], logo_img.shape[1]
         fig_w_in, fig_h_in = fig.get_size_inches()
         dpi = fig.get_dpi()
-        inset_px = 22
+        inset_px = 22 * FS
         inset_x = inset_px / (fig_w_in * dpi)
         inset_y = inset_px / (fig_h_in * dpi)
 
@@ -207,21 +227,26 @@ def main():
         print(f"NOTE: no logo found at {LOGO_PATH} -- skipping logo placement.")
 
     # ---------- title / subtitle ----------
-    subtitle_y = top_y + 0.058
-    title_y = subtitle_y + 0.035
+    subtitle_y = top_y + (0.088 if sized else 0.058)
+    title_y = subtitle_y + (0.05 if sized else 0.035)
     title = f"{data['label']} Snowpack — Water Year {wy}"
-    fig.text(left_x, title_y, title, fontproperties=f_bold, fontsize=22, color=INK)
-    subtitle = f"{data['n_stations']} stations • Through {latest_date.strftime('%b %-d, %Y')}"
-    fig.text(left_x, subtitle_y, subtitle, fontproperties=f_reg, fontsize=12, color=INK_SECONDARY)
+    fig.text(left_x, title_y, title, fontproperties=f_bold, fontsize=22 * FS, color=INK)
+    states = data.get("states", [])
+    where = (" in " + ", ".join(states[:-1]) + " & " + states[-1]) if len(states) > 1 else ""
+    subtitle = f"{data['n_stations']} stations{where} • Through {latest_date.strftime('%b %-d, %Y')}"
+    fig.text(left_x, subtitle_y, subtitle, fontproperties=f_reg, fontsize=12 * FS, color=INK_SECONDARY)
 
     # ---------- attribution ----------
     sources = "NRCS SNOTEL"
     if "BC" in data["states"]:
         sources += " & BC River Forecast Centre"
-    fig.text(center_x, 0.02, f"Data: {sources} — Ingalls Weather",
-              fontproperties=f_reg, fontsize=9, color=INK_SECONDARY, ha="center")
+    fig.text(center_x, 0.015, f"Data: {sources} — Ingalls Weather",
+              fontproperties=f_reg, fontsize=9 * FS, color=INK_SECONDARY, ha="center")
 
-    plt.savefig(args.output, facecolor=fig.get_facecolor(), bbox_inches="tight", pad_inches=0.15)
+    if sized:  # exact pixel size for a slide placeholder
+        plt.savefig(args.output, facecolor=fig.get_facecolor())
+    else:
+        plt.savefig(args.output, facecolor=fig.get_facecolor(), bbox_inches="tight", pad_inches=0.15)
     print(f"saved {args.output}")
 
 
