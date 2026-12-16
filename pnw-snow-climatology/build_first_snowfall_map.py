@@ -8,7 +8,7 @@ winters have had their first measurable snowfall (daily snowfall >= 0.1";
 trace doesn't count) over the 1991-2020 normals period -- NOAA
 Climate.gov's "first dates" definition -- spread onto a ~3 km terrain
 grid. Same style, domain, gridding, borders, and labels as
-../thanksgiving-snow-climatology-map/.
+build_thanksgiving_snow_map.py.
 
 Per station (see compute_station_climo()):
   - A snow season runs July 1 - June 30; seasons 1991-92 .. 2020-21 are
@@ -36,14 +36,14 @@ Labels follow the repo's default value-at-location convention (no dot,
 name on a 50% black box centered on the point, bold value above it), with
 values sampled from the nearest grid cell.
 
-Reads output/first_snowfall.json, written by fetch_climatology.py -- run
+Reads output/first_snowfall.json, written by fetch_first_snowfall.py -- run
 that first (once; it only needs re-running after a season ends June 30).
 
 USAGE
 -----
-    python fetch_climatology.py                # once (several minutes)
-    python build_map.py
-    python build_map.py --min-seasons 30
+    python fetch_first_snowfall.py                # once (several minutes)
+    python build_first_snowfall_map.py
+    python build_first_snowfall_map.py --min-seasons 30
 
 REQUIRES (already checked into /maps at repo root, shared across all
 Ingalls Weather map projects):
@@ -179,7 +179,7 @@ DISPLAY_UPSAMPLE = 4
 # ---------------------------------------------------------------------------
 # Climatology settings
 # ---------------------------------------------------------------------------
-SNOW_THRESHOLD_IN = 0.1            # matches fetch_climatology.py's server-side reduction
+SNOW_THRESHOLD_IN = 0.1            # matches fetch_first_snowfall.py's server-side reduction
 MAX_MISSING_SEP_JUN_DAYS = 30      # a season with more missing Sep-Jun days doesn't count
 DEFAULT_MIN_SEASONS = 20
 # 1991-2020 normals period, as season start years: 1991-92 through
@@ -609,7 +609,7 @@ def build_map(min_seasons, output_path):
     poppins_bold = fm.FontProperties(fname=POPPINS_BOLD_PATH)
 
     if not DATA_FILE.exists():
-        sys.exit(f"{DATA_FILE} not found -- run fetch_climatology.py first.")
+        sys.exit(f"{DATA_FILE} not found -- run fetch_first_snowfall.py first.")
     with open(DATA_FILE) as f:
         data = json.load(f)
 

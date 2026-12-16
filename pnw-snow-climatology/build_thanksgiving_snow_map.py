@@ -37,15 +37,15 @@ values sampled from the nearest grid cell. Unlike the convention's default,
 0% is shown as "0%" rather than name-only -- on this map a 0% is the
 point (e.g. Portland), not a missing value.
 
-Reads output/thanksgiving_snow.json, written by fetch_climatology.py --
+Reads output/thanksgiving_snow.json, written by fetch_thanksgiving_snow.py --
 run that first (once; it only needs re-running after a new Thanksgiving).
 
 USAGE
 -----
-    python fetch_climatology.py                # once
-    python build_map.py                        # measurable snowfall
-    python build_map.py --metric depth         # snow on the ground
-    python build_map.py --min-years 30
+    python fetch_thanksgiving_snow.py                # once
+    python build_thanksgiving_snow_map.py                        # measurable snowfall
+    python build_thanksgiving_snow_map.py --metric depth         # snow on the ground
+    python build_thanksgiving_snow_map.py --min-years 30
 
 REQUIRES (already checked into /maps at repo root, shared across all
 Ingalls Weather map projects):
@@ -430,7 +430,7 @@ def build_map(metric, min_years, output_path):
     poppins_bold = fm.FontProperties(fname=POPPINS_BOLD_PATH)
 
     if not DATA_FILE.exists():
-        sys.exit(f"{DATA_FILE} not found -- run fetch_climatology.py first.")
+        sys.exit(f"{DATA_FILE} not found -- run fetch_thanksgiving_snow.py first.")
     with open(DATA_FILE) as f:
         data = json.load(f)
 

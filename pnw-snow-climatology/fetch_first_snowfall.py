@@ -15,7 +15,7 @@ element counts missing days over the last 304 days of each window (Sep 1 -
 Jun 30): many COOP stations don't report snowfall at all in July and
 August, so the whole-season count would throw out good seasons, while a
 gap in the fall would let an early snow go unseen -- the Sep-Jun count is
-the one build_map.py screens on.
+the one build_first_snowfall_map.py screens on.
 So each station-season is one small value instead of 365 daily readings.
 A full 1890-present pull over the bbox is ~14 MultiStnData requests of
 10 seasons each, run in a small thread pool; takes several minutes. No API
@@ -28,14 +28,14 @@ Season handling:
   - Only complete seasons are fetched: the current one is skipped until
     it ends June 30.
   - Whether a season's missing days make it unusable is decided in
-    build_map.py (MAX_MISSING_*), not here, so that rule can change
+    build_first_snowfall_map.py (MAX_MISSING_*), not here, so that rule can change
     without re-fetching.
 
 Canadian stations come through ACIS's GHCN-Daily feed (ECCC and
 CoCoRaHS-Canada sites).
 
 Normals-period detail (--normals-daily): for the 1991-2020 normals seasons
-build_map.py actually uses, the script also pulls daily Sep 1 - Jun 30
+build_first_snowfall_map.py actually uses, the script also pulls daily Sep 1 - Jun 30
 snowfall (one request per season) and adds "missing_to_first" to each of
 those station-seasons: missing days from Sep 1 up to the first snow (or
 through Jun 30 when there was none). Only those days can hide an earlier
@@ -59,7 +59,7 @@ import requests
 
 BASE_URL = "https://data.rcc-acis.org/MultiStnData"
 
-# Same padded bbox as ../thanksgiving-snow-climatology-map/ -- the map
+# Same padded bbox as build_thanksgiving_snow_map.py -- the map
 # frame plus 1 deg, so stations just outside the frame still inform the
 # grid at its edges.
 BBOX = (-126.0, 40.45, -109.7, 50.25)  # lon_min, lat_min, lon_max, lat_max
@@ -68,7 +68,7 @@ FIRST_SEASON = 1890      # season start year; ACIS's daily COOP record here star
 SEASONS_PER_REQUEST = 10
 SNOW_THRESHOLD_IN = 0.1
 
-NORMALS_FIRST_SEASON = 1991   # 1991-92 .. 2020-21, as in build_map.py
+NORMALS_FIRST_SEASON = 1991   # 1991-92 .. 2020-21, as in build_first_snowfall_map.py
 NORMALS_LAST_SEASON = 2020
 
 THIS_DIR = Path(__file__).resolve().parent

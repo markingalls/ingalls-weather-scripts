@@ -8,7 +8,7 @@ WA, OR, and ID, plus slivers of southern BC, western MT, and northern CA/NV:
   for rain, purple for mix, blue for snow). Each type has three shades,
   light, moderate, and heavy, set by the day's total liquid equivalent.
 - **City labels:** the day's forecast high at a set of select cities, in the
-  repo's default label style (same as `../thanksgiving-snow-climatology-map/`):
+  repo's default label style (same as `../pnw-snow-climatology/`):
   the city name centered on its location in a 50%-black rounded box, with the
   high in bold just above it. The city list is that map's too. There are no
   condition icons. The precip shading carries the weather.

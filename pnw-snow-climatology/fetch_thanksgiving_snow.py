@@ -13,7 +13,7 @@ thread pool; takes several minutes. No API key required. Canadian
 stations come through ACIS's GHCN-Daily feed (ECCC and CoCoRaHS-Canada
 sites), so coverage north of the border is thinner than in the US.
 
-The per-station "% of Thanksgivings with snow" is computed in build_map.py
+The per-station "% of Thanksgivings with snow" is computed in build_thanksgiving_snow_map.py
 rather than here, so the threshold / metric / minimum-years settings can
 change without re-fetching.
 
@@ -42,7 +42,7 @@ from pathlib import Path
 import requests
 
 BASE_URL = "https://data.rcc-acis.org/MultiStnData"
-# Map frame (build_map.py's LON/LAT_MIN/MAX) padded by its GRID_PAD_DEG,
+# Map frame (build_thanksgiving_snow_map.py's LON/LAT_MIN/MAX) padded by its GRID_PAD_DEG,
 # so stations just outside the frame still inform the grid at its edges.
 BBOX = (-126.0, 40.45, -109.7, 50.25)  # lon_min, lat_min, lon_max, lat_max
 

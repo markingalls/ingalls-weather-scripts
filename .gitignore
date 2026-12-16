@@ -493,14 +493,14 @@ lake-county-fireball-map/output/*.png
 # fetch_climatology.py writes the raw per-station Thanksgiving pull to
 # output/, and build_map.py renders PNGs there -- neither is source, so
 # don't track them.
-thanksgiving-snow-climatology-map/output/*.json
-thanksgiving-snow-climatology-map/output/*.png
+pnw-snow-climatology/output/*.json
+pnw-snow-climatology/output/*.png
 
 # fetch_climatology.py writes the per-station first-snowfall pull to
 # output/, and build_map.py renders PNGs there -- neither is source, so
 # don't track them.
-pnw-first-snowfall-map/output/*.json
-pnw-first-snowfall-map/output/*.png
+pnw-snow-climatology/output/*.json
+pnw-snow-climatology/output/*.png
 
 # --- hermiston-morning-low ---
 # the sheet export is personal station data refreshed every run, and the
