@@ -1,28 +1,28 @@
 """
 Fetches a station-based "frost-free period length, then vs. now" change
 for the Pacific Northwest + southern/central BC domain from NOAA's
-GHCN-Daily archive and writes climatology_change.json: for every
+GHCN-Daily archive and writes frost_free_days_change.json: for every
 qualifying station, the average number of days between the last spring
 and first fall date its daily low temperature drops to <=32F (0C),
 computed separately for 1961-1975 and 2006-2020, plus the change between
 them.
 
-Companion to ../pnw-frost-free-days-map/ (same domain, same
+Companion to build_frost_free_days_map.py (same domain, same
 last-spring/first-fall methodology) and to
-../pnw-first-freeze-change-map/ (same two-period comparison design,
+build_first_freeze_change_map.py (same two-period comparison design,
 same much-stricter ~60-year-span station filter -- see that project's
 module docstring/README for why the candidate pool is far smaller than
 the sibling climatology map's). The difference from
-../pnw-first-freeze-change-map/ is what's measured: that project's
+build_first_freeze_change_map.py is what's measured: that project's
 first-fall-freeze date alone; this one, the freeze-free season length,
 which needs full calendar years (Jan 1 - Dec 31) per period rather than
 July-December only, so each year's spring side is available too.
 
 USAGE
 -----
-    python fetch_climatology.py                    # full PNW+BC domain
-    python fetch_climatology.py --min-years 8       # looser per-period completeness
-    python fetch_climatology.py --output data.json
+    python fetch_frost_free_days_change.py                    # full PNW+BC domain
+    python fetch_frost_free_days_change.py --min-years 8       # looser per-period completeness
+    python fetch_frost_free_days_change.py --output data.json
 """
 import argparse
 import csv
@@ -38,7 +38,7 @@ STATIONS_URL = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt
 INVENTORY_URL = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-inventory.txt"
 DATA_URL = "https://www.ncei.noaa.gov/access/services/data/v1"
 
-# Same domain as ../pnw-frost-free-days-map/ and ../dew-point-storm-map/.
+# Same domain as build_frost_free_days_map.py and ../dew-point-storm-map/.
 LON_MIN, LON_MAX = -128.2, -108.8
 LAT_MIN, LAT_MAX = 39.7, 55.2
 
@@ -46,7 +46,7 @@ PERIOD_EARLY = (1961, 1975)
 PERIOD_RECENT = (2006, 2020)
 FREEZE_THRESHOLD_F = 32.0
 
-# Same station filter as ../pnw-first-freeze-change-map/: a station needs
+# Same station filter as build_first_freeze_change_map.py: a station needs
 # to plausibly span from before PERIOD_EARLY's start to after
 # PERIOD_RECENT's end.
 INVENTORY_FIRSTYEAR_MAX = PERIOD_EARLY[0] + 1
@@ -59,7 +59,7 @@ MAX_WORKERS = 4
 REQUEST_TIMEOUT_S = 120
 MAX_RETRIES = 3
 
-HEADERS = {"User-Agent": "ingalls-weather-scripts/pnw-frost-free-days-change-map (contact: weather.ingalls@gmail.com)"}
+HEADERS = {"User-Agent": "ingalls-weather-scripts/pnw-freeze-climatology (contact: weather.ingalls@gmail.com)"}
 
 
 def fetch_text(url):
@@ -196,7 +196,7 @@ if __name__ == "__main__":
     ap.add_argument("--min-years", type=int, default=MIN_YEARS_PER_PERIOD_DEFAULT,
                      help=f"Minimum qualifying years per 15-year period required to keep a station "
                           f"(default: {MIN_YEARS_PER_PERIOD_DEFAULT}).")
-    ap.add_argument("--output", default="climatology_change.json")
+    ap.add_argument("--output", default="frost_free_days_change.json")
     args = ap.parse_args()
 
     candidates = load_candidate_stations()

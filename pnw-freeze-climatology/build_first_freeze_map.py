@@ -1,27 +1,34 @@
 """
-Pacific Northwest Frost-Free Period Change Map -- builder
+Pacific Northwest Average First Freeze Map -- builder
 Ingalls Weather
 
 Styled map covering the same BC/WA/OR/ID (+ slivers of NV/MT/WY) domain as
-../pnw-frost-free-days-map/, ../pnw-first-freeze-change-map/, and
-../dew-point-storm-map/: each station's change in average frost-free
-period length (days between the last spring and first fall date the
-daily low drops to <=32F / 0C) between 1961-1975 and 2006-2020 (see
-fetch_climatology.py), plotted as a diverging-colored dot at that
-station's location -- blue where the season is now shorter than it used
-to be, red where it's now longer. No interpolation or shading between
-stations, same reasoning as the sibling maps (see
-../pnw-first-freeze-map/'s docstring/README): station coverage is uneven
-and elevation-driven enough that a smoothed fill would visually claim
-more precision than the data supports -- doubly so here, since this
-map's station filter (a real record on both ends of a ~60-year span) is
-stricter and the candidate pool smaller than the climatology sibling's.
+../dew-point-storm-map/: each station's 1991-2020 average first fall date
+its daily low temperature drops to <=32F (0C) (see fetch_first_freeze.py),
+plotted as a colored dot at that station's location -- no interpolation
+or shading between stations. There is no gridded first-freeze product
+that spans both the US and Canada (PRISM, NOAA's nClimGrid, and NCEI's
+own Freeze/Frost Normals table are all CONUS-only), so this domain --
+which is half BC -- has to be built from GHCN-Daily's cross-border
+station network rather than a ready-made grid; see
+fetch_first_freeze.py's module docstring for why GHCN-Daily specifically
+(not ACIS) was used for station discovery.
+
+Dots, not a filled/interpolated surface, deliberately: elevation is the
+single biggest driver of frost timing in this domain (a few hundred feet
+of elevation gain can easily shift the real average date by a week or
+more), and station density thins out considerably away from
+valleys/airports/populated areas, especially in interior BC and the
+Cascade/Rocky Mountain high country. A smoothed surface interpolated
+across those gaps would read as uniformly well-observed terrain-resolved
+data when it isn't -- showing only the actual station values keeps the
+map honest about where the data is and isn't.
 
 USAGE
 -----
-    python build_map.py                          # reads ./climatology_change.json
-    python build_map.py --climatology data.json
-    python build_map.py --out output/custom_name.png
+    python build_first_freeze_map.py                          # reads ./first_freeze_climatology.json
+    python build_first_freeze_map.py --climatology data.json
+    python build_first_freeze_map.py --out output/custom_name.png
 
 REQUIRES (already checked into /maps at repo root, shared across all
 Ingalls Weather map projects):
@@ -34,6 +41,7 @@ Logo is read from /assets/ingalls_weather_logo.png at repo root.
 import argparse
 import json
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 import matplotlib
@@ -69,7 +77,13 @@ POPPINS_REG_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf"
 POPPINS_MED_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf"
 
 # ---------------------------------------------------------------------------
-# Figure geometry -- same as ../pnw-first-freeze-map/build_map.py.
+# Figure geometry -- same domain/aspect ratio as ../dew-point-storm-map/
+# build_map.py, but a shorter FIG_HEIGHT_IN (8.6in vs 9.0in) with a taller
+# AXES_RECT height fraction so the axes box keeps the same absolute
+# height (and therefore the same lon/lat aspect match) while the empty
+# margin below the map frame -- colorbar, ticks, footer, no legend or
+# caption line here -- gets tighter instead of just padding out a taller
+# figure.
 # ---------------------------------------------------------------------------
 FIG_WIDTH_IN, FIG_HEIGHT_IN = 8.4, 8.6
 FIG_DPI = 200
@@ -77,8 +91,9 @@ AXES_RECT = [0.03, 0.135, 0.94, 0.73]  # [left, bottom, width, height], figure f
 MAP_FRAME_INSET_PX = 22
 
 # ---------------------------------------------------------------------------
-# Map domain -- identical to the sibling maps' and ../dew-point-storm-map/'s
-# BC/WA/OR/ID (+ slivers of NV/MT/WY) framing.
+# Map domain -- identical to ../dew-point-storm-map/'s BC/WA/OR/ID (+
+# slivers of NV/MT/WY) framing, so this project's first_freeze_climatology.json (built
+# against the same bbox) lines up with it.
 # ---------------------------------------------------------------------------
 LON_MIN, LON_MAX = -128.2, -108.8
 LAT_MIN, LAT_MAX = 39.7, 55.2
@@ -118,44 +133,40 @@ CITIES = [
 ]
 
 # ---------------------------------------------------------------------------
-# Change color table -- fixed control points keyed to the change in
-# frost-free days (recent-period mean minus early-period mean), not
-# rescaled per map, diverging around 0: blue where the season is now
-# shorter than 1961-1975, white/gray near no change, red where it's now
-# longer (the more commonly expected direction under a warming climate).
-# +-55 day endpoints chosen from the actual fetched distribution (439
-# kept stations: mean +19.3d, median +18.7d, 5th/95th percentile about
-# -7.2d/+50.6d -- roughly double the sibling first-freeze-change-map's
-# spread, consistent with this metric combining both an earlier spring
-# thaw and a later fall freeze), with a handful of individual-station
-# outliers out to -90d/+120d clipped to the table's end colors rather
-# than stretching the whole scale to fit them.
+# First-freeze color table -- fixed control points keyed to day-offset from
+# July 1 (not rescaled per map, so a given shade always means the same
+# calendar window across runs), running cool-to-warm as a stand-in for
+# early-to-late: purple/blue (August, high mountain interior) through
+# green/yellow (September-October) to orange/red (November-December,
+# milder low-elevation and coastal areas).
 # ---------------------------------------------------------------------------
-CHANGE_COLOR_TABLE_DAYS = [
-    (-55, [33, 79, 140]),
-    (-30, [104, 159, 201]),
-    (-12, [186, 212, 226]),
-    (0,   [230, 227, 217]),
-    (12,  [237, 199, 165]),
-    (30,  [211, 129, 79]),
-    (55,  [161, 60, 40]),
+DATE_COLOR_TABLE_OFFSET = [
+    (45,  [72, 33, 115]),
+    (60,  [51, 82, 160]),
+    (80,  [43, 131, 168]),
+    (100, [56, 150, 100]),
+    (120, [140, 178, 60]),
+    (140, [230, 191, 62]),
+    (160, [224, 130, 51]),
+    (183, [178, 47, 45]),
 ]
-CHANGE_MIN = CHANGE_COLOR_TABLE_DAYS[0][0]
-CHANGE_MAX = CHANGE_COLOR_TABLE_DAYS[-1][0]
+DATE_OFFSET_MIN = DATE_COLOR_TABLE_OFFSET[0][0]
+DATE_OFFSET_MAX = DATE_COLOR_TABLE_OFFSET[-1][0]
 
 
-def build_change_colormap():
-    span = CHANGE_MAX - CHANGE_MIN
-    stops = [((d - CHANGE_MIN) / span, [c / 255 for c in rgb]) for d, rgb in CHANGE_COLOR_TABLE_DAYS]
-    return LinearSegmentedColormap.from_list("ingalls_frost_free_days_change", stops, N=256)
+def build_date_colormap():
+    span = DATE_OFFSET_MAX - DATE_OFFSET_MIN
+    stops = [((o - DATE_OFFSET_MIN) / span, [c / 255 for c in rgb]) for o, rgb in DATE_COLOR_TABLE_OFFSET]
+    return LinearSegmentedColormap.from_list("ingalls_first_freeze", stops, N=256)
 
 
-def change_label(days):
-    return f"{days:+.0f}d"
+def offset_to_date_label(offset_days, fmt="%b %-d"):
+    d = date(2001, 7, 1) + timedelta(days=round(offset_days))
+    return d.strftime(fmt)
 
 
 # ---------------------------------------------------------------------------
-# Basemap layers -- same loaders as ../pnw-first-freeze-map/build_map.py.
+# Basemap layers -- same loaders as ../dew-point-storm-map/build_map.py.
 # ---------------------------------------------------------------------------
 def load_land():
     with open(LAND_FILE) as f:
@@ -192,7 +203,7 @@ def build_map(climatology, output_path):
     stations = climatology["stations"]
     lons = np.array([s["lon"] for s in stations])
     lats = np.array([s["lat"] for s in stations])
-    changes = np.array([s["change_days"] for s in stations])
+    offsets = np.array([s["mean_offset_days"] for s in stations])
 
     print("Loading basemap layers...")
     land_geoms = load_land()
@@ -211,27 +222,24 @@ def build_map(climatology, output_path):
     ax.set_extent([LON_MIN, LON_MAX, LAT_MIN, LAT_MAX], crs=pc)
     ax.patch.set_facecolor("white")
 
-    cmap = build_change_colormap()
-    norm = Normalize(vmin=CHANGE_MIN, vmax=CHANGE_MAX)
+    cmap = build_date_colormap()
+    norm = Normalize(vmin=DATE_OFFSET_MIN, vmax=DATE_OFFSET_MAX)
 
     ax.add_geometries(land_geoms, crs=pc, facecolor="#eef1ea", edgecolor="#4a6b7a", linewidth=0.8, zorder=1)
     ax.add_geometries(state_geoms, crs=pc, facecolor="none", edgecolor="#5a4632", linewidth=0.8, zorder=2)
     ax.add_geometries(admin0_lines, crs=pc, facecolor="none", edgecolor="#3a2f21", linewidth=1.1, zorder=2.5)
 
-    # Each station plotted at its own location, colored by its own change
-    # in mean frost-free day count -- no interpolation/shading between
-    # stations (see module docstring). A white halo underneath the
-    # colored fill (drawn as a larger white-edge marker first, kept fully
-    # opaque) keeps every dot legible against both the light land fill
-    # and darker colors in the table; the colored fill itself gets
-    # alpha=0.55, same as ../pnw-first-freeze-change-map/ (its diverging
-    # table sits closer to a light neutral near 0 than the climatology
-    # sibling maps' tables, so needs more saturation to stay legible), so
-    # overlapping dots in dense clusters still show through each other.
+    # Each station plotted at its own location, colored by its own mean
+    # first-freeze date -- no interpolation/shading between stations (see
+    # module docstring). A white halo underneath the colored fill (drawn
+    # as a larger white-edge marker first, kept fully opaque) keeps every
+    # dot legible against both the light land fill and darker colors in
+    # the table; the colored fill itself gets alpha=0.4 so overlapping
+    # dots in dense clusters still show through each other.
     ax.scatter(lons, lats, s=95, facecolor="none", edgecolor="white", linewidth=2.2,
                transform=pc, zorder=3.9)
-    ax.scatter(lons, lats, c=changes, cmap=cmap, norm=norm, s=70, edgecolor="black",
-               linewidth=0.6, alpha=0.55, transform=pc, zorder=4)
+    ax.scatter(lons, lats, c=offsets, cmap=cmap, norm=norm, s=70, edgecolor="black",
+               linewidth=0.6, alpha=0.4, transform=pc, zorder=4)
 
     geodetic_transform = pc._as_mpl_transform(ax)
     stroke = [pe.withStroke(linewidth=2.0, foreground="white")]
@@ -251,9 +259,7 @@ def build_map(climatology, output_path):
     ax.spines['geo'].set_linewidth(1.6)
 
     # Colorbar -- below the map, centered on the rendered map frame, ticks
-    # labeled as signed day counts. alpha=0.55 matches the station dots
-    # above, so the swatch shows the same color a single dot actually
-    # renders at, not a stronger one.
+    # labeled as calendar dates rather than raw day-offsets.
     fig.canvas.draw()
     frame_px = ax.get_window_extent()
     frame_left = frame_px.x0 / (FIG_WIDTH_IN * FIG_DPI)
@@ -262,29 +268,30 @@ def build_map(climatology, output_path):
     cbar_left = (frame_left + frame_right) / 2 - cbar_width / 2
     cbar_bottom = 0.083
 
-    gradient = np.linspace(CHANGE_MIN, CHANGE_MAX, 256).reshape(1, -1)
+    # alpha=0.4 matches the station dots above, so the swatch shows the
+    # same color a single dot actually renders at, not a stronger one.
+    gradient = np.linspace(DATE_OFFSET_MIN, DATE_OFFSET_MAX, 256).reshape(1, -1)
     cax = fig.add_axes([cbar_left, cbar_bottom, cbar_width, cbar_height])
     cax.set_facecolor("white")
-    cax.imshow(gradient, aspect="auto", cmap=cmap, norm=norm, alpha=0.55,
-               extent=[CHANGE_MIN, CHANGE_MAX, 0, 1])
+    cax.imshow(gradient, aspect="auto", cmap=cmap, norm=norm, alpha=0.4,
+               extent=[DATE_OFFSET_MIN, DATE_OFFSET_MAX, 0, 1])
     cax.set_yticks([])
     for spine in cax.spines.values():
         spine.set_edgecolor("#8a887e")
         spine.set_linewidth(0.6)
 
-    tick_days = [-50, -30, -10, 0, 10, 30, 50]
-    cax.set_xticks(tick_days)
-    cax.set_xticklabels([change_label(d) for d in tick_days])
+    tick_offsets = [45, 60, 80, 100, 120, 140, 160, 183]
+    cax.set_xticks(tick_offsets)
+    cax.set_xticklabels([offset_to_date_label(o) for o in tick_offsets])
     cax.tick_params(labelsize=8.5, color="#8a887e", labelcolor="#2b2a26")
     for label in cax.get_xticklabels():
         label.set_fontproperties(poppins_reg)
 
     # Title & subtitle above the map
-    fig.text(0.03, 0.977, "Pacific Northwest Change in Frost-Free Period", fontsize=16.5,
+    fig.text(0.03, 0.977, "Pacific Northwest Average First Freeze", fontsize=19,
               fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    fig.text(0.03, 0.940, f"{climatology['period_early']} to {climatology['period_recent']} "
-                          f"• Change in Days Between Freezes ≤32°F (0°C)",
-              fontsize=12, fontproperties=poppins_semibold, color="#3a3835", ha="left", va="top")
+    fig.text(0.03, 0.940, f"{climatology['period']} Climatology • First Fall Date ≤32°F (0°C)",
+              fontsize=12.5, fontproperties=poppins_semibold, color="#3a3835", ha="left", va="top")
     fig.text(0.03, 0.909, f"NOAA GHCN-Daily • {len(stations)} stations",
               fontsize=10.5, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
 
@@ -324,20 +331,20 @@ def build_map(climatology, output_path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Build an Ingalls Weather PNW/BC frost-free period change map.")
-    parser.add_argument("--climatology", type=Path, default=THIS_DIR / "climatology_change.json",
-                         help="Path to climatology_change.json from fetch_climatology.py.")
+        description="Build an Ingalls Weather PNW/BC average first freeze map.")
+    parser.add_argument("--climatology", type=Path, default=THIS_DIR / "first_freeze_climatology.json",
+                         help="Path to first_freeze_climatology.json from fetch_first_freeze.py.")
     parser.add_argument("--out", type=Path, default=None,
-                         help="Output PNG path (default: output/pnw_frost_free_days_change_map.png).")
+                         help="Output PNG path (default: output/pnw_first_freeze_map.png).")
     args = parser.parse_args()
 
     if not args.climatology.exists():
-        sys.exit(f"{args.climatology} not found -- run fetch_climatology.py first.")
+        sys.exit(f"{args.climatology} not found -- run fetch_first_freeze.py first.")
 
     with open(args.climatology) as f:
         climatology = json.load(f)
     if not climatology["stations"]:
         sys.exit(f"{args.climatology} has no qualifying stations.")
 
-    out_path = args.out or (OUTPUT_DIR / "pnw_frost_free_days_change_map.png")
+    out_path = args.out or (OUTPUT_DIR / "pnw_first_freeze_map.png")
     build_map(climatology, out_path)

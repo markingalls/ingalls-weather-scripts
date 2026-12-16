@@ -1,13 +1,13 @@
 """
 Fetches a station-based "first fall freeze, then vs. now" comparison for
 the Pacific Northwest + southern/central BC domain from NOAA's GHCN-Daily
-archive and writes climatology_change.json: for every qualifying station
+archive and writes first_freeze_change.json: for every qualifying station
 -- one with a long enough continuous record to cover both windows -- the
 average day its daily low temperature first drops to <=32F (0C) after
 July 1, computed separately for 1961-1975 and 2006-2020, plus the change
 in days between them.
 
-Companion to ../pnw-first-freeze-map/ (same domain, same freeze
+Companion to build_first_freeze_map.py (same domain, same freeze
 definition, same GHCN-Daily source and NCEI Access Data Service
 fetching approach -- see that project's README for why GHCN-Daily rather
 than ACIS or a gridded product). This script differs in three ways:
@@ -19,16 +19,16 @@ than ACIS or a gridded product). This script differs in three ways:
     which drops the candidate pool from ~1,400 to ~550 -- long-running
     COOP stations tend to survive this filter; newer ASOS/AWOS airport
     automation generally doesn't. See the module docstring in
-    ../pnw-first-freeze-map/fetch_climatology.py for the shared
+    fetch_first_freeze.py for the shared
     request-batching/date-range mechanics.
   - The output is a per-station *change* in days, not an absolute date,
     since that's what a change map plots.
 
 USAGE
 -----
-    python fetch_climatology.py                    # full PNW+BC domain
-    python fetch_climatology.py --min-years 8       # looser per-period completeness
-    python fetch_climatology.py --output data.json
+    python fetch_first_freeze_change.py                    # full PNW+BC domain
+    python fetch_first_freeze_change.py --min-years 8       # looser per-period completeness
+    python fetch_first_freeze_change.py --output data.json
 """
 import argparse
 import csv
@@ -44,7 +44,7 @@ STATIONS_URL = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt
 INVENTORY_URL = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-inventory.txt"
 DATA_URL = "https://www.ncei.noaa.gov/access/services/data/v1"
 
-# Same domain as ../pnw-first-freeze-map/ and ../dew-point-storm-map/.
+# Same domain as build_first_freeze_map.py and ../dew-point-storm-map/.
 LON_MIN, LON_MAX = -128.2, -108.8
 LAT_MIN, LAT_MAX = 39.7, 55.2
 
@@ -69,7 +69,7 @@ MAX_WORKERS = 4
 REQUEST_TIMEOUT_S = 120
 MAX_RETRIES = 3
 
-HEADERS = {"User-Agent": "ingalls-weather-scripts/pnw-first-freeze-change-map (contact: weather.ingalls@gmail.com)"}
+HEADERS = {"User-Agent": "ingalls-weather-scripts/pnw-freeze-climatology (contact: weather.ingalls@gmail.com)"}
 
 
 def fetch_text(url):
@@ -202,7 +202,7 @@ if __name__ == "__main__":
     ap.add_argument("--min-years", type=int, default=MIN_YEARS_PER_PERIOD_DEFAULT,
                      help=f"Minimum qualifying years per 15-year period required to keep a station "
                           f"(default: {MIN_YEARS_PER_PERIOD_DEFAULT}).")
-    ap.add_argument("--output", default="climatology_change.json")
+    ap.add_argument("--output", default="first_freeze_change.json")
     args = ap.parse_args()
 
     candidates = load_candidate_stations()

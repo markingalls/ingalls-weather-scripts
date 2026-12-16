@@ -1,7 +1,7 @@
 """
 Fetches a station-based "average first fall freeze" climatology for the
 Pacific Northwest + southern/central BC domain from NOAA's GHCN-Daily
-archive and writes climatology.json: for every qualifying station, the
+archive and writes first_freeze_climatology.json: for every qualifying station, the
 1991-2020 average day each year's daily minimum temperature first drops
 to <=32F (0C) after July 1.
 
@@ -21,9 +21,9 @@ just addressed by GHCN ID here instead of ACIS's "sid" aliases).
 
 USAGE
 -----
-    python fetch_climatology.py                    # full PNW+BC domain
-    python fetch_climatology.py --min-years 25      # stricter completeness
-    python fetch_climatology.py --output data.json
+    python fetch_first_freeze.py                    # full PNW+BC domain
+    python fetch_first_freeze.py --min-years 25      # stricter completeness
+    python fetch_first_freeze.py --output data.json
 
 METHODOLOGY
 -----------
@@ -57,7 +57,7 @@ METHODOLOGY
 - A station is kept only if at least MIN_YEARS_DEFAULT of the 30 years
   produced a qualifying freeze date (some low-elevation/coastal stations
   may not freeze at all some years, and any station can have data gaps).
-  Both the mean and median day-offset are recorded; build_map.py plots
+  Both the mean and median day-offset are recorded; build_first_freeze_map.py plots
   the mean.
 """
 import argparse
@@ -96,7 +96,7 @@ MAX_WORKERS = 4
 REQUEST_TIMEOUT_S = 120
 MAX_RETRIES = 3
 
-HEADERS = {"User-Agent": "ingalls-weather-scripts/pnw-first-freeze-map (contact: weather.ingalls@gmail.com)"}
+HEADERS = {"User-Agent": "ingalls-weather-scripts/pnw-freeze-climatology (contact: weather.ingalls@gmail.com)"}
 
 
 def fetch_text(url):
@@ -212,7 +212,7 @@ if __name__ == "__main__":
     ap.add_argument("--min-years", type=int, default=MIN_YEARS_DEFAULT,
                      help=f"Minimum qualifying years of {END_YEAR - START_YEAR + 1} required to keep a station "
                           f"(default: {MIN_YEARS_DEFAULT}).")
-    ap.add_argument("--output", default="climatology.json")
+    ap.add_argument("--output", default="first_freeze_climatology.json")
     args = ap.parse_args()
 
     candidates = load_candidate_stations()

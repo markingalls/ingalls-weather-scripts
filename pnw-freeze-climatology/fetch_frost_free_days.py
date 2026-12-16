@@ -1,12 +1,12 @@
 """
 Fetches a station-based "average frost-free period length" climatology
 for the Pacific Northwest + southern/central BC domain from NOAA's
-GHCN-Daily archive and writes climatology.json: for every qualifying
+GHCN-Daily archive and writes frost_free_days_climatology.json: for every qualifying
 station, the 1991-2020 average number of days between the last spring
 date and the first fall date its daily low temperature drops to <=32F
 (0C).
 
-Companion to ../pnw-first-freeze-map/ (same domain, same station
+Companion to build_first_freeze_map.py (same domain, same station
 discovery, same GHCN-Daily/NCEI Access Data Service approach -- see that
 project's module docstring and README for why GHCN-Daily specifically,
 not ACIS or a gridded product). The difference is what's measured: that
@@ -17,14 +17,14 @@ freeze-free season between spring and fall -- which needs each year's
 
 USAGE
 -----
-    python fetch_climatology.py                    # full PNW+BC domain
-    python fetch_climatology.py --min-years 25      # stricter completeness
-    python fetch_climatology.py --output data.json
+    python fetch_frost_free_days.py                    # full PNW+BC domain
+    python fetch_frost_free_days.py --min-years 25      # stricter completeness
+    python fetch_frost_free_days.py --output data.json
 
 METHODOLOGY
 -----------
 - Domain and station discovery: identical to
-  ../pnw-first-freeze-map/fetch_climatology.py (same bbox, same TMIN
+  fetch_first_freeze.py (same bbox, same TMIN
   inventory prefilter).
 - Daily TMIN: same NCEI Access Data Service batching approach as the
   sibling map, but the full 1991-01-01..2020-12-31 continuous range
@@ -42,7 +42,7 @@ METHODOLOGY
 - A station is kept only if at least MIN_YEARS_DEFAULT of the 30
   candidate years produced a qualifying frost-free length (both a spring
   and a fall freeze that year). Mean and median frost-free days are both
-  recorded; build_map.py plots the mean.
+  recorded; build_frost_free_days_map.py plots the mean.
 - Caveat inherited from the sibling map's July 1 spring/fall boundary: a
   station where freezing conditions persist past June 30 (e.g. high
   mountain sites) will have its spring search cut off at that boundary,
@@ -65,7 +65,7 @@ STATIONS_URL = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt
 INVENTORY_URL = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-inventory.txt"
 DATA_URL = "https://www.ncei.noaa.gov/access/services/data/v1"
 
-# Same domain as ../pnw-first-freeze-map/ and ../dew-point-storm-map/.
+# Same domain as build_first_freeze_map.py and ../dew-point-storm-map/.
 LON_MIN, LON_MAX = -128.2, -108.8
 LAT_MIN, LAT_MAX = 39.7, 55.2
 
@@ -73,7 +73,7 @@ START_YEAR, END_YEAR = 1991, 2020
 FREEZE_THRESHOLD_F = 32.0
 
 # Loose prefilter on GHCN's own inventory firstyear/lastyear -- same as
-# ../pnw-first-freeze-map/fetch_climatology.py.
+# fetch_first_freeze.py.
 INVENTORY_FIRSTYEAR_MAX = 1995
 INVENTORY_LASTYEAR_MIN = 2018
 
@@ -84,7 +84,7 @@ MAX_WORKERS = 4
 REQUEST_TIMEOUT_S = 120
 MAX_RETRIES = 3
 
-HEADERS = {"User-Agent": "ingalls-weather-scripts/pnw-frost-free-days-map (contact: weather.ingalls@gmail.com)"}
+HEADERS = {"User-Agent": "ingalls-weather-scripts/pnw-freeze-climatology (contact: weather.ingalls@gmail.com)"}
 
 
 def fetch_text(url):
@@ -196,7 +196,7 @@ if __name__ == "__main__":
     ap.add_argument("--min-years", type=int, default=MIN_YEARS_DEFAULT,
                      help=f"Minimum qualifying years of {END_YEAR - START_YEAR + 1} required to keep a station "
                           f"(default: {MIN_YEARS_DEFAULT}).")
-    ap.add_argument("--output", default="climatology.json")
+    ap.add_argument("--output", default="frost_free_days_climatology.json")
     args = ap.parse_args()
 
     candidates = load_candidate_stations()
