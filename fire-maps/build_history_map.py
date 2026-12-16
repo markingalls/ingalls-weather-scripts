@@ -3,12 +3,12 @@ Fire History Map
 Ingalls Weather
 
 All wildfire burn perimeters from a given year that intersect a fixed
-map domain -- unlike ../fire-perimeter-map/ (one incident, map centered
+map domain -- unlike build_perimeter_map.py (one incident, map centered
 and zoomed on it), this holds the domain fixed and shows every fire that
 falls inside it, each a different color, clipped to the frame wherever a
 perimeter extends past it (cartopy's set_extent does this automatically --
 no explicit clipping needed). Defaults to a Benton City, WA / 2026
-domain -- originally the Second Street Fire's own fire-perimeter-map
+domain -- originally the Second Street Fire's own build_perimeter_map.py
 extent, then shifted/widened west once the full fire list showed Prosser
 just outside it and the Tri-Cities corner holding nothing worth keeping
 in frame (see the DEFAULT_CENTER_LON/etc. comment below for the exact
@@ -18,7 +18,7 @@ DATA SOURCES
 ------------
 Fire perimeters -- NIFC's public WFIGS "Interagency Perimeters
 YearToDate" feature service (a sibling of the "Current" layer
-../fire-perimeter-map/ uses, but year-to-date coverage instead of one
+build_perimeter_map.py uses, but year-to-date coverage instead of one
 current polygon per still-tracked incident -- exactly what a season
 retrospective needs, since a fire that's since closed out drops off
 Current but stays here):
@@ -32,7 +32,7 @@ documented/guaranteed, so a stray older record wouldn't silently sneak
 in un-checked.
 
 Roads and towns -- same live OpenStreetMap Overpass approach as
-../fire-perimeter-map/ (see that script's docstring for the mirror-retry
+build_perimeter_map.py (see that script's docstring for the mirror-retry
 logic and the state-aware minor-highway ref filter); the road/town
 fetch/render code below is a near-duplicate of that script's, kept
 separate rather than imported since this repo's convention is
@@ -63,13 +63,13 @@ to skip the layer outright, or it degrades to nothing drawn rather than
 failing the map.
 
 Counties (counties_wa_or_id.geojson) are the shared ../maps/ file, same
-WA/OR/ID-only caveat as ../fire-perimeter-map/.
+WA/OR/ID-only caveat as build_perimeter_map.py.
 
 USAGE
 -----
-    python build_map.py                        # Benton City, WA, 2026 (default)
-    python build_map.py --year 2025
-    python build_map.py --center-lon -120.5 --center-lat 46.6 --label "Yakima" \
+    python build_history_map.py                        # Benton City, WA, 2026 (default)
+    python build_history_map.py --year 2025
+    python build_history_map.py --center-lon -120.5 --center-lat 46.6 --label "Yakima" \
         --zoom-lon-deg 1.0 --zoom-lat-deg 0.5
 
 REQUIRES (shared, checked into ../maps/ at repo root):
@@ -131,7 +131,7 @@ OVERPASS_URLS = [
 ]
 
 # Defaults for the "Benton City" domain -- originally set to reproduce
-# fire-perimeter-map's Second Street Fire render exactly (its own bbox
+# build_perimeter_map.py's Second Street Fire render exactly (its own bbox
 # center at a 0.35 x 0.175 deg zoom), then shifted/widened west to bring
 # Prosser into view once the full 2026 fire list was visible: the Tri-
 # Cities corner (east) turned out to hold only a sliver of Country
@@ -151,7 +151,7 @@ DEFAULT_STATE_FOR_ROADS = "WA"
 DEFAULT_RIVER_NAME = "Yakima River"
 
 # ---------------------------------------------------------------------------
-# Figure layout constants -- see fire-perimeter-map/build_map.py's
+# Figure layout constants -- see build_perimeter_map.py's
 # compute_layout() for the derivation this mirrors. BOTTOM_BLOCK_IN is
 # bigger here than that script's: the fire legend can run to 2-3 rows
 # (one entry per fire, wrapped at 4 per row) instead of always 1.
@@ -185,7 +185,7 @@ FIRE_PALETTE = [
 
 
 def display_name(name):
-    """Same all-caps fix as fire-perimeter-map/build_map.py -- WFIGS
+    """Same all-caps fix as build_perimeter_map.py -- WFIGS
     stores some incident names in shouting-caps."""
     return name.title() if name.isupper() else name
 
@@ -228,7 +228,7 @@ def fetch_fires_in_domain(lon_min, lon_max, lat_min, lat_max, year):
 
 
 def query_overpass(query, label):
-    """Same mirror-retry logic as fire-perimeter-map/build_map.py."""
+    """Same mirror-retry logic as build_perimeter_map.py."""
     for url in OVERPASS_URLS:
         try:
             r = requests.post(url, data={"data": query}, timeout=60)
@@ -268,7 +268,7 @@ def retry_fetch(fn, tries=5, ok=bool):
 
 
 def fetch_roads(lon_min, lon_max, lat_min, lat_max, state, include_local=False):
-    """Same tiers/logic as fire-perimeter-map/build_map.py's fetch_roads
+    """Same tiers/logic as build_perimeter_map.py's fetch_roads
     -- see that script's docstring for the state-aware ref-filter and
     include_local rationale."""
     ref_pattern = f"^(SR|{state.upper()})\\s?\\d"
@@ -389,7 +389,7 @@ PLACE_TIER = {"city": 0, "town": 1, "village": 2}
 
 
 def fetch_towns(lon_min, lon_max, lat_min, lat_max, max_towns, exclude_names):
-    """Same as fire-perimeter-map/build_map.py's fetch_towns."""
+    """Same as build_perimeter_map.py's fetch_towns."""
     query = f"""
     [out:json][timeout:45];
     node["place"~"^(city|town|village)$"]({lat_min},{lon_min},{lat_max},{lon_max});
@@ -630,7 +630,7 @@ if __name__ == "__main__":
                          help="Drop a town (by name) from the auto-fetched list. Repeatable.")
     parser.add_argument("--local-roads", action="store_true",
                          help="Also fetch unnumbered secondary roads as a narrow gray tier "
-                              "(see fire-perimeter-map's --local-roads for the clutter trade-off).")
+                              "(see build_perimeter_map.py's --local-roads for the clutter trade-off).")
     parser.add_argument("--river-name", default=DEFAULT_RIVER_NAME,
                          help=f"OSM waterway=river name to draw, or '' to skip the river layer "
                               f"entirely (default: {DEFAULT_RIVER_NAME!r}).")

@@ -17,7 +17,7 @@ f_bold = fm.FontProperties(fname=FONT_DIR + "Poppins-Bold.ttf")
 f_reg = fm.FontProperties(fname=FONT_DIR + "Poppins-Regular.ttf")
 f_med = fm.FontProperties(fname=FONT_DIR + "Poppins-Medium.ttf")
 
-# ---------- palette (same canvas/style as tri-cities-jja-calendar) ----------
+# ---------- palette (same canvas/style as build_calendar.py) ----------
 BG = "#f7f6f2"
 INK = "#2b2a26"
 INK_SECONDARY = "#5a584f"
@@ -28,7 +28,7 @@ ROW_KEYS = ["june", "july", "august", "season"]
 ROW_LABELS = {"june": "June", "july": "July", "august": "August", "season": "Season (JJA)"}
 
 # Same purple-blue-white-orange-red-maroon spectrum as the calendar
-# (tri-cities-jja-calendar/build_calendar.py), but scaled to a much
+# (build_calendar.py), but scaled to a much
 # narrower +-10F -- these are monthly/seasonal *averages*, not single-day
 # highs, so they rarely approach the +-15F that makes sense for one day;
 # at that scale nearly every cell here would land pale and washed out.
@@ -54,7 +54,7 @@ def parse_args():
 
 def cell_text_style(face_rgba):
     """Same background-aware text color as the calendar's cell_text_style
-    (tri-cities-jja-calendar/build_calendar.py) -- a fixed dark-ink-on-
+    (build_calendar.py) -- a fixed dark-ink-on-
     white-halo pairing loses contrast on this scale's darkest ends."""
     r, g, b = face_rgba[:3]
     luminance = 0.299 * r + 0.587 * g + 0.114 * b
@@ -63,7 +63,7 @@ def cell_text_style(face_rgba):
 
 def flow_text(fig, fig_h_in, x, y_top, text, fontsize, fontproperties, color, ha="left", gap_after_in=0.0):
     """Top-anchored text that returns the cursor y for whatever comes
-    next -- see tri-cities-jja-calendar/build_calendar.py for why this
+    next -- see build_calendar.py for why this
     beats hand-tuned fixed coordinates."""
     fig.text(x, y_top, text, ha=ha, va="top", fontproperties=fontproperties, fontsize=fontsize, color=color)
     line_height_in = fontsize / 72.0 * 1.25

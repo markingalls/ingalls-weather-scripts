@@ -62,14 +62,14 @@ workflows. Each project lives in its own directory with its own README.
   currently active wildfires across the same domain as
   `dew-point-storm-map/`, merged from WildCAD-E (US dispatch centers),
   CAL FIRE (via NIFC WFIGS), BC Wildfire Service, and Alberta Wildfire.
-- [`fire-perimeter-map/`](fire-perimeter-map/) — zoomed local map of a
+- [`fire-maps/`](fire-maps/) — zoomed local map of a
   single wildfire's current NIFC-mapped perimeter (defaults to the
   Colwash Fire, WA), against county lines, a highway hierarchy, and
   nearby towns, all fetched live for whichever fire it's pointed at.
-- [`fire-history-map/`](fire-history-map/) — every wildfire perimeter
+- [`fire-maps/`](fire-maps/) — every wildfire perimeter
   from a given year (default 2026) that falls inside a fixed map domain
   (default: Benton City, WA), each fire a different color, same
-  road/town styling as `fire-perimeter-map`.
+  road/town styling as `fire-maps`.
 - [`hrrr-smoke-chart/`](hrrr-smoke-chart/) — generates styled meteograms of
   NOAA HRRR smoke (near-surface as AQI or raw µg/m³, or vertically
   integrated) for one or more points over a full 48-hour HRRR cycle
@@ -107,7 +107,7 @@ workflows. Each project lives in its own directory with its own README.
   11:00, 15:00, 19:00) with feels-like temps, precip chance, wind, and
   holiday tips.
 
-- [`hermiston-morning-low/`](hermiston-morning-low/) — generates a
+- [`hermiston-station-graphics/`](hermiston-station-graphics/) — generates a
   square TV-style "This Morning's Low" graphic for the Hermiston weather
   station, from the station's daily-summary Google Sheet.
 - [`tri-cities-temp-chart/`](tri-cities-temp-chart/) — generates a styled
@@ -115,13 +115,13 @@ workflows. Each project lives in its own directory with its own README.
   (xmACIS) and 7 days forecast (WindBorne MetaMesh), against 1991-2020
   daily climatology (percentile shading and normal from xmACIS; record
   highs pooled across Tri-Cities-area stations).
-- [`tri-cities-jja-calendar/`](tri-cities-jja-calendar/) — generates a
+- [`tri-cities-jja/`](tri-cities-jja/) — generates a
   wall-calendar-style graphic of Tri-Cities daily high temperature across
   meteorological summer (June-July-August): one cell per day, shaded on a
   purple-to-maroon spectrum by that day's departure from the 1991-2020
   average (xmACIS).
-- [`tri-cities-jja-history/`](tri-cities-jja-history/) — companion
-  graphics to `tri-cities-jja-calendar`: a year-over-year grid of
+- [`tri-cities-jja/`](tri-cities-jja/) — companion
+  graphics to `tri-cities-jja`: a year-over-year grid of
   Tri-Cities JJA high-temperature departure from the 1991-2020 average
   (years across as columns, June/July/August/season as rows), plus a
   line chart of raw JJA mean high across the station's full usable
@@ -164,7 +164,7 @@ workflows. Each project lives in its own directory with its own README.
   snow shading (light/moderate/heavy) and highs at select cities, from
   ECMWF IFS.
 
-- [`hermiston-monthly-summary/`](hermiston-monthly-summary/) — generates a
+- [`hermiston-station-graphics/`](hermiston-station-graphics/) — generates a
   square monthly weather summary graphic for the Hermiston, OR station from
   the Hermiston Weather sheet, colored with the sheet's own per-value colors.
 - [`la-alerts-map/`](la-alerts-map/) — one-off square variant of

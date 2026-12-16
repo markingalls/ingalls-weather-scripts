@@ -304,19 +304,19 @@ pnw-freeze-climatology/output/*.png
 pnw-freeze-climatology/fetch.log
 pnw-freeze-climatology/fetch.log
 
-# --- tri-cities-jja-calendar ---
+# --- tri-cities-jja ---
 # jja_highs.json is live data fetch_jja_highs.py regenerates every run, and
 # the rendered calendar in output/ is an output too -- neither is source,
 # so don't track them.
-tri-cities-jja-calendar/jja_highs.json
-tri-cities-jja-calendar/output/*.png
-# --- tri-cities-jja-history ---
+tri-cities-jja/jja_highs.json
+tri-cities-jja/output/*.png
+# --- tri-cities-jja ---
 # jja_history.json is live data fetch_jja_history.py regenerates every
 # run, and the rendered grid in output/ is an output too -- neither is
 # source, so don't track them.
-tri-cities-jja-history/jja_history.json
-tri-cities-jja-history/jja_history_full.json
-tri-cities-jja-history/output/*.png
+tri-cities-jja/jja_history.json
+tri-cities-jja/jja_history_full.json
+tri-cities-jja/output/*.png
 
 # --- pnw-low-landfall-map ---
 # build_map.py fetches its member fields live; output/ only holds saved
@@ -325,17 +325,17 @@ tri-cities-jja-history/output/*.png
 pnw-low-landfall-map/output/*.npz
 pnw-low-landfall-map/output/*.png
 
-# --- fire-perimeter-map ---
+# --- fire-maps ---
 # build_map.py fetches the fire perimeter/roads/towns live for whichever
 # fire it's pointed at, and the rendered PNG is an output too -- neither
 # is source, so don't track them.
-fire-perimeter-map/output/*.png
+fire-maps/output/*.png
 
-# --- fire-history-map ---
+# --- fire-maps ---
 # build_map.py fetches every fire perimeter/roads/towns live for whichever
 # domain/year it's pointed at, and the rendered PNG is an output too --
 # neither is source, so don't track them.
-fire-history-map/output/*.png
+fire-maps/output/*.png
 
 # --- wm6-synoptic-maps ---
 # build_map.py fetches its source grids live; output/ only holds saved
@@ -478,11 +478,11 @@ puget-sound-tornado-warnings-map/puget_sound_tornado_warnings*.png
 # re-fetching, and the rendered MP4/PNG are outputs -- neither is source.
 low-tracking-radar-loop/output/
 
-# --- hermiston-monthly-summary ---
+# --- hermiston-station-graphics ---
 # The exported sheet is a local copy of private data, and the PNGs are
 # outputs -- regenerate with build_graphic.py rather than tracking them.
-hermiston-monthly-summary/*.xlsx
-hermiston-monthly-summary/hermiston_summary_*.png
+hermiston-station-graphics/*.xlsx
+hermiston-station-graphics/hermiston_summary_*.png
 
 # lake-county-fireball-map: the downloaded GOES netCDF cache, the
 # triangulation dump, and the rendered PNG are all outputs, not source.
@@ -502,11 +502,11 @@ pnw-snow-climatology/output/*.png
 pnw-snow-climatology/output/*.json
 pnw-snow-climatology/output/*.png
 
-# --- hermiston-morning-low ---
+# --- hermiston-station-graphics ---
 # the sheet export is personal station data refreshed every run, and the
 # rendered graphic is an output -- neither is source, so don't track them.
-hermiston-morning-low/*.xlsx
-hermiston-morning-low/hermiston_morning_low*.png
+hermiston-station-graphics/*.xlsx
+hermiston-station-graphics/hermiston_morning_low*.png
 
 # --- hermiston-geocolor-map ---
 # data/ is live GOES-18 scans and Census downloads fetch_data.py

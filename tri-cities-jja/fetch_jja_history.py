@@ -1,7 +1,7 @@
 """
 Fetches Tri-Cities daily high temperature departure from normal (element
 `maxt`, NCEI 1991-2020 mean normal, and observed-minus-normal departure --
-see tri-cities-jja-calendar/fetch_jja_highs.py for why ACIS's `normal`
+see fetch_jja_highs.py for why ACIS's `normal`
 flag gives this directly, no client-side percentile math needed) across
 several years of JJA, and writes jja_history.json: for each year, the
 average daily-high departure for June, July, August, and the full JJA
@@ -16,7 +16,7 @@ out client-side), rather than one call per year.
 
 Defaults to ACIS's "Tri-Cities Area" threaded station (sid `PSCthr 9`),
 2019 through the most recently *completed* JJA (see
-tri-cities-jja-calendar/fetch_jja_highs.py's same default_year logic).
+fetch_jja_highs.py's same default_year logic).
 
 A "threaded" ACIS station splices together the area's older COOP
 stations with the modern KPSC airport record into one long, largely

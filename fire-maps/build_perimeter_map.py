@@ -100,11 +100,11 @@ centroid.
 
 USAGE
 -----
-    python build_map.py                                     # Colwash Fire, WA (default)
-    python build_map.py --fire-name "Some Other Fire" --state OR
-    python build_map.py --exclude-town Zillah --add-town "Satus,-120.1503,46.2701"
-    python build_map.py --zoom-lon-deg 1.5 --zoom-lat-deg 0.8   # wider zoom
-    python build_map.py --max-towns 6                           # fewer town labels
+    python build_perimeter_map.py                                     # Colwash Fire, WA (default)
+    python build_perimeter_map.py --fire-name "Some Other Fire" --state OR
+    python build_perimeter_map.py --exclude-town Zillah --add-town "Satus,-120.1503,46.2701"
+    python build_perimeter_map.py --zoom-lon-deg 1.5 --zoom-lat-deg 0.8   # wider zoom
+    python build_perimeter_map.py --max-towns 6                           # fewer town labels
 
 REQUIRES (shared, checked into ../maps/ at repo root):
     counties_wa_or_id.geojson
