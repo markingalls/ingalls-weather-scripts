@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run once when a Claude Code cloud session starts. Same as ../tpw-wm6-ensemble-map/setup.sh.
+# Run once when a Claude Code cloud session starts. Same as ../wm6-synoptic-maps/setup.sh.
 # cartopy needs GDAL at the system level -- only installs via apt, not pip.
 # The Poppins font used for most map labels also needs installing manually
 # here since it isn't packaged for apt. (Baloo 2, used for the L/H

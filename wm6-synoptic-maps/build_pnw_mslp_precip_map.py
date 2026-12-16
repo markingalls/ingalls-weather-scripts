@@ -25,10 +25,10 @@ below it -- so the snow shading is, if anything, conservative.
 
 USAGE
 -----
-    python build_map.py                              # tomorrow, 12z
-    python build_map.py --valid 2026-10-25T06
-    python build_map.py --valid 2026-10-25T06 --product mean  # ensemble mean
-    python build_map.py --file output/snapshot_det_2026-10-25T06.npz  # re-render without re-fetching
+    python build_pnw_mslp_precip_map.py                              # tomorrow, 12z
+    python build_pnw_mslp_precip_map.py --valid 2026-10-25T06
+    python build_pnw_mslp_precip_map.py --valid 2026-10-25T06 --product mean  # ensemble mean
+    python build_pnw_mslp_precip_map.py --file output/snapshot_pnw_mslp_det_2026-10-25T06.npz  # re-render without re-fetching
 
 Requires WB_API_KEY in the environment (see
 https://app.windbornesystems.com/api_tokens).
@@ -89,14 +89,14 @@ LOGO_FILE = ASSETS_DIR / "ingalls_weather_logo.png"
 
 TARGET_COUNTRIES = {"United States of America", "Canada"}
 
-# Same pastel land/ocean pair as ../tpw-wm6-ensemble-map/build_map.py.
+# Same pastel land/ocean pair as build_tpw_map.py.
 # Land gets hillshaded (see build_map()); ocean is left flat.
 LAND_COLOR = "#F5E7B3"
 OCEAN_COLOR = "#D2E8F3"
 
 POPPINS_REG_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf"
 POPPINS_MED_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf"
-# L/H markers -- see ../tpw-wm6-ensemble-map/build_map.py's BALOO_BOLD_PATH.
+# L/H markers -- see build_tpw_map.py's BALOO_BOLD_PATH.
 BALOO_BOLD_PATH = ASSETS_DIR / "fonts" / "Baloo2-Bold.ttf"
 
 LOCAL_TZ = ZoneInfo("America/Los_Angeles")
@@ -111,7 +111,7 @@ PRECIP_VARIABLE = "total_precipitation_3h"
 # light field (the 2026-10-25 06z test case peaked at 0.14" in the mean
 # vs. 1.9" deterministic), which washes out the terrain-driven rain/snow
 # split this map is built to show. The ensemble mean (what
-# ../tpw-wm6-ensemble-map/ uses) is still available via --product mean,
+# build_tpw_map.py uses) is still available via --product mean,
 # and is the better central estimate at long leads.
 PRODUCT_GROUPS = {"mean": "ensemble_mean", "det": "deterministic"}
 PRODUCT_LABELS = {"mean": "Ensemble Mean", "det": "Deterministic"}
@@ -316,7 +316,7 @@ def wb_get(path, api_key, **params):
 
 
 def fetch_zarr_array(remote_zip, names, tmp_dir, array_path):
-    """Same as ../tpw-wm6-ensemble-map/build_map.py's -- copy one array's
+    """Same as build_tpw_map.py's -- copy one array's
     metadata + chunk file(s) out of the remote zip and open it with zarr."""
     entries = [n for n in names if n == f"{array_path}/zarr.json" or n.startswith(f"{array_path}/c")]
     for name in entries:
@@ -332,7 +332,7 @@ def fetch_wm6_fields(valid_time_utc, api_key, product):
     PRODUCT_GROUPS) valid at valid_time_utc, cropped to the padded map bbox.
 
     Uses the same full-file presigned URL + remotezip range-request
-    approach as ../tpw-wm6-ensemble-map/build_map.py's fetch_wm6_fields()
+    approach as build_tpw_map.py's fetch_wm6_fields()
     -- see its docstring. That works whether or not the run has been
     archived yet, and pulls the ~36 arrays this map needs out of the
     ~2 GB file in one session.
@@ -425,7 +425,7 @@ def interp_to_terrain(lat, lon, values, t_lat, t_lon):
 
 
 def find_pressure_extrema(lat, lon, mslp_hpa):
-    """Same approach as ../tpw-wm6-ensemble-map/build_map.py's
+    """Same approach as build_tpw_map.py's
     find_pressure_extrema() -- sliding min/max filter, plateau collapse via
     connected-component labeling, then a prominence check against a 3x-
     wider background mean so terrain-reduction ripples don't get marked.
@@ -563,7 +563,7 @@ def build_map(valid_time_utc, product, output_path, override_path=None):
                       "to render from a saved snapshot instead.")
         lat, lon, precip_mm, mslp_hpa, freezing_level_m, meta = fetch_wm6_fields(valid_time_utc, api_key, product)
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        np.savez(OUTPUT_DIR / f"snapshot_{product}_{valid_time_utc:%Y-%m-%dT%H}.npz", lat=lat, lon=lon,
+        np.savez(OUTPUT_DIR / f"snapshot_pnw_mslp_{product}_{valid_time_utc:%Y-%m-%dT%H}.npz", lat=lat, lon=lon,
                  precip_mm=precip_mm, mslp_hpa=mslp_hpa, freezing_level_m=freezing_level_m, meta=meta)
 
     t_lat, t_lon, elev_m = load_terrain()

@@ -13,9 +13,9 @@ frame:
 
 USAGE
 -----
-    python build_map.py                        # tomorrow, 12:00 PM Pacific
-    python build_map.py --date 2026-07-30 --hour 12
-    python build_map.py --file snapshot.npz     # render from a saved fetch
+    python build_tpw_map.py                        # tomorrow, 12:00 PM Pacific
+    python build_tpw_map.py --date 2026-07-30 --hour 12
+    python build_tpw_map.py --file snapshot.npz     # render from a saved fetch
 
 Requires WB_API_KEY in the environment (see
 https://app.windbornesystems.com/api_tokens).
@@ -669,7 +669,7 @@ def build_map(date, hour, output_path, override_path=None):
                       "to render from a saved snapshot instead.")
         lat, lon, tcwv_mm, mslp_hpa, meta = fetch_wm6_fields(valid_time_utc, api_key)
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        np.savez(OUTPUT_DIR / f"snapshot_{date.isoformat()}_{hour:02d}.npz",
+        np.savez(OUTPUT_DIR / f"snapshot_tpw_{date.isoformat()}_{hour:02d}.npz",
                   lat=lat, lon=lon, tcwv_mm=tcwv_mm, mslp_hpa=mslp_hpa, meta=meta)
 
     print(f"TPW range in fetched crop: {tcwv_mm.min():.0f} - {tcwv_mm.max():.0f} mm")

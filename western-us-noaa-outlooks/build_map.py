@@ -120,7 +120,7 @@ LOGO_FILE = ASSETS_DIR / "ingalls_weather_logo.png"
 # geometries and drawing them was measured at several seconds of this
 # project's total render. Rendered once into a cached opaque raster (this
 # layer sits at the very bottom, zorder 1-2.5, below everything else --
-# unlike columbia-basin-temps/dew-point-storm-map/tpw-wm6-ensemble-map,
+# unlike columbia-basin-temps/dew-point-storm-map/wm6-synoptic-maps,
 # which have static content *above* their live data and need a
 # transparent raster instead) and imshow-ed back on every subsequent run,
 # instead of re-loading and re-adding the vector geometries each time --

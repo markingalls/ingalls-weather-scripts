@@ -100,7 +100,7 @@ OCEAN_COLOR = "#dbe9f0"
 
 POPPINS_REG_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf"
 POPPINS_MED_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf"
-# Same Baloo 2 Bold as ../tpw-wm6-ensemble-map's pressure-center markers,
+# Same Baloo 2 Bold as ../wm6-synoptic-maps/build_tpw_map.py's pressure-center markers,
 # used here for the "L" at the start of the mean track.
 BALOO_BOLD_PATH = ASSETS_DIR / "fonts" / "Baloo2-Bold.ttf"
 
@@ -349,7 +349,7 @@ def wb_get(path, api_key, **params):
 
 
 def fetch_zarr_array(remote_zip, names, tmp_dir, array_path):
-    """Same as ../tpw-wm6-ensemble-map's: copy one small array's entries out
+    """Same as ../wm6-synoptic-maps/build_tpw_map.py's: copy one small array's entries out
     of the remote zip and let zarr decode it."""
     entries = [n for n in names if n == f"{array_path}/zarr.json" or n.startswith(f"{array_path}/c")]
     for name in entries:
@@ -374,7 +374,7 @@ def fetch_member_mslp(init_time, forecast_hour, api_key):
     Members aren't available as a per-variable subset from the gridded
     endpoint -- `variable=all` + `as_url=true` hands back a presigned URL
     to that hour's full zarr zip (every variable/product, several GB).
-    Like ../tpw-wm6-ensemble-map, this range-reads just what it needs, but
+    Like ../wm6-synoptic-maps/build_tpw_map.py, this range-reads just what it needs, but
     goes one level deeper: `members/pressure_msl` is a single ~170 MB
     zarr v3 shard (128 x 720 x 1440, sharding_indexed with 128 x 45 x 45
     inner chunks, i.e. 11.25 deg tiles), so rather than pulling that
@@ -844,7 +844,7 @@ def landfall_probability(coast_lat, coast_lon, tracks):
 
 
 # ---------------------------------------------------------------------------
-# Basemap layers -- same approach as ../tpw-wm6-ensemble-map.
+# Basemap layers -- same approach as ../wm6-synoptic-maps/build_tpw_map.py.
 # ---------------------------------------------------------------------------
 def clip_to_map(geom):
     clipped = shapely.segmentize(geom, max_segment_length=0.5).intersection(MAP_CLIP_BOX)

@@ -197,7 +197,7 @@ zig-zags that come from finding centers on the 0.25 deg grid.
   thresholds, color table, and callout towns are all constants near the
   top.
 - `requirements.txt` / `setup.sh`: same dependencies as
-  `../tpw-wm6-ensemble-map/`, plus `numcodecs` (already a zarr
+  `../wm6-synoptic-maps/` (`build_tpw_map.py`), plus `numcodecs` (already a zarr
   dependency), which is used directly for the Blosc decode.
 
 The basemap layers come from [`../maps/`](../maps/). The logo and the

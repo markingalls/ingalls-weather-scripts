@@ -143,7 +143,7 @@ OFFSHORE_LINE_DISTANCE_DEG = 0.02
 # ---------------------------------------------------------------------------
 # Terrain -- ETOPO 2022 60 arc-second surface elevation from NOAA NCEI,
 # block-averaged to 2 arc-minutes (~3 km). Same file/fetch as
-# pnw-mslp-precip-map; cached in /maps.
+# wm6-synoptic-maps/build_pnw_mslp_precip_map.py; cached in /maps.
 # ---------------------------------------------------------------------------
 TERRAIN_LON_MIN, TERRAIN_LON_MAX = -131.0, -106.0
 TERRAIN_LAT_MIN, TERRAIN_LAT_MAX = 37.0, 58.0
@@ -459,7 +459,7 @@ def fetch_terrain():
     """Pull ETOPO 2022 60 arc-second surface elevation from NCEI's OPeNDAP
     server (ASCII response -- no netCDF4 dependency), block-average to
     TERRAIN_BLOCK arc-minutes, and cache to TERRAIN_FILE. Same as
-    pnw-mslp-precip-map's fetch_terrain()."""
+    wm6-synoptic-maps/build_pnw_mslp_precip_map.py's fetch_terrain()."""
     i0 = round((TERRAIN_LAT_MIN + 90) * ETOPO_CELLS_PER_DEG)
     i1 = round((TERRAIN_LAT_MAX + 90) * ETOPO_CELLS_PER_DEG) - 1
     j0 = round((TERRAIN_LON_MIN + 180) * ETOPO_CELLS_PER_DEG)

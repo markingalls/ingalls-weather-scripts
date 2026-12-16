@@ -170,7 +170,7 @@ workflows. Each project lives in its own directory with its own README.
 - [`la-alerts-map/`](la-alerts-map/) — one-off square variant of
   `columbia-basin-alerts-map/` for Greater Los Angeles, including coastal
   and offshore marine alerts.
-- [`tpw-wm6-ensemble-map/`](tpw-wm6-ensemble-map/) — one-off map of total
+- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of total
   precipitable water for a single valid time, from the WindBorne
   WeatherMesh-6 global ensemble mean, spanning Hawaii to the northwest
   corner of Saskatchewan.
@@ -203,15 +203,15 @@ workflows. Each project lives in its own directory with its own README.
   the moisture plume from Tropical Storm Elida up toward the Pacific
   Northwest.
 
-- [`500mb-height-wind-map/`](500mb-height-wind-map/) — one-off map of 500
+- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of 500
   mb geopotential height (contoured every 6 dam) and wind speed (shaded
   purple from 30 kt), from the WindBorne WeatherMesh-6 global ensemble
   mean, centered on Portland, OR and spanning north to SE Alaska.
-- [`mslp-precip-map/`](mslp-precip-map/) — one-off map of mean sea level
+- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of mean sea level
   pressure (contoured every 4 hPa) and 3-hour accumulated precipitation
   (shaded in a standard QPF ramp), from the WindBorne WeatherMesh-6 global
   ensemble mean, same Portland-to-SE-Alaska domain as
-  `500mb-height-wind-map/`.
+  `wm6-synoptic-maps/`.
 
 - [`pnw-freeze-climatology/`](pnw-freeze-climatology/) — climatology map
   (same domain as `dew-point-storm-map/`) of each NOAA GHCN-Daily
@@ -234,12 +234,12 @@ workflows. Each project lives in its own directory with its own README.
   mean track (or cluster means when landfall is bimodal), and the chance
   of landfall within 100 km along the outer coast.
 
-- [`pnw-mslp-precip-map/`](pnw-mslp-precip-map/) — one-off map of MSLP
+- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of MSLP
   isobars + 3-hour precip over the Pacific Northwest for a single valid
   time, from WindBorne WM-6, with snow colors wherever ~3 km terrain sits
   above the model's freezing level.
 
-- [`wm6-850mb-map/`](wm6-850mb-map/) — one-off map of 850 mb temperature
+- [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — one-off map of 850 mb temperature
   and geopotential heights over the Pacific Northwest, with closed lows
   marked, from the WindBorne WeatherMesh-6 global ensemble mean, using the
   standard Ingalls temperature color table.

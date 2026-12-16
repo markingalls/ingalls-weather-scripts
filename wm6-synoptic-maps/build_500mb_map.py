@@ -16,8 +16,8 @@ frame:
 
 USAGE
 -----
-    python build_map.py --date 2026-08-22 --hour 0    # 2026-08-22 00Z
-    python build_map.py --file snapshot.npz            # render from a saved fetch
+    python build_500mb_map.py --date 2026-08-22 --hour 0    # 2026-08-22 00Z
+    python build_500mb_map.py --file snapshot.npz            # render from a saved fetch
 
 Requires WB_API_KEY in the environment (see
 https://app.windbornesystems.com/api_tokens).
@@ -29,13 +29,13 @@ which point the API only serves the complete per-hour archive (all
 variables/levels/products, ~2 GB compressed) via a presigned URL
 (`as_url=true`) -- see fetch_wm6_fields()'s docstring for how this script
 avoids downloading the whole thing, same approach as
-../tpw-wm6-ensemble-map/build_map.py.
+build_tpw_map.py.
 
 WindBorne's public docs (api.windbornesystems.com) document the
 *hot-storage* API's `variable`/`level` query parameters for pressure-level
 fields (`geopotential`, `wind_u`, `wind_v`, 25 levels 10-1000 hPa) but don't
 document the *archived* Zarr file's internal array layout for a
-multi-level variable -- unlike ../tpw-wm6-ensemble-map/build_map.py's
+multi-level variable -- unlike build_tpw_map.py's
 single-level surface fields (TCWV, MSLP), which are flat (lat, lon)
 arrays under `ensemble_mean/<variable>`, a pressure-level variable could
 plausibly be archived either as one array per level (e.g.
@@ -139,7 +139,7 @@ LON_MIN, LON_MAX = -152.0, -95.0
 LAT_MIN, LAT_MAX = 30.0, 61.0
 CENTER_LON, CENTER_LAT = (LON_MIN + LON_MAX) / 2, (LAT_MIN + LAT_MAX) / 2
 
-# See ../tpw-wm6-ensemble-map/build_map.py's FETCH_PAD_LON_DEG/
+# See build_tpw_map.py's FETCH_PAD_LON_DEG/
 # FETCH_PAD_LAT_DEG comment for why a conic projection needs generous,
 # asymmetric padding beyond a plain rectangular lon/lat crop. Re-derived
 # for this map's own domain/figure geometry (not copied from the TPW
@@ -155,7 +155,7 @@ MAP_CLIP_BOX = box(LON_MIN - FETCH_PAD_LON_DEG, LAT_MIN - FETCH_PAD_LAT_DEG,
                     LON_MAX + FETCH_PAD_LON_DEG, LAT_MAX + FETCH_PAD_LAT_DEG)
 
 # WM-6's native 0.25 deg spacing upsampled for a smooth curved warp -- see
-# ../tpw-wm6-ensemble-map/build_map.py's RESAMPLE_FACTOR comment.
+# build_tpw_map.py's RESAMPLE_FACTOR comment.
 RESAMPLE_FACTOR = 6
 
 # ---------------------------------------------------------------------------
@@ -228,7 +228,7 @@ def fetch_zarr_array(remote_zip, names, tmp_dir, array_path):
     """Copy just one array's metadata + chunk file(s) out of the remote
     zip into a local directory tree, then open it with zarr -- lets zarr's
     codec pipeline handle decoding without pulling in the rest of the
-    archive. Same helper as ../tpw-wm6-ensemble-map/build_map.py."""
+    archive. Same helper as build_tpw_map.py."""
     entries = [n for n in names if n == f"{array_path}/zarr.json" or n.startswith(f"{array_path}/c")]
     for name in entries:
         dest = tmp_dir / name
@@ -306,7 +306,7 @@ def fetch_wm6_fields(valid_time_utc, api_key):
     wind_v grids valid nearest to valid_time_utc, cropped to the map bbox,
     in a single remote-zip session. Same archived-run / presigned-URL /
     remotezip range-request approach as
-    ../tpw-wm6-ensemble-map/build_map.py's fetch_wm6_fields() -- see that
+    build_tpw_map.py's fetch_wm6_fields() -- see that
     file's docstring for the full explanation of why (WM-6 archives a run
     shortly after it finishes, at which point per-variable filtering is
     rejected and only the complete ~2 GB per-forecast-hour file is
@@ -339,7 +339,7 @@ def fetch_wm6_fields(valid_time_utc, api_key):
     wind_kt = np.hypot(wind_u, wind_v) * MS_TO_KT
 
     # Longitude unwrapped around CENTER_LON before cropping -- see
-    # ../tpw-wm6-ensemble-map/build_map.py's fetch_wm6_fields() comment on
+    # build_tpw_map.py's fetch_wm6_fields() comment on
     # FETCH_PAD_LON_DEG for why (lets the antimeridian-crossing padding
     # crop correctly instead of splitting into two disjoint pieces).
     lon_unwrapped = ((lon - CENTER_LON + 180) % 360) - 180 + CENTER_LON
@@ -353,7 +353,7 @@ def fetch_wm6_fields(valid_time_utc, api_key):
     wind_crop = wind_kt[np.ix_(lat_idx, lon_idx)]
 
     # WM-6's latitude axis runs north-to-south; flip to ascending -- see
-    # ../tpw-wm6-ensemble-map/build_map.py's fetch_wm6_fields() for why.
+    # build_tpw_map.py's fetch_wm6_fields() for why.
     if lat_crop[0] > lat_crop[-1]:
         lat_crop = lat_crop[::-1]
         height_crop = height_crop[::-1, :]
@@ -377,7 +377,7 @@ def resample_to_finer_grid(lat, lon, values, factor=RESAMPLE_FACTOR):
 
 
 def imshow_antimeridian_safe(ax, data, lon, lat, transform, **imshow_kwargs):
-    """Same helper as ../tpw-wm6-ensemble-map/build_map.py -- see its
+    """Same helper as build_tpw_map.py -- see its
     docstring for why a single imshow call can't be used for a lon array
     that extends past standard -180..180."""
     boundary_overlap_deg = 0.1
@@ -393,7 +393,7 @@ def imshow_antimeridian_safe(ax, data, lon, lat, transform, **imshow_kwargs):
 
 
 # ---------------------------------------------------------------------------
-# Basemap layers -- same loaders as ../tpw-wm6-ensemble-map/build_map.py
+# Basemap layers -- same loaders as build_tpw_map.py
 # ---------------------------------------------------------------------------
 def clip_to_map(geom):
     clipped = shapely.segmentize(geom, max_segment_length=0.5).intersection(MAP_CLIP_BOX)
@@ -484,7 +484,7 @@ def build_map(valid_time_utc, output_path, override_path=None):
                       "to render from a saved snapshot instead.")
         lat, lon, height_dam, wind_kt, meta = fetch_wm6_fields(valid_time_utc, api_key)
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        snapshot_name = f"snapshot_{valid_time_utc.strftime('%Y-%m-%d_%H')}z.npz"
+        snapshot_name = f"snapshot_500mb_{valid_time_utc.strftime('%Y-%m-%d_%H')}z.npz"
         np.savez(OUTPUT_DIR / snapshot_name,
                   lat=lat, lon=lon, height_dam=height_dam, wind_kt=wind_kt, meta=meta)
 
@@ -517,7 +517,7 @@ def build_map(valid_time_utc, output_path, override_path=None):
 
     # Wind speed shading -- fixed kt-to-color enhancement curve, faded in
     # via per-pixel alpha between WIND_KT_MIN and WIND_ALPHA_FADE_END_KT --
-    # see ../tpw-wm6-ensemble-map/build_map.py's TPW field comment for why
+    # see build_tpw_map.py's TPW field comment for why
     # (basemap shows through faintly near the floor instead of switching
     # on abruptly).
     wind_cmap = build_wind_colormap()

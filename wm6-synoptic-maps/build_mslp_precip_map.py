@@ -2,13 +2,13 @@
 WM-6 Ensemble Mean MSLP & 3-Hour Precipitation Map -- one-off builder
 Ingalls Weather
 
-Same domain as ../500mb-height-wind-map/ by default (centered on
+Same domain as build_500mb_map.py by default (centered on
 Portland, OR, wide enough north to reach SE Alaska), showing a different
 pair of fields -- and overridable per-render via
 --lon-min/--lon-max/--lat-min/--lat-max for a one-off zoomed view:
   - Contours: ensemble-mean mean sea level pressure isobars, every 4 hPa
     (the standard surface-analysis interval) -- same field/interval as
-    ../tpw-wm6-ensemble-map/build_map.py's MSLP contours. The single
+    build_tpw_map.py's MSLP contours. The single
     deepest low in view is marked with a red "L" (find_major_low()).
   - Shading: ensemble-mean 3-hour accumulated precipitation (WM-6's
     `total_precipitation_3h`, already the accumulation ending at the
@@ -18,8 +18,8 @@ pair of fields -- and overridable per-render via
 
 USAGE
 -----
-    python build_map.py --date 2026-09-02 --hour 0    # 2026-09-02 00Z
-    python build_map.py --file snapshot.npz            # render from a saved fetch
+    python build_mslp_precip_map.py --date 2026-09-02 --hour 0    # 2026-09-02 00Z
+    python build_mslp_precip_map.py --file snapshot.npz            # render from a saved fetch
 
 Requires WB_API_KEY in the environment (see
 https://app.windbornesystems.com/api_tokens).
@@ -27,10 +27,10 @@ https://app.windbornesystems.com/api_tokens).
 Both fields fetched here (`pressure_msl`, `total_precipitation_3h`) are
 flat (lat, lon) arrays under `ensemble_mean/` in the archived Zarr file --
 confirmed directly against a real archive while building this (unlike
-../500mb-height-wind-map/'s pressure-level fields, there's no per-level
+build_500mb_map.py's pressure-level fields, there's no per-level
 array-layout guesswork needed here). Same archived-run / presigned-URL /
 remotezip range-request fetch approach as
-../tpw-wm6-ensemble-map/build_map.py -- see that file's docstring for the
+build_tpw_map.py -- see that file's docstring for the
 full explanation of why.
 
 REQUIRES (already checked into /maps at repo root, shared across all
@@ -81,21 +81,21 @@ LOGO_FILE = ASSETS_DIR / "ingalls_weather_logo.png"
 
 TARGET_COUNTRIES = {"United States of America", "Canada", "Mexico"}
 
-# Same styling as ../500mb-height-wind-map/build_map.py, kept consistent
+# Same styling as build_500mb_map.py, kept consistent
 # across both products that share this domain.
 LAND_COLOR = "#EBEBE8"
 OCEAN_COLOR = "#D2E8F3"
-MAJOR_LAKE_MAX_SCALERANK = 2  # see ../500mb-height-wind-map/build_map.py's comment
+MAJOR_LAKE_MAX_SCALERANK = 2  # see build_500mb_map.py's comment
 
 POPPINS_REG_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf"
 POPPINS_MED_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf"
 # Bold + genuinely rounded, used only for L/H pressure-center markers --
-# same font/rationale as ../tpw-wm6-ensemble-map/build_map.py's
+# same font/rationale as build_tpw_map.py's
 # BALOO_BOLD_PATH (checked into /assets since it's variable-only upstream).
 BALOO_BOLD_PATH = ASSETS_DIR / "fonts" / "Baloo2-Bold.ttf"
 
 # ---------------------------------------------------------------------------
-# Figure geometry -- identical to ../500mb-height-wind-map/build_map.py's
+# Figure geometry -- identical to build_500mb_map.py's
 # (same domain, so the same frame/padding math applies verbatim).
 # ---------------------------------------------------------------------------
 FIG_WIDTH_IN, FIG_HEIGHT_IN = 10.2, 8.6
@@ -104,7 +104,7 @@ AXES_RECT = [0.03, 0.15, 0.94, 0.72]  # [left, bottom, width, height], figure fr
 MAP_FRAME_INSET_PX = 22
 
 # ---------------------------------------------------------------------------
-# Map domain -- identical to ../500mb-height-wind-map/build_map.py's: see
+# Map domain -- identical to build_500mb_map.py's: see
 # that file's comment for how this was chosen (centered on Portland, OR,
 # reaching SE Alaska) and how FETCH_PAD_LON_DEG/FETCH_PAD_LAT_DEG were
 # verified against this exact figure geometry.
@@ -123,7 +123,7 @@ RESAMPLE_FACTOR = 6
 
 # ---------------------------------------------------------------------------
 # MSLP isobars -- 4 hPa interval, the standard surface-analysis interval
-# (same as ../tpw-wm6-ensemble-map/build_map.py's).
+# (same as build_tpw_map.py's).
 # ---------------------------------------------------------------------------
 MSLP_CONTOUR_INTERVAL_HPA = 4
 
@@ -191,7 +191,7 @@ def find_major_low(lat, lon, mslp_hpa, lon_min, lon_max, lat_min, lat_max):
     """Locate the single deepest low (lowest MSLP grid cell) within the
     visible bbox -- the map's one "major low" marker, not a general
     multi-center L/H detector (a prominence-filtered local-minima scan,
-    like ../tpw-wm6-ensemble-map/build_map.py's find_pressure_extrema(),
+    like build_tpw_map.py's find_pressure_extrema(),
     was tried first here but also flagged weak, sub-isobar-interval
     minima over flat interior terrain that aren't a real synoptic
     feature -- a plain global minimum is what "that major low" actually
@@ -226,8 +226,8 @@ def wb_get(path, api_key, **params):
 def fetch_zarr_array(remote_zip, names, tmp_dir, array_path):
     """Copy just one array's metadata + chunk file(s) out of the remote
     zip into a local directory tree, then open it with zarr. Same helper
-    as ../tpw-wm6-ensemble-map/build_map.py and
-    ../500mb-height-wind-map/build_map.py."""
+    as build_tpw_map.py and
+    build_500mb_map.py."""
     entries = [n for n in names if n == f"{array_path}/zarr.json" or n.startswith(f"{array_path}/c")]
     for name in entries:
         dest = tmp_dir / name
@@ -240,7 +240,7 @@ def fetch_wm6_fields(valid_time_utc, api_key):
     """Fetch the WM-6 ensemble-mean MSLP and 3-hour precipitation grids
     valid nearest to valid_time_utc, cropped to the map bbox, in a single
     remote-zip session. Same archived-run / presigned-URL / remotezip
-    range-request approach as ../tpw-wm6-ensemble-map/build_map.py's
+    range-request approach as build_tpw_map.py's
     fetch_wm6_fields() -- see that file's docstring for the full
     explanation of why.
 
@@ -295,7 +295,7 @@ def resample_to_finer_grid(lat, lon, values, factor=RESAMPLE_FACTOR):
 
 
 def imshow_antimeridian_safe(ax, data, lon, lat, transform, **imshow_kwargs):
-    """Same helper as ../tpw-wm6-ensemble-map/build_map.py -- see its
+    """Same helper as build_tpw_map.py -- see its
     docstring for why a single imshow call can't be used for a lon array
     that extends past standard -180..180."""
     boundary_overlap_deg = 0.1
@@ -311,7 +311,7 @@ def imshow_antimeridian_safe(ax, data, lon, lat, transform, **imshow_kwargs):
 
 
 # ---------------------------------------------------------------------------
-# Basemap layers -- same loaders as ../500mb-height-wind-map/build_map.py
+# Basemap layers -- same loaders as build_500mb_map.py
 # (including the major-lakes layer added there).
 # ---------------------------------------------------------------------------
 def clip_to_map(geom):
@@ -396,7 +396,7 @@ def build_map(valid_time_utc, output_path, override_path=None):
                       "to render from a saved snapshot instead.")
         lat, lon, mslp_hpa, precip_mm, meta = fetch_wm6_fields(valid_time_utc, api_key)
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        snapshot_name = f"snapshot_{valid_time_utc.strftime('%Y-%m-%d_%H')}z.npz"
+        snapshot_name = f"snapshot_mslp_{valid_time_utc.strftime('%Y-%m-%d_%H')}z.npz"
         np.savez(OUTPUT_DIR / snapshot_name,
                   lat=lat, lon=lon, mslp_hpa=mslp_hpa, precip_mm=precip_mm, meta=meta)
 
@@ -437,7 +437,7 @@ def build_map(valid_time_utc, output_path, override_path=None):
     imshow_antimeridian_safe(ax, precip_rgba, lon, lat, pc, zorder=1)
 
     # Major lakes -- drawn over the precip shading but under the MSLP
-    # isobars, same layering as ../500mb-height-wind-map/build_map.py.
+    # isobars, same layering as build_500mb_map.py.
     ax.add_geometries(lake_geoms, crs=pc, facecolor=OCEAN_COLOR, edgecolor="#4a6b7a", linewidth=0.6, zorder=1.2)
 
     ax.add_geometries(country_geoms, crs=pc, facecolor="none", edgecolor="#4a6b7a", linewidth=0.8, zorder=1.5)
@@ -447,7 +447,7 @@ def build_map(valid_time_utc, output_path, override_path=None):
     # MSLP isobars -- 4 hPa interval, drawn above everything else so they
     # stay legible over the precip shading and basemap alike. Levels
     # computed from this map's actual MSLP range (not a fixed set), same
-    # as ../tpw-wm6-ensemble-map/build_map.py's.
+    # as build_tpw_map.py's.
     level_start = np.floor(mslp_hpa.min() / MSLP_CONTOUR_INTERVAL_HPA) * MSLP_CONTOUR_INTERVAL_HPA
     level_end = np.ceil(mslp_hpa.max() / MSLP_CONTOUR_INTERVAL_HPA) * MSLP_CONTOUR_INTERVAL_HPA
     mslp_levels = np.arange(level_start, level_end + MSLP_CONTOUR_INTERVAL_HPA, MSLP_CONTOUR_INTERVAL_HPA)
@@ -459,7 +459,7 @@ def build_map(valid_time_utc, output_path, override_path=None):
         txt.set_path_effects([pe.withStroke(linewidth=2.0, foreground="white")])
 
     # The major low's "L" marker -- same styling as
-    # ../tpw-wm6-ensemble-map/build_map.py's pressure-center markers (red,
+    # build_tpw_map.py's pressure-center markers (red,
     # Baloo 2 Bold, white halo), projected to axes data coordinates once
     # via proj.transform_point().
     if major_low:

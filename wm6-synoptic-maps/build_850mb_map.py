@@ -15,14 +15,14 @@ western Montana for synoptic context):
 
 USAGE
 -----
-    python build_map.py                        # tomorrow, 12:00 PM Pacific
-    python build_map.py --date 2026-10-30 --hour 5
-    python build_map.py --file snapshot.npz     # render from a saved fetch
+    python build_850mb_map.py                        # tomorrow, 12:00 PM Pacific
+    python build_850mb_map.py --date 2026-10-30 --hour 5
+    python build_850mb_map.py --file snapshot.npz     # render from a saved fetch
 
 Requires WB_API_KEY in the environment (see
 https://app.windbornesystems.com/api_tokens).
 
-Fetch works the same way as ../tpw-wm6-ensemble-map/build_map.py: archived
+Fetch works the same way as build_tpw_map.py: archived
 WM-6 runs only serve the complete per-hour zarr zip via a presigned URL, so
 fetch_wm6_fields() range-requests just the arrays this map needs out of it
 (see that function's docstring).
@@ -79,7 +79,7 @@ TARGET_COUNTRIES = {"United States of America", "Canada", "Mexico"}
 
 POPPINS_REG_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf"
 POPPINS_MED_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf"
-# Same L-marker font as ../tpw-wm6-ensemble-map/ -- see BALOO_BOLD_PATH's
+# Same L-marker font as build_tpw_map.py -- see BALOO_BOLD_PATH's
 # comment there for why Baloo 2 (checked into /assets) rather than Poppins.
 BALOO_BOLD_PATH = ASSETS_DIR / "fonts" / "Baloo2-Bold.ttf"
 
@@ -106,7 +106,7 @@ LOW_MIN_SEPARATION_DEG = 4.0
 
 # ---------------------------------------------------------------------------
 # Figure geometry -- tuned by eye against the domain below (same approach
-# as ../tpw-wm6-ensemble-map/: cartopy fits the projection's true aspect
+# as build_tpw_map.py: cartopy fits the projection's true aspect
 # within AXES_RECT, so a mismatch only changes the unfilled margin).
 # ---------------------------------------------------------------------------
 FIG_WIDTH_IN, FIG_HEIGHT_IN = 8.66, 9.0
@@ -124,7 +124,7 @@ LAT_MIN, LAT_MAX = 39.0, 55.5
 CENTER_LON, CENTER_LAT = (LON_MIN + LON_MAX) / 2, (LAT_MIN + LAT_MAX) / 2
 
 # Fetch/basemap-clip padding past the declared box -- needed for the same
-# conic-projection reason ../tpw-wm6-ensemble-map/'s FETCH_PAD_LON_DEG
+# conic-projection reason build_tpw_map.py's FETCH_PAD_LON_DEG
 # comment lays out (converging meridians mean the frame's top corners sit
 # west/east of LON_MIN/LON_MAX, and its bottom corners dip south of
 # LAT_MIN), just much smaller here since this domain is far narrower and
@@ -241,7 +241,7 @@ def fetch_wm6_fields(valid_time_utc, api_key):
     full per-forecast-hour archive's presigned URL (`variable=all`,
     `as_url=true`, ~2 GB) and uses `remotezip` HTTP range requests to pull
     only the lat/lon coordinate arrays and the two 850 mb ensemble-mean
-    fields -- a few MB -- exactly as ../tpw-wm6-ensemble-map/ does.
+    fields -- a few MB -- exactly as build_tpw_map.py does.
 
     Returns (lat_1d, lon_1d, temp_k_2d, height_m_2d, meta dict with
     initialization_time/valid_time/forecast_hour)."""
@@ -297,7 +297,7 @@ def resample_to_finer_grid(lat, lon, values, factor=RESAMPLE_FACTOR):
 def find_height_lows(lat, lon, height_m):
     """Find closed 850 mb height minima ("L" centers) in the native-
     resolution height grid -- the same sliding-minimum + plateau-collapse +
-    prominence approach as ../tpw-wm6-ensemble-map/'s
+    prominence approach as build_tpw_map.py's
     find_pressure_extrema() (see its docstring), applied to geopotential
     height instead of MSLP. A candidate is kept only if it sits at least
     one HEIGHT_CONTOUR_INTERVAL_M below the mean over a 3x-wider window, so
@@ -410,7 +410,7 @@ def build_map(date, hour, output_path, override_path=None):
                       "to render from a saved snapshot instead.")
         lat, lon, temp_k, height_m, meta = fetch_wm6_fields(valid_time_utc, api_key)
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        np.savez(OUTPUT_DIR / f"snapshot_{date.isoformat()}_{hour:02d}.npz",
+        np.savez(OUTPUT_DIR / f"snapshot_850mb_{date.isoformat()}_{hour:02d}.npz",
                   lat=lat, lon=lon, temp_k=temp_k, height_m=height_m, meta=meta)
 
     print(f"{LEVEL_HPA} mb temp range in fetched crop: {temp_k.min() - 273.15:.1f} - {temp_k.max() - 273.15:.1f} C")
@@ -428,7 +428,7 @@ def build_map(date, hour, output_path, override_path=None):
     admin0_lines = load_boundary_lines(ADMIN0_LINES_FILE)
 
     # LambertConformal, the standard NOAA/NWS regional projection -- same
-    # choice and reasoning as ../tpw-wm6-ensemble-map/build_map().
+    # choice and reasoning as build_map().
     pc = ccrs.PlateCarree()
     proj = ccrs.LambertConformal(central_longitude=CENTER_LON, central_latitude=CENTER_LAT,
                                   standard_parallels=(LAT_MIN, LAT_MAX))
@@ -485,7 +485,7 @@ def build_map(date, hour, output_path, override_path=None):
         txt.set_path_effects([pe.withStroke(linewidth=3.5, foreground="white")])
 
     # "L" markers at closed height minima -- red, Baloo 2 Bold, white halo,
-    # matching ../tpw-wm6-ensemble-map/'s pressure-center markers, with the
+    # matching build_tpw_map.py's pressure-center markers, with the
     # center's height (dam) tucked underneath.
     for ex_lon, ex_lat, value in lows:
         px, py = proj.transform_point(ex_lon, ex_lat, pc)

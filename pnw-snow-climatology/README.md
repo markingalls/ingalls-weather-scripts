@@ -162,7 +162,7 @@ Two versions, picked with `--metric`:
   grids it against terrain, and renders the map (~10 s). No network access
   needed: the terrain grid is cached in
   [`../maps/pnw_terrain_3km.npz`](../maps/) (ETOPO 2022, same file as
-  `pnw-mslp-precip-map`) and re-fetched from NCEI only if it's missing.
+  `wm6-synoptic-maps/build_pnw_mslp_precip_map.py`) and re-fetched from NCEI only if it's missing.
 - `requirements.txt` / `setup.sh` — Python + system dependencies (cartopy
   needs GDAL, apt-only) and the Poppins font used for map labels.
 
