@@ -201,7 +201,7 @@ PRECIP_COLORS = {
 }
 PRECIP_ALPHA = 0.88
 
-# Same label set as ../pnw-snow-climatology/ (the repo's
+# Same label set as ../pnw-snow-climatology/build_thanksgiving_snow_map.py (the repo's
 # standard PNW city list for this domain).
 CITIES = [
     # (name, lon, lat[, (dx_pt, dy_pt)]) -- the optional offset nudges the
