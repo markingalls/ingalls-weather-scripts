@@ -179,7 +179,7 @@ a region overrides them for a different zoom level.
   aspect ratio -- and with it, the rendered output's pixel dimensions --
   doesn't shift, only how tight the framing looks) for a requested zoom
   in. Center `(-122.93, 49.05)`. City list started from the one-off
-  `lower-mainland-victoria-lightning-map/` project (Whistler, Hope, Port
+  `lower-mainland-victoria-lightning-map/` project, since removed (Whistler, Hope, Port
   Renfrew, and Everett mark that domain's rough N/E/W/S extent), reused
   here since it already went through a round of real-world tuning (fixed
   a double border line and a cut-off Olympic Peninsula highway); since

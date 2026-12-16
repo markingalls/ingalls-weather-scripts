@@ -1,6 +1,0 @@
-matplotlib
-cartopy
-shapely
-pyproj
-boto3
-netCDF4

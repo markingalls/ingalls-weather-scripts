@@ -457,7 +457,7 @@ REGIONS = {
     # region sits even further north, 49.05), tuned the same empirical way
     # to land in the same rendered-width band as every other region. City
     # list carried over from the one-off
-    # lower-mainland-victoria-lightning-map/ project (Whistler, Hope, Port
+    # lower-mainland-victoria-lightning-map/ project, since removed (Whistler, Hope, Port
     # Renfrew, and Everett mark this domain's rough N/E/W/S extent there),
     # reused here since it already went through a round of real-world
     # tuning (fixed a double border line and a cut-off Olympic Peninsula

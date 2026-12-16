@@ -113,12 +113,6 @@ wildcad-fires-map/output/*.png
 wildcad-fires-map/basemap_cache/
 wildcad-fires-map/state/
 
-# --- lower-mainland-victoria-lightning-map ---
-# fetch_lightning.py pulls flash data live; output/ only holds the fetched
-# JSON and the rendered PNG -- neither is source, so don't track them.
-lower-mainland-victoria-lightning-map/output/*.json
-lower-mainland-victoria-lightning-map/output/*.png
-
 # --- hrrr-smoke-chart ---
 # smoke.json is live data fetch_smoke.py regenerates every run, and the
 # rendered chart is an output too -- neither is source, so don't track them.
@@ -249,11 +243,6 @@ tri-cities-equal-temp-reel/*.png
 # don't track them.
 wallowa-earthquakes-map/earthquakes.json
 wallowa-earthquakes-map/wallowa_earthquakes*.png
-# --- wallowa-geology-map ---
-# earthquake.json is live data fetch_earthquake.py regenerates, and the
-# rendered map image is an output -- neither is source.
-wallowa-geology-map/earthquake.json
-wallowa-geology-map/wallowa_geology*.png
 # --- maps/ ---
 # swatch sheet geology_classes_preview.py renders -- an output, not source.
 maps/geology_classes_preview.png

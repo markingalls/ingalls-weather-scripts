@@ -6,8 +6,7 @@ Washington or Oregon county from the files fetch_geology.py wrote:
     python3 build_map.py --state OR --county Baker   ->  or_baker_geology.png
 
 Colors come from the shared table in ../maps/geology_classes.json, so a
-rock class looks the same here as on any other county's map (and on
-../wallowa-geology-map). Both WA DNR's and DOGAMI's maps split the Columbia
+rock class looks the same here as on any other county's map. Both WA DNR's and DOGAMI's maps split the Columbia
 River Basalt into formations and separate loess from Ice Age flood
 deposits, so by default every detail class is shown; --no-detail draws them in their
 parent class's color instead.
@@ -45,7 +44,7 @@ f_bold = fm.FontProperties(fname=FONT_DIR + "Poppins-Bold.ttf")
 f_reg = fm.FontProperties(fname=FONT_DIR + "Poppins-Regular.ttf")
 f_med = fm.FontProperties(fname=FONT_DIR + "Poppins-Medium.ttf")
 
-# ---------- shared styling (same as ../wallowa-geology-map) ----------
+# ---------- shared styling ----------
 MOTORWAY_COLOR = "#8FB8E0"
 TRUNK_COLOR = "#F2B880"
 SECONDARY_COLOR = "#D9B78A"

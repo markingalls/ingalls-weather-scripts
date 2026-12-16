@@ -72,9 +72,6 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   section between two points (default Irrigon to Tollgate).
 - [`hermiston-geocolor-map/`](hermiston-geocolor-map/) — GOES-18 GeoColor
   satellite image of the Hermiston area at full resolution.
-- [`lower-mainland-victoria-lightning-map/`](lower-mainland-victoria-lightning-map/)
-  — one past calendar day's lightning around Vancouver, Victoria and the
-  northwest Puget Sound.
 
 ### Snow
 
@@ -119,8 +116,6 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
 
 - [`county-geology-map/`](county-geology-map/) — geologic map for any
   Washington or Oregon county, using the shared geology colors.
-- [`wallowa-geology-map/`](wallowa-geology-map/) — Wallowa County geology
-  with the most recent M3+ earthquake marked.
 - [`wallowa-earthquakes-map/`](wallowa-earthquakes-map/) — every M3.0+
   earthquake on record in and around Wallowa County.
 
