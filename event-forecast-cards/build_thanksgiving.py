@@ -185,7 +185,7 @@ def glyph_for(icon_url, is_daytime):
 def sun_times(day, lat, lon, local_tz):
     """Official (-0.833°) (sunrise, sunset) for a date, from NOAA's solar
     equations (https://gml.noaa.gov/grad/solcalc/solareqns.PDF) -- good to
-    about a minute. Same math as halloween-trick-or-treat-forecast's
+    about a minute. Same math as build_halloween.py's
     sunset_local(), with sunrise added."""
     g = 2 * math.pi / 365 * (day.timetuple().tm_yday - 1)
     eqtime = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g)
@@ -352,17 +352,17 @@ def holiday_tips(frame):
 def build_frame(data, frame_time, sunrise, sunset):
     period = nws_hour(data["hourly"], frame_time)
     if period is None:
-        raise SystemExit(f"NWS hourly feed doesn't cover {frame_time.isoformat()} -- re-run fetch_forecast.py.")
+        raise SystemExit(f"NWS hourly feed doesn't cover {frame_time.isoformat()} -- re-run fetch_thanksgiving.py.")
 
     glyph, color = glyph_for(period["icon"], period["isDaytime"])
     mm_c = metamesh_value_at(data.get("metamesh"), frame_time, "temperature_2m")
     temp = round(mm_c * 9 / 5 + 32) if mm_c is not None else period["temperature"]
     # feels-like from the same source as the temperature it sits under (see
-    # halloween-trick-or-treat-forecast/build_graphic.py's build_frame()).
+    # build_halloween.py's build_frame()).
     mm_feels_c = metamesh_value_at(data.get("metamesh"), frame_time, "apparent_temperature") if mm_c is not None else None
     feels = (mm_feels_c * 9 / 5 + 32 if mm_feels_c is not None
              else grid_value_at(data["apparent_temperature_f"], frame_time))
-    # RRFS gusts when fetch_forecast.py got them (see its docstring), else
+    # RRFS gusts when fetch_thanksgiving.py got them (see its docstring), else
     # NWS's gridded windGust
     rrfs_gusts = (data.get("rrfs") or {}).get("gust_mph", {})
     rrfs_gust = rrfs_gusts.get(frame_time.astimezone(timezone.utc).isoformat())
@@ -516,7 +516,7 @@ DEFAULT_LABELS = ["TURKEY TROT", "TRAVEL + PREP", "DINNER TIME", "PIE + LEFTOVER
 
 def parse_args():
     ap = argparse.ArgumentParser(description="Render the Thanksgiving forecast at fixed hours through the day.")
-    ap.add_argument("--forecast", default="forecast.json", help="from fetch_forecast.py")
+    ap.add_argument("--forecast", default="thanksgiving_forecast.json", help="from fetch_thanksgiving.py")
     ap.add_argument("--date", help="Local date, YYYY-MM-DD (default: this year's Thanksgiving, or next year's once it's passed)")
     ap.add_argument("--hours", type=int, nargs="+", default=[7, 11, 15, 19], help="Local hours (24h) for each card")
     ap.add_argument("--labels", nargs="+", default=DEFAULT_LABELS,

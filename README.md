@@ -87,12 +87,12 @@ workflows. Each project lives in its own directory with its own README.
 - [`tri-cities-7day-forecast/`](tri-cities-7day-forecast/) — generates a
   TV-style 7-day forecast graphic for the Tri-Cities: day-of-week, high/low
   temps, and a daytime-condition icon per day, from the NWS forecast.
-- [`halloween-trick-or-treat-forecast/`](halloween-trick-or-treat-forecast/)
+- [`event-forecast-cards/`](event-forecast-cards/)
   — Halloween-themed spin on `tri-cities-7day-forecast/`: three cards
   (default 16:00, 18:00, and 20:00) for trick-or-treat night in the Tri-Cities,
   Yakima, or Hermiston, with feels-like temps, precip chance, wind, and
   what-to-wear tips.
-- [`crunchwrap-crawl-forecast/`](crunchwrap-crawl-forecast/) — taco-themed
+- [`event-forecast-cards/`](event-forecast-cards/) — taco-themed
   race-day forecast for the Tri-Cities Crunchwrap Crawl: three cards for the
   start, last year's winning time, and cutoff, with feels-like temps, precip chance,
   wind, and runner tips.
@@ -102,7 +102,7 @@ workflows. Each project lives in its own directory with its own README.
   Wednesday): temperature and chance of precip at 3-hour steps, from NWS
   hourly and the ECMWF ensemble.
 
-- [`thanksgiving-forecast/`](thanksgiving-forecast/) — autumn-themed
+- [`event-forecast-cards/`](event-forecast-cards/) — autumn-themed
   Thanksgiving Day forecast for the Tri-Cities: four cards (default 07:00,
   11:00, 15:00, 19:00) with feels-like temps, precip chance, wind, and
   holiday tips.

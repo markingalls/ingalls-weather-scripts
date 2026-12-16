@@ -1,7 +1,7 @@
 """
-Fetches everything build_graphic.py needs for the Crunchwrap Crawl race-day
-forecast and writes it to a single forecast.json. Same sources as
-halloween-trick-or-treat-forecast/fetch_forecast.py:
+Fetches everything build_crunchwrap_crawl.py needs for the Crunchwrap Crawl race-day
+forecast and writes it to a single crunchwrap_crawl_forecast.json. Same sources as
+fetch_halloween.py:
 
 - NWS hourly forecast (forecastHourly): per-hour temperature, condition icon
   (with NWS's own day/night flag, so frames after sunset get night
@@ -9,7 +9,7 @@ halloween-trick-or-treat-forecast/fetch_forecast.py:
 - NWS raw gridpoints (forecastGridData): apparentTemperature ("feels like")
   and windGust -- the hourly periods carry neither. Only those two
   properties are kept; values are converted to °F/mph here so
-  build_graphic.py never has to think about units.
+  build_crunchwrap_crawl.py never has to think about units.
 - Open-Meteo's 50-member ECMWF IFS ensemble (hourly precipitation +
   snowfall) -- the chance-of-precip source, same as
   tri-cities-7day-forecast/.
@@ -123,7 +123,7 @@ if __name__ == "__main__":
                      help="Human-readable location shown in the graphic subtitle")
     ap.add_argument("--station", default=DEFAULT_STATION,
                      help="MetaMesh METAR station for the temperature")
-    ap.add_argument("--output", default="forecast.json")
+    ap.add_argument("--output", default="crunchwrap_crawl_forecast.json")
     args = ap.parse_args()
 
     data = fetch_nws(args.lat, args.lon)

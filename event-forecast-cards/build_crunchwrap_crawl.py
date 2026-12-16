@@ -6,7 +6,6 @@ import statistics
 from datetime import date as ddate, datetime, time as dtime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -43,35 +42,52 @@ def short_tz_abbr(tzname):
 
 
 def clock_label(dt):
-    """24h, matching the 'Updated' timestamp: 16:00, 17:51."""
     return dt.strftime("%H:%M")
 
 
-# ---------- palette (Halloween night, in place of the 7-day's light theme) ----------
-BG = "#17111f"            # near-black purple night sky
-INK = "#f4ece1"           # bone white
-INK_SECONDARY = "#b6a7c6" # dusty lavender
-CARD_FILL = "#231a30"
-CARD_EDGE = "#3c2c50"
-PUMPKIN = "#f28c28"
-PUMPKIN_DARK = "#c4621a"
-CANDLE = "#ffd54a"        # jack-o'-lantern glow
-STEM = "#5b7a2e"
-MOON = "#f3e6b0"
-MOON_SHADOW = "#ddcf95"
-BAT = "#0c0812"         # silhouetted against the moon
-BAT_SKY = "#4b3966"     # away from the moon, where black would vanish
+def elapsed_label(td):
+    """timedelta(hours=4, minutes=59, seconds=24) -> '4:59:24' -- race-clock style."""
+    seconds = round(td.total_seconds())
+    return f"{seconds // 3600}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}"
 
-# icon color by condition category -- the 7-day's hues, lifted for a dark background
-COLOR_SUN = "#f5b942"
-COLOR_MOON = MOON
-COLOR_CLOUD = "#bdb5cc"
-COLOR_RAIN = "#5fa8e8"
-COLOR_SNOW = "#a3d8f4"
-COLOR_STORM = "#a98ee3"
-COLOR_MUTED = "#a99f8c"
-COLOR_WIND = "#5fc2c2"
-COLOR_SEVERE = "#ef5a4a"
+
+def parse_race_time(text):
+    """'4:59:24' / '12:00:00' / '5:00' (H:MM) -> timedelta."""
+    parts = [int(p) for p in text.split(":")]
+    hours, minutes, seconds = (parts + [0, 0])[:3]
+    return timedelta(hours=hours, minutes=minutes, seconds=seconds)
+
+
+# ---------- palette (fast-food purple in place of the 7-day's light theme) ----------
+# Taco-shop colors only -- no restaurant logos or slogans, which are
+# trademarked and would read as an official/sponsored graphic.
+BG = "#2b0f47"              # deep purple
+TITLE_INK = "#ffffff"
+SUB_INK = "#d9c8ee"
+INK = "#2a1640"             # on-card text
+INK_SECONDARY = "#6e5a85"
+CARD_FILL = "#ffffff"
+CARD_EDGE = "#e3d6f0"
+MAGENTA = "#d6187a"
+CHEESE = "#ffc629"
+TORTILLA = "#e8b86a"
+TORTILLA_DARK = "#c98f3c"
+GRILL = "#8a5a22"
+LETTUCE = "#7cc242"
+TOMATO = "#e2412e"
+SAUCE_COLORS = ["#f28c28", "#d7262e", MAGENTA, CHEESE]
+
+# icon color by condition category -- the 7-day's own palette, since the
+# cards are white like the 7-day's
+COLOR_SUN = "#e8a33d"
+COLOR_MOON = "#7e6fb3"
+COLOR_CLOUD = "#8a887c"
+COLOR_RAIN = "#2f6fb0"
+COLOR_SNOW = "#5aa9d6"
+COLOR_STORM = "#5b4b8a"
+COLOR_MUTED = "#9a9483"
+COLOR_WIND = "#3f8f8f"
+COLOR_SEVERE = "#c0392b"
 
 # ---------- easy-weather-icons-font glyph names -> codepoints ----------
 # "day" codepoints, same as tri-cities-7day-forecast/build_graphic.py. Every
@@ -173,12 +189,14 @@ def glyph_for(icon_url, is_daytime):
     return chr(codepoint), color
 
 
-# ---------- sunset (NOAA's general solar position equations) ----------
-def sunset_local(day, lat, lon, local_tz):
-    """Official (-0.833°) sunset for a date, from NOAA's solar equations
-    (https://gml.noaa.gov/grad/solcalc/solareqns.PDF) -- good to about a
-    minute, plenty for a "before/after dark" label, without pulling in a
-    whole astronomy package for one number."""
+
+
+# ---------- sunrise/sunset (NOAA's general solar position equations) ----------
+def sun_times(day, lat, lon, local_tz):
+    """Official (-0.833°) (sunrise, sunset) for a date, from NOAA's solar
+    equations (https://gml.noaa.gov/grad/solcalc/solareqns.PDF) -- good to
+    about a minute. Same math as build_halloween.py's
+    sunset_local(), with sunrise added."""
     g = 2 * math.pi / 365 * (day.timetuple().tm_yday - 1)
     eqtime = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g)
                        - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
@@ -187,25 +205,33 @@ def sunset_local(day, lat, lon, local_tz):
     lat_r = math.radians(lat)
     ha = math.degrees(math.acos(math.cos(math.radians(90.833)) / (math.cos(lat_r) * math.cos(decl))
                                 - math.tan(lat_r) * math.tan(decl)))
-    sunset_utc_min = 720 - 4 * lon - eqtime + 4 * ha
+    solar_noon_utc_min = 720 - 4 * lon - eqtime
     midnight_utc = datetime.combine(day, dtime(0), tzinfo=timezone.utc)
-    return (midnight_utc + timedelta(minutes=sunset_utc_min)).astimezone(local_tz)
+    sunrise = midnight_utc + timedelta(minutes=solar_noon_utc_min - 4 * ha)
+    sunset = midnight_utc + timedelta(minutes=solar_noon_utc_min + 4 * ha)
+    return sunrise.astimezone(local_tz), sunset.astimezone(local_tz)
 
 
-# Civil twilight runs ~30-35 minutes past sunset this far north in late
-# October -- a frame inside that stretch is "dusk", anything later is dark.
-DUSK_MINUTES = 35
+def round_to_minute(dt):
+    return dt.replace(second=0, microsecond=0) + timedelta(minutes=dt.second >= 30)
 
 
-def light_label(frame_time, sunset):
-    if frame_time < sunset:
-        return "DAYLIGHT"
-    if frame_time < sunset + timedelta(minutes=DUSK_MINUTES):
+# Civil twilight is ~30-35 minutes either side of sunrise/sunset this far
+# north in November.
+TWILIGHT_MINUTES = 35
+
+
+def light_label(frame_time, sunrise, sunset):
+    twilight = timedelta(minutes=TWILIGHT_MINUTES)
+    if frame_time < sunrise - twilight or frame_time >= sunset + twilight:
+        return "AFTER DARK" if frame_time >= sunset else "BEFORE DAWN"
+    if frame_time < sunrise:
+        return "DAWN"
+    if frame_time >= sunset:
         return "DUSK"
-    return "AFTER DARK"
+    return "DAYLIGHT"
 
 
-# ---------- per-frame data ----------
 def nws_hour(hourly, frame_time):
     for period in hourly:
         if datetime.fromisoformat(period["startTime"]) <= frame_time < datetime.fromisoformat(period["endTime"]):
@@ -249,8 +275,8 @@ def metamesh_value_at(data, frame_time, key):
     return None
 
 
-# Chance of precip for a frame is over the 2 hours centered on it (an hour
-# either side of "6 PM" is what a trick-or-treater actually walks through),
+# Chance of precip for a frame is over the 2 hours centered on it (what a
+# runner actually moves through around that point in the race),
 # from the same 50 raw ECMWF members the 7-day uses. Open-Meteo's hourly
 # precipitation is the sum over the *preceding* hour, so the frame hour's
 # own value plus the next hour's covers [T-1h, T+1h).
@@ -289,46 +315,58 @@ def round_to_5_mph(mph):
 WIND_GUST_DISPLAY_THRESHOLD = 20  # mph -- same as the 7-day's gust cutoff
 
 
-def costume_tips(frame):
-    """Up to two short lines of what-to-wear-over-the-costume advice,
-    weather first, then a safety nudge once it's dark out."""
+
+def runner_tips(frame):
+    """Up to two short lines of what-to-wear advice for runners, keyed to
+    feels-like. Runners warm up fast, so these run a good 15-20° lighter
+    than what you'd tell someone standing around -- then one extra nudge
+    (a light shell, wind, a headlamp after dark, a throwaway layer at a
+    cold start)."""
     tips = []
     feels = frame["feels_like"] if frame["feels_like"] is not None else frame["temp"]
     precip = frame["precip"]
     if precip and precip["pop"] >= 0.5:
-        tips.append("Snow boots + warm layers" if precip["is_snow"] else "Rain gear over costumes")
+        tips.append("Traction + waterproof layers" if precip["is_snow"] else "Rain shell + dry socks")
     elif feels is not None:
-        if feels < 32:
-            tips.append("Bundle up: winter coats")
-        elif feels < 40:
-            tips.append("Coat over the costume")
-        elif feels < 52:
-            tips.append("Bring a jacket")
-        elif feels < 62:
-            tips.append("Light layer handy")
+        if feels < 25:
+            tips.append("Tights, hat, gloves, layers")
+        elif feels < 35:
+            tips.append("Tights, hat + gloves")
+        elif feels < 45:
+            tips.append("Long sleeves + gloves")
+        elif feels < 55:
+            tips.append("Long sleeves or a tee")
+        elif feels < 65:
+            tips.append("Tee + shorts weather")
+        elif feels < 75:
+            tips.append("Singlet + sip often")
         else:
-            tips.append("Costume-only weather!")
+            tips.append("Hot: extra water + ice")
     if precip and precip["pop"] < 0.5:
-        tips.append("Hood or umbrella, just in case")
+        tips.append("Pack a light shell")
     elif frame["gust"] is not None and frame["gust"] >= 25:
-        tips.append("Hold onto your witch hats")
-    elif frame["light"] != "DAYLIGHT":
-        tips.append("Glow sticks + flashlights")
+        tips.append("Gusty: tuck in behind a pack")
+    elif frame["light"] in ("AFTER DARK", "BEFORE DAWN", "DUSK", "DAWN"):
+        tips.append("Headlamp + reflective gear")
+    elif frame["is_start"] and feels is not None and feels < 45:
+        tips.append("Throwaway layer for the start")
     return tips[:2]
 
 
-def build_frame(data, frame_time, sunset):
+def build_frame(data, clock_time, sunrise, sunset, is_start):
+    # The card shows the real clock time (12:59:24 -> "12:59"), but every
+    # feed here is hourly and MetaMesh/the ensemble only match on the hour,
+    # so the weather comes from the nearest top of the hour.
+    frame_time = (clock_time + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)
     period = nws_hour(data["hourly"], frame_time)
     if period is None:
-        raise SystemExit(f"NWS hourly feed doesn't cover {frame_time.isoformat()} -- re-run fetch_forecast.py.")
+        raise SystemExit(f"NWS hourly feed doesn't cover {frame_time.isoformat()} -- re-run fetch_crunchwrap_crawl.py.")
 
     glyph, color = glyph_for(period["icon"], period["isDaytime"])
     mm_c = metamesh_value_at(data.get("metamesh"), frame_time, "temperature_2m")
     temp = round(mm_c * 9 / 5 + 32) if mm_c is not None else period["temperature"]
-    # feels-like from the same source as the temperature it sits under --
-    # mixing MetaMesh temps with NWS's apparentTemperature can put "feels
-    # like" above the actual temp on a breezy, cool evening, which reads as
-    # a bug rather than a forecast.
+    # feels-like from the same source as the temperature it sits under (see
+    # build_halloween.py's build_frame()).
     mm_feels_c = metamesh_value_at(data.get("metamesh"), frame_time, "apparent_temperature") if mm_c is not None else None
     feels = (mm_feels_c * 9 / 5 + 32 if mm_feels_c is not None
              else grid_value_at(data["apparent_temperature_f"], frame_time))
@@ -341,8 +379,9 @@ def build_frame(data, frame_time, sunset):
 
     wind = parse_nws_wind(period)
     frame = {
-        "time": frame_time,
-        "light": light_label(frame_time, sunset),
+        "time": clock_time,
+        "is_start": is_start,
+        "light": light_label(clock_time, sunrise, sunset),
         "glyph": glyph,
         "glyph_color": color,
         "condition": period["shortForecast"],
@@ -354,89 +393,133 @@ def build_frame(data, frame_time, sunset):
         "gust": round_to_5_mph(gust) if gust is not None and gust > WIND_GUST_DISPLAY_THRESHOLD else None,
         "precip": precip,
     }
-    frame["tips"] = costume_tips(frame)
+    frame["tips"] = runner_tips(frame)
     return frame
 
 
 # ---------- decorations ----------
-def draw_moon(ax, cx, cy, r, aspect):
-    """Full moon with a soft glow and a few craters. aspect = fig height /
-    fig width, so circles drawn in 0-1 axes coordinates stay round."""
-    for scale in np.linspace(1.75, 1.05, 8):
-        alpha = 0.035
-        ax.add_patch(Ellipse((cx, cy), 2 * r * scale * aspect, 2 * r * scale,
-                             facecolor=MOON, edgecolor="none", alpha=alpha, zorder=1))
-    ax.add_patch(Ellipse((cx, cy), 2 * r * aspect, 2 * r, facecolor=MOON, edgecolor="none", zorder=1.2))
-    for dx, dy, cr in [(-0.30, 0.25, 0.22), (0.32, -0.10, 0.16), (-0.05, -0.40, 0.12), (0.15, 0.42, 0.09)]:
-        ax.add_patch(Ellipse((cx + dx * r * aspect, cy + dy * r), 2 * cr * r * aspect, 2 * cr * r,
-                             facecolor=MOON_SHADOW, edgecolor="none", zorder=1.3))
-
-
-# Right half of a bat silhouette in unit coordinates (head at the origin,
-# wingtip at x=1) -- mirrored for the left half in draw_bat().
-_BAT_HALF = [(0.0, 0.10), (0.04, 0.24), (0.07, 0.12), (0.12, 0.10), (0.30, 0.26), (0.62, 0.30),
-             (1.00, 0.46), (0.84, 0.10), (0.70, 0.16), (0.58, -0.04), (0.44, 0.08), (0.30, -0.12),
-             (0.16, 0.0), (0.06, -0.20), (0.0, -0.28)]
-
-
-def draw_bat(ax, cx, cy, span, aspect, angle_deg=0, color=BAT):
-    half = _BAT_HALF + [(-x, y) for x, y in reversed(_BAT_HALF)]
+def _rotate(points, cx, cy, angle_deg, aspect):
+    """Rotates (x, y) offsets about the origin, then places them at (cx, cy)
+    with x squeezed by aspect (fig height / fig width) so shapes drawn in
+    0-1 axes coordinates keep their proportions."""
     a = math.radians(angle_deg)
-    pts = []
-    for x, y in half:
-        rx, ry = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
-        pts.append((cx + rx * span / 2 * aspect, cy + ry * span / 2))
-    ax.add_patch(Polygon(pts, closed=True, facecolor=color, edgecolor="none", zorder=1.5))
+    return [(cx + (x * math.cos(a) - y * math.sin(a)) * aspect, cy + x * math.sin(a) + y * math.cos(a))
+            for x, y in points]
 
 
-def draw_jack_o_lantern(ax, cx, cy, h, aspect):
-    """A small carved pumpkin: three overlapping lobes, a stem, and a
-    candle-lit face. h is the body height in axes units."""
-    w = h * 1.25
-    for dx, lobe_w, shade in [(-0.30, 0.62, PUMPKIN_DARK), (0.30, 0.62, PUMPKIN_DARK), (0.0, 0.62, PUMPKIN)]:
-        ax.add_patch(Ellipse((cx + dx * w * aspect, cy), lobe_w * w * aspect, h,
-                             facecolor=shade, edgecolor=BG, linewidth=0.8, zorder=2))
-    ax.add_patch(Rectangle((cx - 0.05 * w * aspect, cy + h * 0.42), 0.10 * w * aspect, h * 0.18,
-                           facecolor=STEM, edgecolor="none", zorder=1.9))
-    s = h / 2
-    for side in (-1, 1):
-        ex = cx + side * 0.17 * w * aspect
-        ax.add_patch(Polygon([(ex - 0.08 * w * aspect, cy + 0.08 * s), (ex + 0.08 * w * aspect, cy + 0.08 * s),
-                              (ex, cy + 0.40 * s)], facecolor=CANDLE, edgecolor="none", zorder=2.1))
-    mouth = [(-0.32, -0.16), (-0.20, -0.26), (-0.10, -0.18), (0.0, -0.28), (0.10, -0.18), (0.20, -0.26),
-             (0.32, -0.16), (0.22, -0.46), (0.0, -0.54), (-0.22, -0.46)]
-    ax.add_patch(Polygon([(cx + mx * w * aspect, cy + my * s) for mx, my in mouth],
-                         facecolor=CANDLE, edgecolor="none", zorder=2.1))
+def draw_crunchwrap(ax, cx, cy, r, aspect, angle_deg=0):
+    """A grilled, folded hexagon: tortilla body, six pinwheel folds meeting
+    in the middle, and a few grill marks."""
+    hexagon = [(r * math.cos(math.radians(60 * i + 30)), r * math.sin(math.radians(60 * i + 30))) for i in range(6)]
+    ax.add_patch(Polygon(_rotate(hexagon, cx, cy, angle_deg, aspect), closed=True,
+                         facecolor=TORTILLA, edgecolor=TORTILLA_DARK, linewidth=2.0, zorder=1.4))
+    for i in range(6):
+        vx, vy = hexagon[i]
+        nx, ny = hexagon[(i + 1) % 6]
+        # each fold runs from a vertex to a point partway toward the center,
+        # nudged toward the next vertex -- the pinwheel a folded wrap makes
+        fx, fy = 0.30 * vx + 0.12 * nx, 0.30 * vy + 0.12 * ny
+        (x0, y0), (x1, y1) = _rotate([(vx, vy), (fx, fy)], cx, cy, angle_deg, aspect)
+        ax.plot([x0, x1], [y0, y1], color=TORTILLA_DARK, linewidth=1.6, solid_capstyle="round", zorder=1.5)
+    for off in (-0.35, 0.0, 0.35):
+        (x0, y0), (x1, y1) = _rotate([(off * r - 0.28 * r, -0.28 * r), (off * r + 0.28 * r, 0.28 * r)],
+                                     cx, cy, angle_deg, aspect)
+        ax.plot([x0, x1], [y0, y1], color=GRILL, linewidth=2.6, alpha=0.55, solid_capstyle="round", zorder=1.5)
 
 
-def draw_stars(ax, rng, n, y_min):
-    xs = rng.uniform(0.0, 1.0, n)
-    ys = rng.uniform(y_min, 1.0, n)
-    sizes = rng.uniform(0.6, 2.4, n)
-    ax.scatter(xs, ys, s=sizes, color=INK, alpha=0.55, linewidths=0, zorder=0.5)
+def draw_sauce_packet(ax, cx, cy, h, aspect, color, angle_deg=0):
+    w = h * 0.62
+    body = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+    band = [(-w / 2, h / 2 - h * 0.22), (w / 2, h / 2 - h * 0.22), (w / 2, h / 2), (-w / 2, h / 2)]
+    ax.add_patch(Polygon(_rotate(body, cx, cy, angle_deg, aspect), closed=True,
+                         facecolor=color, edgecolor="none", zorder=1.4, joinstyle="round"))
+    ax.add_patch(Polygon(_rotate(band, cx, cy, angle_deg, aspect), closed=True,
+                         facecolor="white", edgecolor="none", alpha=0.35, zorder=1.45))
+
+
+def draw_taco(ax, cx, cy, w, aspect):
+    """A hard-shell taco from the side: flat fold along the bottom, domed
+    shell on top, with lettuce, tomato, and cheese spilling out along the
+    curved open edge. (cx, cy) is the middle of the flat bottom."""
+    h = w * 0.55
+
+    def arc_point(t_deg, r):
+        t = math.radians(t_deg)
+        return (w / 2 * r * math.cos(t), h * r * math.sin(t))
+
+    # lettuce: a scalloped band hugging the outside of the dome, tucked
+    # under the shell so only the frilly outer edge shows
+    ts = range(10, 171, 3)
+    outer = [arc_point(t, 1.13 + 0.06 * math.cos(math.radians(t) * 22)) for t in ts]
+    inner = [arc_point(t, 0.85) for t in reversed(ts)]
+    ax.add_patch(Polygon(_rotate(outer + inner, cx, cy, 0, aspect), closed=True,
+                         facecolor=LETTUCE, edgecolor="none", zorder=1.9))
+    for t in (35, 90, 145):
+        x, y = arc_point(t, 1.10)
+        ax.add_patch(Ellipse((cx + x * aspect, cy + y), 0.13 * w * aspect, 0.13 * w,
+                             facecolor=TOMATO, edgecolor="none", zorder=1.95))
+    for t in (60, 118, 20, 162):
+        x, y = arc_point(t, 1.12)
+        ax.add_patch(Ellipse((cx + x * aspect, cy + y), 0.05 * w * aspect, 0.16 * h,
+                             angle=t - 90, facecolor=CHEESE, edgecolor="none", zorder=1.97))
+    shell = [arc_point(t, 1.0) for t in range(0, 181, 6)]
+    ax.add_patch(Polygon(_rotate(shell, cx, cy, 0, aspect), closed=True,
+                         facecolor=TORTILLA, edgecolor=TORTILLA_DARK, linewidth=1.5, zorder=2))
+    # a crease just inside the curve, where the shell's rim turns in
+    crease = _rotate([arc_point(t, 0.82) for t in range(14, 167, 6)], cx, cy, 0, aspect)
+    ax.plot([x for x, _ in crease], [y for _, y in crease], color=TORTILLA_DARK, linewidth=1.1, zorder=2.05)
+
+
+def draw_checkered_strip(ax, y0, square_in, fig_w_in, fig_h_in):
+    """A two-row finish-line band across the full width of the canvas, with
+    true squares (sized in inches, since the canvas isn't square)."""
+    sq_w = square_in / fig_w_in
+    sq_h = square_in / fig_h_in
+    n = math.ceil(1 / sq_w)
+    for row in range(2):
+        for i in range(n):
+            if (i + row) % 2 == 0:
+                ax.add_patch(Rectangle((i * sq_w, y0 + row * sq_h), sq_w, sq_h,
+                                       facecolor="white", edgecolor="none", alpha=0.9, zorder=1))
+
+
+def next_saturday(today):
+    return today + timedelta(days=(5 - today.weekday()) % 7)
 
 
 def parse_args():
-    ap = argparse.ArgumentParser(description="Render a Halloween trick-or-treat forecast: three time frames, one location.")
-    ap.add_argument("--location", default="tri-cities",
-                     help="Location key from fetch_forecast.py -- picks forecast_<location>.json")
-    ap.add_argument("--forecast", help="defaults to forecast_<location>.json")
-    ap.add_argument("--date", help="Local date to forecast, YYYY-MM-DD (default: tomorrow, local time)")
-    ap.add_argument("--hours", type=int, nargs="+", default=[16, 18, 20],
-                     help="Local hours (24h) for each frame")
-    ap.add_argument("--output", help="defaults to <location>_trick_or_treat_forecast.png")
+    ap = argparse.ArgumentParser(description="Render the Crunchwrap Crawl race-day forecast: start, last year's winner, and cutoff.")
+    ap.add_argument("--forecast", default="crunchwrap_crawl_forecast.json", help="from fetch_crunchwrap_crawl.py")
+    ap.add_argument("--date", help="Local race date, YYYY-MM-DD (default: the coming Saturday)")
+    ap.add_argument("--start", default="08:00", help="Local start time, HH:MM")
+    ap.add_argument("--winner", default="4:59:24",
+                     help="Last year's winning time, H:MM:SS -- the middle card")
+    ap.add_argument("--limit", default="12:00:00", help="Time limit, H:MM:SS -- the cutoff card")
+    ap.add_argument("--output", default="crunchwrap_crawl_forecast.png")
     return ap.parse_args()
 
 
 def main():
     args = parse_args()
-    data = json.load(open(args.forecast or f"forecast_{args.location}.json"))
+    data = json.load(open(args.forecast))
     local_tz = ZoneInfo(data["timezone"])
     now_local = datetime.now(local_tz)
-    target = ddate.fromisoformat(args.date) if args.date else now_local.date() + timedelta(days=1)
+    race_day = ddate.fromisoformat(args.date) if args.date else next_saturday(now_local.date())
 
-    sunset = sunset_local(target, data["lat"], data["lon"], local_tz)
-    frames = [build_frame(data, datetime.combine(target, dtime(h), tzinfo=local_tz), sunset) for h in args.hours]
+    sunrise, sunset = sun_times(race_day, data["lat"], data["lon"], local_tz)
+    start = datetime.combine(race_day, dtime.fromisoformat(args.start), tzinfo=local_tz)
+    winner = parse_race_time(args.winner)
+    limit = parse_race_time(args.limit)
+    stages = [
+        ("START", start, True),
+        (f"LAST YEAR WINNER - {elapsed_label(winner)}", start + winner, False),
+        (f"CUTOFF - {elapsed_label(limit)}", start + limit, False),
+    ]
+    frames = []
+    for role, frame_time, is_start in stages:
+        frame = build_frame(data, frame_time, sunrise, sunset, is_start)
+        frame["role"] = role
+        frames.append(frame)
 
     fig = plt.figure(figsize=(12, 8.3), dpi=200)
     fig.patch.set_facecolor(BG)
@@ -447,13 +530,13 @@ def main():
     fig_w_in, fig_h_in = fig.get_size_inches()
     aspect = fig_h_in / fig_w_in
 
-    # fixed seed -- the same sky every render, not new stars each update
-    draw_stars(ax, np.random.default_rng(1031), 70, 0.80)
-    draw_moon(ax, 0.905, 0.905, 0.050, aspect)
-    for bx, by, span, angle, color in [(0.893, 0.918, 0.040, -10, BAT), (0.922, 0.878, 0.024, 12, BAT),
-                                        (0.815, 0.950, 0.036, 8, BAT_SKY), (0.975, 0.960, 0.026, -14, BAT_SKY),
-                                        (0.790, 0.860, 0.022, -6, BAT_SKY)]:
-        draw_bat(ax, bx, by, span, aspect, angle, color)
+    # top-right: a big crunchwrap with sauce packets scattered around it, in
+    # the spot the Halloween version's moon sits
+    draw_crunchwrap(ax, 0.905, 0.905, 0.062, aspect, angle_deg=12)
+    for (px, py, ph, angle), color in zip([(0.815, 0.935, 0.042, -22), (0.985, 0.835, 0.038, 18),
+                                           (0.835, 0.848, 0.034, 30), (0.972, 0.965, 0.032, -12)],
+                                          SAUCE_COLORS):
+        draw_sauce_packet(ax, px, py, ph, aspect, color, angle)
 
     LEFT, RIGHT = 0.055, 0.965
     CARD_TOP, CARD_BOTTOM = 0.775, 0.135
@@ -461,13 +544,14 @@ def main():
     n = len(frames)
     card_w = (RIGHT - LEFT - (n - 1) * GUTTER) / n
 
-    # Vertical zones within each card, top to bottom: time, light label,
-    # condition icon, condition text, temperature, feels-like, precip/wind
-    # detail row, divider, costume tips.
-    TIME_Y = CARD_TOP - 0.035
-    LIGHT_Y = CARD_TOP - 0.098
-    ICON_Y = 0.560
-    COND_Y = 0.470
+    # Vertical zones within each card, top to bottom: race stage, clock
+    # time, light label, condition icon, condition text, temperature,
+    # feels-like, precip/wind detail rows, divider, runner tips.
+    ROLE_Y = CARD_TOP - 0.032
+    TIME_Y = CARD_TOP - 0.062
+    LIGHT_Y = CARD_TOP - 0.135
+    ICON_Y = 0.540
+    COND_Y = 0.462
     TEMP_Y = 0.395
     FEELS_Y = 0.345
     DETAIL_1_Y = 0.298
@@ -479,23 +563,23 @@ def main():
     for idx, frame in enumerate(frames):
         x0 = LEFT + idx * (card_w + GUTTER)
         cx = x0 + card_w / 2
-        is_dark = frame["light"] != "DAYLIGHT"
 
         ax.add_patch(FancyBboxPatch(
             (x0, CARD_BOTTOM), card_w, CARD_TOP - CARD_BOTTOM,
             boxstyle="round,pad=0,rounding_size=0.014",
-            facecolor=CARD_FILL, edgecolor=PUMPKIN if is_dark else CARD_EDGE,
-            linewidth=1.8 if is_dark else 1.2, zorder=2))
+            facecolor=CARD_FILL, edgecolor=CARD_EDGE, linewidth=1.0, zorder=2))
 
+        ax.text(cx, ROLE_Y, frame["role"], ha="center", va="top",
+                 fontproperties=f_bold, fontsize=12.5, color=MAGENTA, zorder=3)
         ax.text(cx, TIME_Y, clock_label(frame["time"]), ha="center", va="top",
-                 fontproperties=f_bold, fontsize=28, color=PUMPKIN, zorder=3)
+                 fontproperties=f_bold, fontsize=30, color=BG, zorder=3)
         ax.text(cx, LIGHT_Y, frame["light"], ha="center", va="top",
-                 fontproperties=f_med, fontsize=11, color=INK_SECONDARY, zorder=3)
+                 fontproperties=f_med, fontsize=10.5, color=INK_SECONDARY, zorder=3)
 
         icon_text = ax.text(cx, ICON_Y, frame["glyph"], ha="center", va="center",
-                             fontproperties=ICON_FONT, fontsize=64, color=frame["glyph_color"], zorder=3)
+                             fontproperties=ICON_FONT, fontsize=60, color=frame["glyph_color"], zorder=3)
         # same fake-bold stroke as the 7-day -- the icon font has no bold weight
-        icon_text.set_path_effects([pe.withStroke(linewidth=2.2, foreground=frame["glyph_color"])])
+        icon_text.set_path_effects([pe.withStroke(linewidth=2.0, foreground=frame["glyph_color"])])
 
         ax.text(cx, COND_Y, frame["condition"], ha="center", va="center",
                  fontproperties=f_reg, fontsize=12.5, color=INK, zorder=3)
@@ -531,7 +615,7 @@ def main():
                  color=CARD_EDGE, linewidth=1.0, zorder=3)
         for tip, y in zip(frame["tips"], [TIP_1_Y, TIP_2_Y]):
             ax.text(cx, y, tip, ha="center", va="center",
-                     fontproperties=f_med, fontsize=11.5, color=PUMPKIN if y == TIP_1_Y else INK_SECONDARY,
+                     fontproperties=f_med, fontsize=11.5, color=MAGENTA if y == TIP_1_Y else INK_SECONDARY,
                      zorder=3)
 
     # ---------- logo (top-left, round badge) + title / subtitle ----------
@@ -547,8 +631,8 @@ def main():
 
         logo_ax = fig.add_axes([LEFT, TITLE_BLOCK_BOTTOM + 0.012, logo_width_fig, logo_height_fig], zorder=20)
         im = logo_ax.imshow(logo_img)
-        # the logo's square light backdrop would read as a pasted-on box
-        # against the night sky -- clip it to a round badge instead.
+        # round badge, same as the Halloween version -- the logo's square
+        # light backdrop would read as a pasted-on box against the purple
         im.set_clip_path(Circle((img_w / 2, img_h / 2), min(img_w, img_h) / 2, transform=logo_ax.transData))
         logo_ax.axis("off")
 
@@ -556,28 +640,30 @@ def main():
     else:
         print(f"NOTE: no logo found at {LOGO_PATH} -- skipping logo placement.")
 
-    fig.text(title_x, 0.935, f"{data.get('label', 'Tri-Cities')} Trick-or-Treat Forecast",
-              fontproperties=f_bold, fontsize=24, color=INK)
-    sunset_text = clock_label(sunset.replace(second=0, microsecond=0) + timedelta(minutes=sunset.second >= 30))
+    fig.text(title_x, 0.935, "Crunchwrap Crawl Race-Day Forecast",
+              fontproperties=f_bold, fontsize=24, color=TITLE_INK)
     fig.text(title_x, 0.895,
-              f"{target.strftime('%A, %B %-d')}  •  Sunset {sunset_text}  •  "
-              f"Updated {now_local.strftime('%d %B %Y %H:%M')} {short_tz_abbr(now_local.strftime('%Z'))}",
-              fontproperties=f_reg, fontsize=12, color=INK_SECONDARY)
+              f"{data.get('label', 'Tri-Cities, WA')}  •  {race_day.strftime('%A, %B %-d')}  •  "
+              f"Sunrise {clock_label(round_to_minute(sunrise))}  •  Sunset {clock_label(round_to_minute(sunset))}",
+              fontproperties=f_reg, fontsize=12, color=SUB_INK)
 
-    # ---------- attribution + pumpkins ----------
-    draw_jack_o_lantern(ax, LEFT + 0.035, 0.068, 0.062, aspect)
-    draw_jack_o_lantern(ax, RIGHT - 0.035, 0.068, 0.062, aspect)
+    # ---------- attribution + tacos + finish line ----------
+    draw_taco(ax, LEFT + 0.035, 0.052, 0.075, aspect)
+    draw_taco(ax, RIGHT - 0.035, 0.052, 0.075, aspect)
+    draw_checkered_strip(ax, 0.0, 0.14, fig_w_in, fig_h_in)
     uses_metamesh = all(f["temp_source"] == "metamesh" for f in frames)
     sources = "NWS/ECMWF/MetaMesh" if uses_metamesh else "NWS/ECMWF"
-    fig.text((LEFT + RIGHT) / 2, 0.06, f"{sources} • Ingalls Weather • Happy Halloween!",
-              fontproperties=f_reg, fontsize=9.5, color=INK_SECONDARY, ha="center")
+    fig.text((LEFT + RIGHT) / 2, 0.088,
+              f"Updated {now_local.strftime('%d %B %Y %H:%M')} {short_tz_abbr(now_local.strftime('%Z'))}",
+              fontproperties=f_reg, fontsize=9.5, color=SUB_INK, ha="center")
+    fig.text((LEFT + RIGHT) / 2, 0.060, f"{sources} • Ingalls Weather • Crawl on!",
+              fontproperties=f_reg, fontsize=9.5, color=SUB_INK, ha="center")
 
-    output = args.output or f"{data.get('location', args.location).replace('-', '_')}_trick_or_treat_forecast.png"
-    plt.savefig(output, facecolor=fig.get_facecolor(), bbox_inches="tight", pad_inches=0.15)
-    print(f"saved {output}")
+    plt.savefig(args.output, facecolor=fig.get_facecolor(), bbox_inches="tight", pad_inches=0.15)
+    print(f"saved {args.output}")
     for f in frames:
-        print(f"  {clock_label(f['time'])}: {f['temp']}° ({f['temp_source']}), feels {f['feels_like']}°, "
-              f"{f['condition']}, precip {f['precip']}, wind {f['wind_dir']} {f['wind']} gust {f['gust']}")
+        print(f"  {f['role']} {clock_label(f['time'])}: {f['temp']}° ({f['temp_source']}), feels {f['feels_like']}°, "
+              f"{f['condition']}, {f['light']}, precip {f['precip']}, wind {f['wind_dir']} {f['wind']} gust {f['gust']}")
 
 
 if __name__ == "__main__":

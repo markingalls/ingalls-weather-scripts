@@ -1,8 +1,8 @@
 """
-Fetches everything build_graphic.py needs for the Thanksgiving forecast
-and writes it to a single forecast.json. Same sources as
-crunchwrap-crawl-forecast/fetch_forecast.py (and
-halloween-trick-or-treat-forecast/fetch_forecast.py before it):
+Fetches everything build_thanksgiving.py needs for the Thanksgiving forecast
+and writes it to a single thanksgiving_forecast.json. Same sources as
+fetch_crunchwrap_crawl.py (and
+fetch_halloween.py before it):
 
 - NWS hourly forecast (forecastHourly): per-hour temperature, condition icon
   (with NWS's own day/night flag, so frames after sunset get night
@@ -10,7 +10,7 @@ halloween-trick-or-treat-forecast/fetch_forecast.py before it):
 - NWS raw gridpoints (forecastGridData): apparentTemperature ("feels like")
   and windGust -- the hourly periods carry neither. Only those two
   properties are kept; values are converted to °F/mph here so
-  build_graphic.py never has to think about units.
+  build_thanksgiving.py never has to think about units.
 - Open-Meteo's 50-member ECMWF IFS ensemble (hourly precipitation +
   snowfall) -- the chance-of-precip source, same as
   tri-cities-7day-forecast/.
@@ -133,7 +133,7 @@ def fetch_metamesh(station):
 
 
 def thanksgiving(year):
-    """US Thanksgiving: the fourth Thursday of November (same as build_graphic.py)."""
+    """US Thanksgiving: the fourth Thursday of November (same as build_thanksgiving.py)."""
     first = ddate(year, 11, 1)
     return first + timedelta(days=(3 - first.weekday()) % 7, weeks=3)
 
@@ -211,8 +211,8 @@ if __name__ == "__main__":
                      help="MetaMesh METAR station for the temperature")
     ap.add_argument("--date", help="Local date for the RRFS gusts, YYYY-MM-DD (default: this year's Thanksgiving)")
     ap.add_argument("--hours", type=int, nargs="+", default=[7, 11, 15, 19],
-                     help="Local hours to fetch RRFS gusts for -- match build_graphic.py's --hours")
-    ap.add_argument("--output", default="forecast.json")
+                     help="Local hours to fetch RRFS gusts for -- match build_thanksgiving.py's --hours")
+    ap.add_argument("--output", default="thanksgiving_forecast.json")
     args = ap.parse_args()
 
     data = fetch_nws(args.lat, args.lon)

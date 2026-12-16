@@ -1,6 +1,6 @@
 """
-Fetches everything build_graphic.py needs for one location's trick-or-treat
-forecast and writes it to a single forecast_<location>.json:
+Fetches everything build_halloween.py needs for one location's trick-or-treat
+forecast and writes it to a single halloween_forecast_<location>.json:
 
 - NWS hourly forecast (forecastHourly): per-hour temperature, condition icon
   (with NWS's own day/night flag, so the after-sunset frames get night
@@ -8,7 +8,7 @@ forecast and writes it to a single forecast_<location>.json:
 - NWS raw gridpoints (forecastGridData): apparentTemperature ("feels like")
   and windGust -- the hourly periods carry neither. Only those two
   properties are kept; values are converted to °F/mph here so
-  build_graphic.py never has to think about units.
+  build_halloween.py never has to think about units.
 - Open-Meteo's 50-member ECMWF IFS ensemble (hourly precipitation +
   snowfall) -- the chance-of-precip source, same as
   tri-cities-7day-forecast/.
@@ -105,7 +105,7 @@ def fetch_metamesh(station):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--location", choices=sorted(LOCATIONS), default="tri-cities")
-    ap.add_argument("--output", help="defaults to forecast_<location>.json")
+    ap.add_argument("--output", help="defaults to halloween_forecast_<location>.json")
     args = ap.parse_args()
 
     loc = LOCATIONS[args.location]
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     data["metamesh"] = fetch_metamesh(loc["station"])
     data.update(location=args.location, **loc)
 
-    output = args.output or f"forecast_{args.location}.json"
+    output = args.output or f"halloween_forecast_{args.location}.json"
     with open(output, "w") as f:
         json.dump(data, f)
 

@@ -350,11 +350,11 @@ wm6-synoptic-maps/output/*.png
 wm6-synoptic-maps/output/*.npz
 wm6-synoptic-maps/output/*.png
 
-# --- halloween-trick-or-treat-forecast ---
+# --- event-forecast-cards ---
 # forecast_<location>.json is live data fetch_forecast.py regenerates every
 # run, and the rendered graphics are outputs too -- neither is source.
-halloween-trick-or-treat-forecast/forecast_*.json
-halloween-trick-or-treat-forecast/*_trick_or_treat_forecast.png
+event-forecast-cards/forecast_*.json
+event-forecast-cards/*_trick_or_treat_forecast.png
 
 # --- north-america-time-zones / pnw-sunrise-map ---
 # rendered PNGs are outputs, not source.
@@ -378,11 +378,11 @@ pnw-snowpack-chart/snowpack.json
 pnw-snowpack-chart/pnw_snowpack_chart*.png
 pnw-snowpack-chart/output/*.png
 
-# --- crunchwrap-crawl-forecast ---
+# --- event-forecast-cards ---
 # forecast.json is live data fetch_forecast.py regenerates every run, and
 # the rendered graphic is an output too -- neither is source.
-crunchwrap-crawl-forecast/forecast.json
-crunchwrap-crawl-forecast/crunchwrap_crawl_forecast*.png
+event-forecast-cards/crunchwrap_crawl_forecast.json
+event-forecast-cards/crunchwrap_crawl_forecast*.png
 
 # --- snow-level-chart ---
 # forecast_<site>.json is live data fetch_forecast.py regenerates every run,
@@ -446,11 +446,11 @@ high-surf-vs-coastal-flood/high_surf_vs_coastal_flood*.png
 
 pnw-museums-list/output/*.png
 
-# --- thanksgiving-forecast ---
+# --- event-forecast-cards ---
 # forecast.json is live data fetch_forecast.py regenerates every run, and
 # the rendered graphic is an output too -- neither is source.
-thanksgiving-forecast/forecast.json
-thanksgiving-forecast/thanksgiving_forecast*.png
+event-forecast-cards/thanksgiving_forecast.json
+event-forecast-cards/thanksgiving_forecast*.png
 
 # --- pnw-precip-type-map ---
 # build_map.py fetches ECMWF IFS live each run; the .npz snapshots and
