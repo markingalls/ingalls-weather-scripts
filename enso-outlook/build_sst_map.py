@@ -16,8 +16,8 @@ Canvas defaults to 1234x750 px, a 2x render of a 617x375 slide
 placeholder.
 
 USAGE
-    python3 build_map.py                    # week ending on the latest day available
-    python3 build_map.py --end 2026-12-12   # week ending on a given day
+    python3 build_sst_map.py                    # week ending on the latest day available
+    python3 build_sst_map.py --end 2026-12-12   # week ending on a given day
 """
 
 import argparse

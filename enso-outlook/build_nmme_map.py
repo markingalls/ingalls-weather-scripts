@@ -21,8 +21,8 @@ Canvas defaults to 970x776 px, a 2x render of a 485x388 slide
 placeholder.
 
 USAGE
-    python3 build_map.py                          # latest run, DJF (or next season)
-    python3 build_map.py --run 202612 --season DJF
+    python3 build_nmme_map.py                          # latest run, DJF (or next season)
+    python3 build_nmme_map.py --run 202612 --season DJF
 """
 
 import argparse

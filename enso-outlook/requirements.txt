@@ -1,7 +1,9 @@
 matplotlib
 numpy
+pandas
 requests
 xarray
 scipy
 cartopy
 shapely>=2.0
+netCDF4

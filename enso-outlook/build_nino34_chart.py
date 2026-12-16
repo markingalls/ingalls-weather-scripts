@@ -13,8 +13,8 @@ Canvas defaults to 2304x748 px, a 2x render of a 1152x374 slide
 placeholder; --width-px/--height-px change it.
 
 USAGE
-    python3 build_chart.py
-    python3 build_chart.py --end 2026-12-12   # stop the current year early
+    python3 build_nino34_chart.py
+    python3 build_nino34_chart.py --end 2026-12-12   # stop the current year early
 """
 
 import argparse

@@ -534,14 +534,14 @@ pass-snow-graphic/output/
 i84-snow-depth-map/data/
 i84-snow-depth-map/output/*.png
 
-# --- nino34-daily-chart / tropical-pacific-sst-map / nmme-seasonal-map ---
+# --- enso-outlook / enso-outlook / enso-outlook ---
 # fetched data (CSV series, per-year cache, NMME netCDF) and rendered PNGs
 # are regenerable outputs, not source.
-nino34-daily-chart/nino34_daily.csv
-nino34-daily-chart/nino34_normal.csv
-nino34-daily-chart/cache/
-nino34-daily-chart/fetch.log
-nino34-daily-chart/output/*.png
-tropical-pacific-sst-map/output/*.png
-nmme-seasonal-map/data/*.nc
-nmme-seasonal-map/output/*.png
+enso-outlook/nino34_daily.csv
+enso-outlook/nino34_normal.csv
+enso-outlook/cache/
+enso-outlook/fetch.log
+enso-outlook/output/*.png
+enso-outlook/output/*.png
+enso-outlook/data/*.nc
+enso-outlook/output/*.png
