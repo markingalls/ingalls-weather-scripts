@@ -1,0 +1,10 @@
+{
+  "preset": "cascade-passes",
+  "dates": "December 17-21",
+  "values": {
+    "stevens":    {"low": 17, "high": 24},
+    "snoqualmie": {"low": 10, "high": 16},
+    "white":      {"low": 18, "high": 25},
+    "gorge":      {"value": "Some Mix"}
+  }
+}

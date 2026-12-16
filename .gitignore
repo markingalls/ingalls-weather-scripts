@@ -521,3 +521,7 @@ seattle-distance-map/output/*.png
 # --- 850mb-live-charts ---
 # state/ only exists when server.py runs outside systemd (local testing).
 850mb-live-charts/state/
+
+# --- pass-snow-graphic ---
+# rendered cards are outputs -- regenerate with build_graphic.py.
+pass-snow-graphic/output/

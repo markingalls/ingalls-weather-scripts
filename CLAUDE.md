@@ -40,3 +40,18 @@ re-deriving it.
 - Fonts come from `/usr/share/fonts/truetype/google-fonts/`
   (`Poppins-SemiBold.ttf`, `Poppins-Bold.ttf`); a project's `setup.sh`
   should download them from google/fonts if missing.
+
+## Pass snow card
+
+When the mountain-snow skill is run for the passes and a graphic is wanted,
+populate `pass-snow-graphic/` (see its README): pick the preset (e.g.
+`cascade-passes`; `python build_graphic.py --list-presets`), forecast at its
+points (`--show-preset <name>`), write a forecast JSON with `preset`,
+`dates` and `values` per pass id, then `python build_graphic.py <file>.json`.
+
+- **Always snow depth, not falling snow:** each row's `low`/`high` is the
+  skill's estimated on-ground accumulation range, never new snowfall.
+- **Always pass level** (highway summit), not the upper mountain, unless
+  the request says otherwise.
+- Missing highway shields: grab them from Wikipedia/Commons with
+  `python fetch_shield.py <shield>`.
