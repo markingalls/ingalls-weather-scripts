@@ -82,13 +82,13 @@ def main():
     cw, ch = CROP_BOX[2] - CROP_BOX[0], CROP_BOX[3] - CROP_BOX[1]
 
     # Geometry (inches)
-    margin, gap = 0.35, 0.18
-    fig_w = 15.0
+    margin, gap = 0.70, 0.45
+    fig_w = 12.0
     panel_w = (fig_w - 2 * margin - (n - 1) * gap) / n
     panel_h = panel_w * ch / cw
-    top_h, cap_h, foot_h = 1.25, 0.50, 0.95
+    top_h, cap_h, foot_h = 1.45, 0.55, 1.15
     fig_h = top_h + panel_h + cap_h + foot_h
-    dpi = 160
+    dpi = 200
 
     fig = plt.figure(figsize=(fig_w, fig_h), dpi=dpi)
     fig.patch.set_facecolor(BG)
@@ -103,14 +103,14 @@ def main():
         for s in ax.spines.values():
             s.set_edgecolor("#3a3a36"); s.set_linewidth(1.0)
         fig.text((x0 + panel_w / 2) / fig_w, (panel_bottom - 0.12) / fig_h,
-                 f"ECMWF Init: {init:%Y-%m-%d %H}z", fontproperties=f_sb, fontsize=15,
+                 f"ECMWF Init: {init:%Y-%m-%d %H}z", fontproperties=f_sb, fontsize=12.5,
                  color=INK, ha="center", va="top")
 
     # Title & subtitle
-    fig.text(margin / fig_w, 1 - 0.18 / fig_h, args.title, fontproperties=f_reg, fontsize=27,
+    fig.text(margin / fig_w, 1 - 0.30 / fig_h, args.title, fontproperties=f_reg, fontsize=24,
              color=INK, ha="left", va="top")
-    fig.text(margin / fig_w, 1 - 0.80 / fig_h, f"Valid time {valid_pt:%Y-%m-%d %H:%M} PT",
-             fontproperties=f_reg, fontsize=14, color=INK2, ha="left", va="top")
+    fig.text(margin / fig_w, 1 - 0.86 / fig_h, f"Valid time {valid_pt:%Y-%m-%d %H:%M} PT",
+             fontproperties=f_reg, fontsize=13, color=INK2, ha="left", va="top")
 
     # Precip-type key, centered in the footer
     kax = fig.add_axes([0, 0, 1, foot_h / fig_h])
@@ -120,7 +120,7 @@ def main():
     lead_w = 1.30
     total = lead_w + sum(widths) + item_gap * (len(KEY) - 1)
     x = fig_w / 2 - total / 2
-    ky = 0.66
+    ky = 0.82
     kax.text(x, ky, "Precip type:", fontproperties=f_med, fontsize=11, color=INK2, ha="left", va="center")
     x += lead_w
     for (lbl, col), w in zip(KEY, widths):
@@ -129,10 +129,10 @@ def main():
         kax.text(x + sw + 0.10, ky, lbl, fontproperties=f_reg, fontsize=11, color=INK2, ha="left", va="center")
         x += w + item_gap
 
-    kax.text(fig_w / 2, 0.36, "Contours: sea-level pressure (black, hPa) and 850 hPa temperature "
+    kax.text(fig_w / 2, 0.52, "Contours: sea-level pressure (black, hPa) and 850 hPa temperature "
              "(blue ≤ 0 °C, red > 0 °C)", fontproperties=f_reg, fontsize=9.5, color=INK2,
              ha="center", va="center")
-    kax.text(fig_w / 2, 0.12, "Maps: SatelliteWx (satellitewx.com)  •  Based on data and products of "
+    kax.text(fig_w / 2, 0.27, "Maps: SatelliteWx (satellitewx.com)  •  Based on data and products of "
              "ECMWF (ecmwf.int), CC BY 4.0, modified  •  Ingalls Weather",
              fontproperties=f_reg, fontsize=9, color=INK3, ha="center", va="center")
 
@@ -146,9 +146,9 @@ def main():
         base = Image.open(out).convert("RGB")
         bw, bh = base.size
         logo = Image.open(LOGO_FILE).convert("RGB")
-        lh = int(1.0 * dpi)
+        lh = int(0.95 * dpi)
         logo = logo.resize((int(logo.width * lh / logo.height), lh), Image.LANCZOS)
-        pad = int(0.12 * dpi)
+        pad = int(0.25 * dpi)
         base.paste(logo, (bw - int(margin * dpi) - logo.width, pad))
         base.save(out)
     else:
