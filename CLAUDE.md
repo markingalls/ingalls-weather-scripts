@@ -40,3 +40,10 @@ re-deriving it.
 - Fonts come from `/usr/share/fonts/truetype/google-fonts/`
   (`Poppins-SemiBold.ttf`, `Poppins-Bold.ttf`); a project's `setup.sh`
   should download them from google/fonts if missing.
+
+## Pass snow card
+
+When the mountain-snow skill is run for the Cascade passes and a graphic is
+wanted, populate `pass-snow-graphic/` (see its README): locations from
+`passes.json`, the new-snowfall low-high range at pass level as each row's
+`low`/`high`, then `python build_graphic.py <file>.json`.
