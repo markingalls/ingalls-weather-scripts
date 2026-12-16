@@ -19,6 +19,7 @@ display name, shields and pass-level lat/lon.
 |---|---|---|
 | `cascade-passes` | New Cascade Snow | Stevens (US-2), Snoqualmie (I-90), White (US-12), Columbia Gorge (I-84 / WA-14) |
 | `blue-mountains` | Blue Mountain Snow | Tollgate (OR-204), Meacham (I-84), Battle Mtn (US-395), Heppner–Spray (OR-207) |
+| `oregon-cascades` | Oregon Cascade Snow | Government Camp (US-26), Santiam (US-20), Willamette (OR-58), Lake of the Woods (OR-140) |
 
 ```
 python build_graphic.py --list-presets
@@ -59,7 +60,7 @@ tracing the roads (OpenStreetMap) over Terrarium terrain.
 
 `shields` are file names in `assets/shields/` (`US-2` -> `us-2.png`).
 Have: `us-2`, `i-90`, `us-12`, `i-84`, `wa-14`, `us-97`, `or-35`,
-`or-204`, `or-207`, `us-395`. Grab
+`or-204`, `or-207`, `us-395`, `us-26`, `us-20`, `or-58`, `or-140`. Grab
 others from Wikimedia Commons with `python fetch_shield.py US-395 WA-410`
 (it guesses the Commons file name; pass `--file "OR 35.svg"` if a guess
 misses).

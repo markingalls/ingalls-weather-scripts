@@ -1,0 +1,12 @@
+{
+  "_note": "Preset for build_graphic.py. Forecast at these pass-level (highway summit) points with mountain-snow, using on-ground snow depth, not snowfall. Points are each highway's high point, traced along OpenStreetMap roads over Terrarium terrain (~30 m). Elevations are approximate; mountain-snow reads the real terrain itself.",
+  "title": "Oregon Cascade Snow",
+  "region": "Oregon Cascades",
+  "background": "assets/backgrounds/snowy-gorge-road.jpg",
+  "passes": [
+    {"id": "govcamp",    "name": "Government Camp",   "shields": ["US-26"],  "lat": 45.3018, "lon": -121.7427, "elev_ft": 3999},
+    {"id": "santiam",    "name": "Santiam",           "shields": ["US-20"],  "lat": 44.4245, "lon": -121.8467, "elev_ft": 4826},
+    {"id": "willamette", "name": "Willamette",        "shields": ["OR-58"],  "lat": 43.5992, "lon": -122.0362, "elev_ft": 5122},
+    {"id": "woods",      "name": "Lake of the Woods", "shields": ["OR-140"], "lat": 42.3905, "lon": -122.2686, "elev_ft": 5119}
+  ]
+}
