@@ -89,7 +89,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
 - [`pnw-freeze-climatology/`](pnw-freeze-climatology/) — first fall
   freeze date, frost-free days, and how each has changed since 1961–1975.
 - [`pnw-snow-climatology/`](pnw-snow-climatology/) — first measurable
-  snowfall date and percent of Thanksgivings with snow.
+  snowfall date and percent of Thanksgivings and Christmases with snow
+  (white Christmas).
 - [`tri-cities-temp-chart/`](tri-cities-temp-chart/) — 14-day observed
   and forecast highs against the 1991–2020 climatology.
 - [`tri-cities-jja/`](tri-cities-jja/) — summer daily-high calendar, plus

@@ -59,7 +59,7 @@ import requests
 
 BASE_URL = "https://data.rcc-acis.org/MultiStnData"
 
-# Same padded bbox as build_thanksgiving_snow_map.py -- the map
+# Same padded bbox as build_holiday_snow_map.py -- the map
 # frame plus 1 deg, so stations just outside the frame still inform the
 # grid at its edges.
 BBOX = (-126.0, 40.45, -109.7, 50.25)  # lon_min, lat_min, lon_max, lat_max

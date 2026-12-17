@@ -201,7 +201,7 @@ PRECIP_COLORS = {
 }
 PRECIP_ALPHA = 0.88
 
-# Same label set as ../pnw-snow-climatology/build_thanksgiving_snow_map.py (the repo's
+# Same label set as ../pnw-snow-climatology/build_holiday_snow_map.py (the repo's
 # standard PNW city list for this domain).
 CITIES = [
     # (name, lon, lat[, (dx_pt, dy_pt)]) -- the optional offset nudges the
@@ -239,7 +239,7 @@ CITIES = [
     ("Old Faithful", -110.8281, 44.4605),
     ("Afton", -110.9318, 42.7247, (8, -14)),         # off Idaho Falls
 ]
-# Label style -- the repo default (see ../pnw-snow-climatology/build_thanksgiving_snow_map.py
+# Label style -- the repo default (see ../pnw-snow-climatology/build_holiday_snow_map.py
 # and blue-mountains-downslope-map): name centered on the point in a 50%
 # black rounded box, value in bold just above it. Sizes scaled down a touch
 # from that map's 12.5/20 pt for this shorter frame.

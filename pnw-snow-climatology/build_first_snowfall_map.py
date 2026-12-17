@@ -8,7 +8,7 @@ winters have had their first measurable snowfall (daily snowfall >= 0.1";
 trace doesn't count) over the 1991-2020 normals period -- NOAA
 Climate.gov's "first dates" definition -- spread onto a ~3 km terrain
 grid. Same style, domain, gridding, borders, and labels as
-build_thanksgiving_snow_map.py.
+build_holiday_snow_map.py.
 
 Per station (see compute_station_climo()):
   - A snow season runs July 1 - June 30; seasons 1991-92 .. 2020-21 are

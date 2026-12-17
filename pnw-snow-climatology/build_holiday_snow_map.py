@@ -1,26 +1,27 @@
 """
-Pacific Northwest Thanksgiving Snow Climatology Map -- builder
+Pacific Northwest Holiday Snow Climatology Map -- builder
+(Thanksgiving / White Christmas)
 Ingalls Weather
 
 Gridded map of the Pacific Northwest (WA/OR/ID plus the visible parts of
-BC, AB, MT, WY, UT, NV, and CA) shaded by the percent of Thanksgivings that
-had snow, built from every ACIS station's own period of record and spread
+BC, AB, MT, WY, UT, NV, and CA) shaded by the percent of Thanksgivings or
+Christmases (--holiday) that had snow, built from every ACIS station's own period of record and spread
 onto a ~3 km terrain grid (see grid_climatology()). Land farther than
 MAX_STATION_DIST_KM from any qualifying station is left unshaded rather
 than extrapolated. Two
 metrics (--metric):
-  - snowfall (default): measurable snow *fell* on Thanksgiving Day
+  - snowfall (Thanksgiving's default): measurable snow *fell* that day
     (daily snowfall >= SNOWFALL_THRESHOLD_IN, 0.1" -- trace doesn't count).
-  - depth: a "white Thanksgiving" -- snow *on the ground* Thanksgiving
-    morning (snow depth >= DEPTH_THRESHOLD_IN, 1").
+  - depth (Christmas's default): snow *on the ground* that morning (snow
+    depth >= DEPTH_THRESHOLD_IN, 1") -- NOAA's "white Christmas" definition.
 
-Each station's percentage only counts Thanksgivings it actually has a
+Each station's percentage only counts holidays it actually has a
 valid reading for (missing years are excluded from both numerator and
 denominator, not counted as no-snow), and stations with fewer than
---min-years valid Thanksgivings (default 20) are dropped as too thin a
+--min-years valid holidays (default 20) are dropped as too thin a
 sample to call a climatology.
 
-Gridding (PRISM-style, much simplified): Thanksgiving snow odds are
+Gridding (PRISM-style, much simplified): holiday snow odds are
 mostly a function of elevation, which changes far faster than station
 spacing in the Cascades, Blues, and central Idaho, so plain distance
 interpolation would smear valley and pass stations together. Instead, at
@@ -37,15 +38,18 @@ values sampled from the nearest grid cell. Unlike the convention's default,
 0% is shown as "0%" rather than name-only -- on this map a 0% is the
 point (e.g. Portland), not a missing value.
 
-Reads output/thanksgiving_snow.json, written by fetch_thanksgiving_snow.py --
-run that first (once; it only needs re-running after a new Thanksgiving).
+Reads output/<holiday>_snow.json, written by fetch_holiday_snow.py --
+run that first (once per holiday; re-run only after a new one).
 
 USAGE
 -----
-    python fetch_thanksgiving_snow.py                # once
-    python build_thanksgiving_snow_map.py                        # measurable snowfall
-    python build_thanksgiving_snow_map.py --metric depth         # snow on the ground
-    python build_thanksgiving_snow_map.py --min-years 30
+    python fetch_holiday_snow.py --holiday thanksgiving             # once
+    python build_holiday_snow_map.py                                # Thanksgiving snowfall
+    python build_holiday_snow_map.py --metric depth                 # Thanksgiving snow on the ground
+    python fetch_holiday_snow.py --holiday christmas                # once
+    python build_holiday_snow_map.py --holiday christmas            # White Christmas (depth)
+    python build_holiday_snow_map.py --holiday christmas --metric snowfall
+    python build_holiday_snow_map.py --min-years 30
 
 REQUIRES (already checked into /maps at repo root, shared across all
 Ingalls Weather map projects):
@@ -73,6 +77,8 @@ import requests
 from scipy.ndimage import gaussian_filter, zoom
 from scipy.spatial import cKDTree
 
+from fetch_holiday_snow import HOLIDAYS, data_file
+
 import cartopy.crs as ccrs
 import shapely
 from shapely.geometry import shape
@@ -87,7 +93,6 @@ MAPS_DIR = REPO_ROOT / "maps"
 ASSETS_DIR = REPO_ROOT / "assets"
 THIS_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = THIS_DIR / "output"
-DATA_FILE = OUTPUT_DIR / "thanksgiving_snow.json"
 
 LAND_FILE = MAPS_DIR / "land_slim.json"
 STATES_LAKES_FILE = MAPS_DIR / "states_lakes_slim.json"
@@ -183,11 +188,26 @@ DEFAULT_MIN_YEARS = 20
 METRICS = {
     "snowfall": {
         "key": "snow", "threshold": SNOWFALL_THRESHOLD_IN,
-        "subtitle": f"% of Thanksgivings with Measurable Snowfall (≥{SNOWFALL_THRESHOLD_IN:.1f}\")",
+        "subtitle": "% of {plural} with Measurable Snowfall (≥" + f"{SNOWFALL_THRESHOLD_IN:.1f}\")",
     },
     "depth": {
         "key": "snwd", "threshold": DEPTH_THRESHOLD_IN,
-        "subtitle": f"% of Thanksgivings with Snow on the Ground (≥{DEPTH_THRESHOLD_IN:.0f}\" depth)",
+        "subtitle": "% of {plural} with Snow on the Ground (≥" + f"{DEPTH_THRESHOLD_IN:.0f}\" depth)",
+    },
+}
+
+# Display names per holiday (dates live in fetch_holiday_snow.HOLIDAYS).
+# "titles" is per metric.
+HOLIDAY_TEXT = {
+    "thanksgiving": {
+        "plural": "Thanksgivings", "default_metric": "snowfall",
+        "titles": {"snowfall": "Pacific Northwest Thanksgiving Snow Climatology",
+                   "depth": "Pacific Northwest Thanksgiving Snow Climatology"},
+    },
+    "christmas": {
+        "plural": "Christmases", "default_metric": "depth",
+        "titles": {"snowfall": "Pacific Northwest Christmas Snowfall Climatology",
+                   "depth": "Pacific Northwest White Christmas Climatology"},
     },
 }
 
@@ -261,9 +281,9 @@ VALUE_GAP_PT = 7.0  # name's half-height + a small gap, in points
 # Station climatology
 # ---------------------------------------------------------------------------
 def compute_station_pcts(stations, key, threshold, min_years):
-    """Per-station % of valid Thanksgivings meeting the threshold. Returns
+    """Per-station % of valid holidays meeting the threshold. Returns
     a list of dicts for stations with at least min_years valid
-    Thanksgivings, plus the overall year span."""
+    holidays, plus the overall year span."""
     out = []
     span_lo, span_hi = 9999, 0
     for uid, s in stations.items():
@@ -423,23 +443,26 @@ def load_state_lines(country_lines):
     return [g for g in trimmed if g.distance(land_union) <= OFFSHORE_LINE_DISTANCE_DEG]
 
 
-def build_map(metric, min_years, output_path):
+def build_map(holiday, metric, min_years, output_path):
     poppins_reg = fm.FontProperties(fname=POPPINS_REG_PATH)
     poppins_med = fm.FontProperties(fname=POPPINS_MED_PATH)
     poppins_semibold = fm.FontProperties(fname=POPPINS_SEMIBOLD_PATH)
     poppins_bold = fm.FontProperties(fname=POPPINS_BOLD_PATH)
 
-    if not DATA_FILE.exists():
-        sys.exit(f"{DATA_FILE} not found -- run fetch_thanksgiving_snow.py first.")
-    with open(DATA_FILE) as f:
+    data_path = data_file(holiday)
+    if not data_path.exists():
+        sys.exit(f"{data_path} not found -- run fetch_holiday_snow.py --holiday {holiday} first.")
+    with open(data_path) as f:
         data = json.load(f)
 
     cfg = METRICS[metric]
+    htext = HOLIDAY_TEXT[holiday]
+    plural = htext["plural"]
     stns, span_lo, span_hi = compute_station_pcts(data["stations"], cfg["key"], cfg["threshold"], min_years)
     if not stns:
         sys.exit("No stations met the minimum-years requirement.")
     pcts = np.array([s["pct"] for s in stns])
-    print(f"{len(stns)} stations with >= {min_years} valid Thanksgivings ({span_lo}-{span_hi}); "
+    print(f"{len(stns)} stations with >= {min_years} valid {plural} ({span_lo}-{span_hi}); "
           f"median {np.median(pcts):.0f}%, max {pcts.max():.0f}%")
 
     # ---- Terrain grid over the (padded) domain ----
@@ -573,12 +596,12 @@ def build_map(metric, min_years, output_path):
         label.set_fontproperties(poppins_reg)
 
     # Title & subtitle above the map
-    fig.text(0.03, 0.978, "Pacific Northwest Thanksgiving Snow Climatology", fontsize=19,
+    fig.text(0.03, 0.978, htext["titles"][metric], fontsize=19,
              fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    fig.text(0.03, 0.938, cfg["subtitle"], fontsize=12.5, fontproperties=poppins_med,
+    fig.text(0.03, 0.938, cfg["subtitle"].format(plural=plural), fontsize=12.5, fontproperties=poppins_med,
              color="#3a3835", ha="left", va="top")
     fig.text(0.03, 0.905,
-             f"Gridded from {len(stns)} stations with ≥{min_years} Thanksgivings on record "
+             f"Gridded from {len(stns)} stations with ≥{min_years} {plural} on record "
              f"({span_lo}–{span_hi}) + terrain",
              fontsize=10.5, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
 
@@ -617,14 +640,17 @@ def build_map(metric, min_years, output_path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Build an Ingalls Weather Pacific Northwest Thanksgiving snow climatology map.")
-    parser.add_argument("--metric", choices=sorted(METRICS), default="snowfall",
-                        help="snowfall = measurable snow fell (default); depth = snow on the ground.")
+        description="Build an Ingalls Weather Pacific Northwest holiday snow climatology map.")
+    parser.add_argument("--holiday", choices=sorted(HOLIDAYS), default="thanksgiving")
+    parser.add_argument("--metric", choices=sorted(METRICS), default=None,
+                        help="snowfall = measurable snow fell; depth = snow on the ground. "
+                             "Default: snowfall for Thanksgiving, depth (white Christmas) for Christmas.")
     parser.add_argument("--min-years", type=int, default=DEFAULT_MIN_YEARS,
-                        help=f"Minimum valid Thanksgivings for a station to count (default {DEFAULT_MIN_YEARS}).")
+                        help=f"Minimum valid holidays for a station to count (default {DEFAULT_MIN_YEARS}).")
     parser.add_argument("--out", type=Path, default=None,
-                        help="Output PNG path (default: output/thanksgiving_snow_<metric>.png).")
+                        help="Output PNG path (default: output/<holiday>_snow_<metric>.png).")
     args = parser.parse_args()
 
-    out_path = args.out or (OUTPUT_DIR / f"thanksgiving_snow_{args.metric}.png")
-    build_map(args.metric, args.min_years, out_path)
+    metric = args.metric or HOLIDAY_TEXT[args.holiday]["default_metric"]
+    out_path = args.out or (OUTPUT_DIR / f"{args.holiday}_snow_{metric}.png")
+    build_map(args.holiday, metric, args.min_years, out_path)
