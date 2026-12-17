@@ -6,6 +6,24 @@
   Older scripts in this repo may still print 12-hour times; switch them to
   24-hour when touching them.
 
+## Droplet (deployed) projects live in `droplet/`
+
+Anything that runs on the DigitalOcean droplet (cron jobs, live servers,
+anything with a `deploy/` folder) goes in `droplet/<project>/`, never at the
+repo root. The droplet's checkout is `/opt/ingalls-weather-scripts`, so its
+paths are `/opt/ingalls-weather-scripts/droplet/<project>/...`.
+
+- Shared data is two levels up: `../../maps/`, `../../assets/`.
+- Build paths from the script's own location (`__file__`), not the working
+  directory: cron starts in root's home folder, so cwd-relative paths like
+  `"../../assets/..."` silently miss.
+- Follow the existing deployed projects: `deploy/` with `crontab.example`
+  and a `flock` lock on `state/run.lock` (see README "Deployment
+  conventions"), and add the project under "Live site graphics (deployed)"
+  in the top-level README.
+- If an existing root-level project gets deployed, move it into `droplet/`
+  and update the droplet's crontab/nginx/systemd paths when it ships.
+
 ## Default map labeling: a value at a location
 
 Whenever a map shows a value at a named place (temperature, snowfall,

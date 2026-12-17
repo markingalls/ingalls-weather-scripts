@@ -1,5 +1,8 @@
 # Moving the droplet to the `droplet/` layout (one time)
 
+**Done on the droplet on 2026-12-17.** Kept for reference; do not run it again
+(the script refuses anyway, since `droplet/` already exists there).
+
 Every project that runs on the droplet now lives under `droplet/`
 (`/opt/ingalls-weather-scripts/droplet/<project>/`). The droplet only changes
 when you `git pull`, so nothing live moves until you run this migration. A plain
