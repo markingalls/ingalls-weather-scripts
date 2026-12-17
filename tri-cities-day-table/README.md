@@ -4,7 +4,7 @@ Generates a single-day forecast table for the Tri-Cities (Pasco, Kennewick,
 Richland, WA) for Ingalls Weather's Instagram: one column per time of day
 (06:00, 09:00, 12:00, 15:00, 18:00, 21:00 -- 24-hour clock, like the "Updated" stamp), with a **temperature** row and a
 **chance of precip** row. Same canvas footprint, fonts, palette, and
-logo/title treatment as `tri-cities-7day-forecast/`.
+logo/title treatment as `droplet/tri-cities-7day-forecast/`.
 
 Defaults to **KPSC** (Tri-Cities Airport, Pasco, WA) and the **next
 Wednesday** (today included); pass `--day` for any other weekday. Works
@@ -28,7 +28,7 @@ header then also names its day, since the window spans two dates).
   `tri_cities_hermiston_wednesday_table.png`), named from the location label so
   renders for different points don't overwrite each other.
 - `fonts/easy_weather_icons_font.ttf` — raindrop/snowflake glyphs, copied
-  from `tri-cities-7day-forecast/fonts/` (MIT license, see
+  from `droplet/tri-cities-7day-forecast/fonts/` (MIT license, see
   `fonts/LICENSE-easy-weather-icons-font.txt`).
 - `requirements.txt` / `setup.sh` — Python dependencies and the Poppins font.
 

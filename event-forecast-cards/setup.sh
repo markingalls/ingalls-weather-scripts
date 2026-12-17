@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run once when a Claude Code cloud session starts. Poppins isn't packaged
 # for apt, so it's pulled straight from Google's font repo (same as
-# columbia-basin-alerts-map/setup.sh).
+# droplet/columbia-basin-alerts-map/setup.sh).
 set -e
 
 pip install -r requirements.txt

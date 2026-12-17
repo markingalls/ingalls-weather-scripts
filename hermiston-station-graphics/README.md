@@ -70,7 +70,7 @@ Generates a square (1080×1080) TV-style "This Morning's Low" graphic for
 the Hermiston weather station for Ingalls Weather's Instagram: the low as a
 big temperature-colored number, how it compares with yesterday morning, a
 "coldest morning since …" callout, and a 7-morning bar strip. Same palette,
-fonts, and logo/title arrangement as `tri-cities-7day-forecast/`.
+fonts, and logo/title arrangement as `droplet/tri-cities-7day-forecast/`.
 
 ### Data source
 

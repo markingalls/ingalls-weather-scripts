@@ -17,7 +17,7 @@ f_bold = fm.FontProperties(fname=FONT_DIR + "Poppins-Bold.ttf")
 f_reg = fm.FontProperties(fname=FONT_DIR + "Poppins-Regular.ttf")
 f_med = fm.FontProperties(fname=FONT_DIR + "Poppins-Medium.ttf")
 
-# ---------- palette (same canvas/style as 850-700-temp-chart) ----------
+# ---------- palette (same canvas/style as droplet/850-700-temp-chart) ----------
 BG = "#f7f6f2"
 INK = "#2b2a26"
 INK_SECONDARY = "#5a584f"
@@ -26,10 +26,10 @@ AXIS_COLOR = "#000000"
 
 # Forest green for the "actual temperature" series (observed + forecast),
 # in the spirit of the pine tree in the Ingalls Weather logo -- same hue
-# 850-700-temp-chart uses for its primary data line.
+# droplet/850-700-temp-chart uses for its primary data line.
 TEMP_COLOR = "#164f29"
 
-# Warm amber for the normal line -- same hue 850-700-temp-chart uses for
+# Warm amber for the normal line -- same hue droplet/850-700-temp-chart uses for
 # its climatology line. The three percentile bands get their own distinct
 # colors instead (cool-to-warm: below-normal tercile light blue, the
 # middle tercile neutral gray, above-normal tercile light red), so each
@@ -98,7 +98,7 @@ def main():
     init_time = datetime.fromisoformat(fdata["initialization_time"].replace("Z", "+00:00"))
     lat, lon = fdata.get("lat"), fdata.get("lon")
 
-    # ---------- figure (same footprint as 850-700-temp-chart / the alerts map) ----------
+    # ---------- figure (same footprint as droplet/850-700-temp-chart / the alerts map) ----------
     fig = plt.figure(figsize=(12, 8.3), dpi=200)
     fig.patch.set_facecolor(BG)
     ax = fig.add_axes([0.075, 0.10, 0.87, 0.65])
@@ -214,7 +214,7 @@ def main():
         print(f"NOTE: no logo found at {LOGO_PATH} -- skipping logo placement.")
 
     # ---------- title / subtitle ----------
-    # More vertical clearance than a single-row legend needs (850-700-temp-chart
+    # More vertical clearance than a single-row legend needs (droplet/850-700-temp-chart
     # uses top_y + 0.058) since this chart's 7-item legend wraps to two rows.
     subtitle_y = top_y + 0.104
     title_y = subtitle_y + 0.035

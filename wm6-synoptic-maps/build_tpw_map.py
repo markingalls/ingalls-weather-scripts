@@ -628,7 +628,7 @@ def _get_cached_raster(name, draw_fn, proj, pc):
     # display box -- when the box's shape (from its [x0,y0,w,h] fraction)
     # doesn't already match the data's true aspect ratio, cartopy shrinks
     # the axes' rendered box within its allocated space rather than
-    # distorting the projection (see columbia-basin-lightning-map's
+    # distorting the projection (see droplet/columbia-basin-lightning-map's
     # _get_basemap_raster for the full writeup -- same mechanism here).
     # Crop to the axes' actual post-shrink pixel box so the saved raster
     # is pure content, with zero built-in margin, matching what

@@ -1,6 +1,6 @@
 # Event Forecast Cards
 
-Themed spins on `../tri-cities-7day-forecast/` for one event or holiday: a few time-of-day cards instead of seven day cards, same canvas, fonts, logo placement and weather-icon font. Each event has its own fetch and build script and its own forecast file. Halloween (trick-or-treat night), Thanksgiving Day, and the Tri-Cities Crunchwrap Crawl race are built so far; the next event can start from whichever is closest.
+Themed spins on `../droplet/tri-cities-7day-forecast/` for one event or holiday: a few time-of-day cards instead of seven day cards, same canvas, fonts, logo placement and weather-icon font. Each event has its own fetch and build script and its own forecast file. Halloween (trick-or-treat night), Thanksgiving Day, and the Tri-Cities Crunchwrap Crawl race are built so far; the next event can start from whichever is closest.
 
 | Graphic | Scripts |
 |---|---|
@@ -12,7 +12,7 @@ One `bash setup.sh` and `requirements.txt` cover every script here.
 
 ## Halloween trick-or-treat
 
-A Halloween-themed spin on [`tri-cities-7day-forecast/`](../tri-cities-7day-forecast/):
+A Halloween-themed spin on [`droplet/tri-cities-7day-forecast/`](../droplet/tri-cities-7day-forecast/):
 instead of seven day cards, three time-of-day cards (default **16:00, 18:00,
 and 20:00** local) for trick-or-treat night, on a dark night-sky background
 with a full moon, bats, and jack-o'-lanterns. Same canvas size, fonts,
@@ -82,7 +82,7 @@ days out, so render within ~3 days of the target date.
 
 ## Thanksgiving
 
-An autumn-themed spin on [`tri-cities-7day-forecast/`](../tri-cities-7day-forecast/),
+An autumn-themed spin on [`droplet/tri-cities-7day-forecast/`](../droplet/tri-cities-7day-forecast/),
 built from the [Crunchwrap Crawl](#crunchwrap-crawl) cards:
 four cards across Thanksgiving Day in the Tri-Cities.
 
@@ -157,7 +157,7 @@ it, so it lines up across all four cards.
 
 ## Crunchwrap Crawl
 
-A taco-shop-themed spin on [`tri-cities-7day-forecast/`](../tri-cities-7day-forecast/),
+A taco-shop-themed spin on [`droplet/tri-cities-7day-forecast/`](../droplet/tri-cities-7day-forecast/),
 built from the [Halloween](#halloween-trick-or-treat) cards:
 three cards for the Tri-Cities Crunchwrap Crawl, one per key moment of the
 race:

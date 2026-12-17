@@ -477,7 +477,7 @@ def build_map(date, output_path, override_path=None, high_overrides=None):
 
     ax = fig.add_axes(AXES_RECT, projection=PROJ)
     ax.set_extent(MAP_EXTENT, crs=PROJ)
-    ax.patch.set_facecolor("#bfe1ef")  # pastel ocean, same as ../wildcad-fires-map/
+    ax.patch.set_facecolor("#bfe1ef")  # pastel ocean, same as ../droplet/wildcad-fires-map/
 
     ax.add_geometries(land_geoms, crs=pc, facecolor="#d7dcd0", edgecolor="none", zorder=1)
 

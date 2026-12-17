@@ -14,7 +14,7 @@ Tri-Cities table and writes them to forecast.json:
   WB_API_KEY, skipped without one.
 - Open-Meteo's 50-member ECMWF IFS ensemble (hourly precipitation +
   snowfall) for the chance-of-precip row -- same source and reasoning as
-  tri-cities-7day-forecast/fetch_ecmwf_ensemble_forecast.py (raw members, so
+  droplet/tri-cities-7day-forecast/fetch_ecmwf_ensemble_forecast.py (raw members, so
   an exact measurable-precip threshold can be applied). No API key needed.
 """
 import argparse

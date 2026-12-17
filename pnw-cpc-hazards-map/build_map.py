@@ -30,7 +30,7 @@ CPC publishes a stable, non-dated "latest" KML per hazard:
     https://www.cpc.ncep.noaa.gov/products/predictions/threats/snow_prob_D8_14.kml
     https://www.cpc.ncep.noaa.gov/products/predictions/threats/prcp_prob_D8_14.kml
     https://www.cpc.ncep.noaa.gov/products/predictions/threats/wind_prob_D8_14.kml
-(the same family as the heat outlook in ../western-us-noaa-outlooks/). Each
+(the same family as the heat outlook in ../droplet/western-us-noaa-outlooks/). Each
 Placemark is named e.g. "Moderate Risk of Heavy Snow", with Start_Date /
 End_Date (MM/DD/YYYY) in its description table. The same category can
 appear in more than one Placemark (separate areas, sometimes with
@@ -115,14 +115,14 @@ POPPINS_REG_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf"
 POPPINS_MED_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf"
 
 # ---------------------------------------------------------------------------
-# Map domain -- NOT the BC-heavy domain ../wildcad-fires-map/ uses. CPC's
+# Map domain -- NOT the BC-heavy domain ../droplet/wildcad-fires-map/ uses. CPC's
 # hazards outlook is US-only, so this one only keeps a strip of southern
 # BC/Alberta for context above the 49th parallel, and reaches east into
 # Wyoming/eastern Montana so a hazard area spanning the interior West (e.g.
 # a Slight Risk of High Winds whose eastern edge runs down the Front
 # Range/Bighorns) shows its full in-region outline instead of running off
 # the frame. Projection is the same NearsidePerspective look as
-# ../western-us-noaa-outlooks/, centered on the domain.
+# ../droplet/western-us-noaa-outlooks/, centered on the domain.
 # ---------------------------------------------------------------------------
 LON_MIN, LON_MAX = -126.0, -103.5
 LAT_MIN, LAT_MAX = 39.5, 50.0
@@ -306,7 +306,7 @@ LAYER_ZORDER = {"wind": 3, "prcp": 4, "flood": 4.8, "snow": 5}
 CATEGORY_ZORDER = {("wind", "Moderate"): 4.6, ("wind", "High"): 4.7}
 
 # ---------------------------------------------------------------------------
-# Borders -- the same approach as ../western-us-noaa-outlooks/build_map.py
+# Borders -- the same approach as ../droplet/western-us-noaa-outlooks/build_map.py
 # (see the long comments there). The perspective projection is why: drawing
 # state/province borders by outlining admin-1 polygons left long straight
 # runs (the 49th parallel east of the Rockies) as 2-point chords that
@@ -705,7 +705,7 @@ def build_map(texts, output_path, hazards=None, layout="standard"):
 
     ax = fig.add_axes(G["axes_rect"], projection=proj)
     ax.set_extent([G["lon_min"], G["lon_max"], G["lat_min"], G["lat_max"]], crs=pc)
-    ax.patch.set_facecolor("#bfe1ef")  # pastel ocean, as in wildcad-fires-map
+    ax.patch.set_facecolor("#bfe1ef")  # pastel ocean, as in droplet/wildcad-fires-map
 
     ax.add_geometries(land_geoms, crs=pc, facecolor="#e3e1da", edgecolor="#4a6b7a", linewidth=0.8, zorder=1)
     ax.add_geometries(lake_geoms, crs=pc, facecolor="#bfe1ef", edgecolor="#4a6b7a", linewidth=0.5, zorder=1.2)

@@ -20,7 +20,7 @@ import matplotlib.font_manager as fm
 from matplotlib.patches import FancyBboxPatch
 import openpyxl
 
-# ---------- fonts (same Poppins -> Montserrat fallback as tri-cities-7day-forecast) ----------
+# ---------- fonts (same Poppins -> Montserrat fallback as droplet/tri-cities-7day-forecast) ----------
 FONT_DIR = "/usr/share/fonts/truetype/google-fonts/"
 FALLBACK_FONT_DIR = "/usr/share/fonts/truetype/montserrat/"
 
@@ -273,7 +273,7 @@ def main():
                 ax.text(x0 + tile_w / 2, y0 + 0.0055, t["sub"], ha="center", va="bottom",
                         fontproperties=f_reg, fontsize=6.6, color=ink, alpha=0.9, zorder=3)
 
-    # ---------- logo + title (same treatment as tri-cities-7day-forecast) ----------
+    # ---------- logo + title (same treatment as droplet/tri-cities-7day-forecast) ----------
     TITLE_BLOCK_TOP, TITLE_BLOCK_BOTTOM = 0.965, 0.865
     title_x = LEFT
     LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "ingalls_weather_logo.png")

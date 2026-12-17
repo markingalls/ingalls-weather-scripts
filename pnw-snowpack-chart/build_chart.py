@@ -13,7 +13,7 @@ import numpy as np
 
 # ---------- fonts ----------
 # Poppins comes from setup.sh (it isn't packaged for apt); fall back to
-# Montserrat, same as tri-cities-7day-forecast, so a bare environment still
+# Montserrat, same as droplet/tri-cities-7day-forecast, so a bare environment still
 # renders instead of crashing.
 FONT_DIR = "/usr/share/fonts/truetype/google-fonts/"
 FALLBACK_FONT_DIR = "/usr/share/fonts/truetype/montserrat/"
@@ -30,7 +30,7 @@ f_bold = _load_font("Poppins-Bold.ttf", "Montserrat-Bold.ttf")
 f_reg = _load_font("Poppins-Regular.ttf", "Montserrat-Regular.ttf")
 f_med = _load_font("Poppins-Medium.ttf", "Montserrat-Medium.ttf")
 
-# ---------- palette (same canvas/style as 850-700-temp-chart / tri-cities-temp-chart) ----------
+# ---------- palette (same canvas/style as droplet/850-700-temp-chart / tri-cities-temp-chart) ----------
 BG = "#f7f6f2"
 INK = "#2b2a26"
 INK_SECONDARY = "#5a584f"

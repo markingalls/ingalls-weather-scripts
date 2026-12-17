@@ -92,7 +92,7 @@ LOGO_FILE = ASSETS_DIR / "ingalls_weather_logo.png"
 
 TARGET_COUNTRIES = {"United States of America", "Canada"}
 
-# Land is the same soft warm gray as ../columbia-basin-lightning-map, so
+# Land is the same soft warm gray as ../droplet/columbia-basin-lightning-map, so
 # the probability band's yellows/oranges are the only warm color on the
 # map; ocean stays a pale blue so the coastline reads at a glance.
 LAND_COLOR = "#e3e1da"
@@ -118,7 +118,7 @@ FETCH_WORKERS = 6
 # ---------------------------------------------------------------------------
 # Figure geometry -- 4:5 portrait, Instagram's tallest feed aspect, at 2x
 # Instagram's 1080x1350 upload size (1728x2160 px). Projection is the same
-# NearsidePerspective "satellite view" as ../columbia-basin-lightning-map
+# NearsidePerspective "satellite view" as ../droplet/columbia-basin-lightning-map
 # (see build_map()); the domain below is sized so its projected shape
 # fills AXES_RECT's width with no side gutters.
 # ---------------------------------------------------------------------------
@@ -160,7 +160,7 @@ BASEMAP_PAD_DEG = 8.0
 MAP_CLIP_BOX = box(LON_MIN - BASEMAP_PAD_DEG, LAT_MIN - BASEMAP_PAD_DEG,
                    LON_MAX + BASEMAP_PAD_DEG, LAT_MAX + BASEMAP_PAD_DEG)
 
-# Same satellite height as ../columbia-basin-lightning-map.
+# Same satellite height as ../droplet/columbia-basin-lightning-map.
 SATELLITE_HEIGHT_M = 4_000_000
 
 # ---------------------------------------------------------------------------
@@ -1063,7 +1063,7 @@ def build_map(lat, lon, mslp, valid_times, meta, output_path, seed_override=None
 
     # ---- Figure ----
     # NearsidePerspective -- the same "satellite view" projection as
-    # ../columbia-basin-lightning-map, centered on this domain. The frame
+    # ../droplet/columbia-basin-lightning-map, centered on this domain. The frame
     # is still a rectangle (set_extent fits the projected bounding box of
     # the lon/lat extent), so the ocean is the axes background and the land
     # fill is clipped to the generously padded MAP_CLIP_BOX to reach its

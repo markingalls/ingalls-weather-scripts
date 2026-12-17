@@ -3,7 +3,7 @@ Columbia Basin Temperature Map -- canonical map builder
 Ingalls Weather
 
 Styled map of 2m temperatures -- or peak fire weather risk -- over the
-Columbia Basin (same domain as ../columbia-basin-alerts-map/build_map.py:
+Columbia Basin (same domain as ../droplet/columbia-basin-alerts-map/build_map.py:
 North Bend, WA down to the Baker City, OR corridor), supporting four
 forecast sources and four metrics:
 
@@ -73,7 +73,7 @@ Ingalls Weather map projects):
 
     washington_roads.geojson, oregon_roads.geojson, idaho_roads_north.geojson
   -- motorway + trunk highways, same source/styling as
-  ../columbia-basin-alerts-map/build_map.py.
+  ../droplet/columbia-basin-alerts-map/build_map.py.
 
 Logo is read from /assets/ingalls_weather_logo.png at repo root.
 """
@@ -244,7 +244,7 @@ AXES_RECT = [0.035, 0.15, 0.93, 0.75]  # [left, bottom, width, height], figure f
 MAP_FRAME_INSET_PX = 22
 
 # ---------------------------------------------------------------------------
-# Map domain -- same extent as ../columbia-basin-alerts-map/build_map.py
+# Map domain -- same extent as ../droplet/columbia-basin-alerts-map/build_map.py
 # (North Bend, WA down to the Baker City, OR corridor).
 # ---------------------------------------------------------------------------
 LON_MIN, LON_MAX = -123.3, -116.2
@@ -271,7 +271,7 @@ FETCH_PAD_DEG = 2.0
 RESAMPLE_NX, RESAMPLE_NY = 500, 400
 RESAMPLE_PAD_DEG = 1.5
 
-# Same city list (and left/right sides) as ../columbia-basin-alerts-map/build_map.py,
+# Same city list (and left/right sides) as ../droplet/columbia-basin-alerts-map/build_map.py,
 # extended with additional cities across the widened domain.
 CITIES = [
     ("Spokane", -117.4260, 47.6588, "right"),
@@ -779,7 +779,7 @@ def load_land():
 
 def load_roads():
     """Motorway + trunk highways (WA/OR/ID), same source/styling as
-    ../columbia-basin-alerts-map/build_map.py."""
+    ../droplet/columbia-basin-alerts-map/build_map.py."""
     motorway_geoms, trunk_geoms = [], []
     for region_file in ROAD_FILES:
         with open(MAPS_DIR / region_file) as f:
@@ -854,7 +854,7 @@ def _get_basemap_overlay(proj, pc):
     # display box -- when the box's shape (from its [x0,y0,w,h] fraction)
     # doesn't already match the data's true aspect ratio, cartopy shrinks
     # the axes' rendered box within its allocated space rather than
-    # distorting the projection (see columbia-basin-lightning-map's
+    # distorting the projection (see droplet/columbia-basin-lightning-map's
     # _get_basemap_raster for the full writeup -- same mechanism here).
     # Crop to the axes' actual post-shrink pixel box so the saved raster
     # is pure content, with zero built-in margin, matching what
@@ -1165,7 +1165,7 @@ def build_fire_map(source, date, output_path, poppins_reg, poppins_semibold, ove
     fig, ax, pc = setup_figure_and_axes()
 
     # Land fill (below the fire raster) and border/road colors match
-    # ../columbia-basin-alerts-map/build_map.py's palette -- unlike the
+    # ../droplet/columbia-basin-alerts-map/build_map.py's palette -- unlike the
     # temperature metrics, most of this map has no fire risk to show, so a
     # plain white background reads as missing data rather than "clear."
     draw_land(ax, pc, facecolor="#e3e1da", edgecolor="none", zorder=0.5)
@@ -1232,7 +1232,7 @@ def build_fire_map(source, date, output_path, poppins_reg, poppins_semibold, ove
     fig.text(0.5, frame_bottom - 0.1, f"SPC fire weather criteria • {SOURCE_LABELS[source]} — Ingalls Weather",
               fontsize=9, fontproperties=poppins_reg, color="#8a887e", ha="center", va="bottom")
 
-    # Same bbox_inches="tight" trim as ../columbia-basin-alerts-map/build_map.py
+    # Same bbox_inches="tight" trim as ../droplet/columbia-basin-alerts-map/build_map.py
     # uses -- this map's content doesn't reach as far down the figure as the
     # temperature metrics' colorbar-plus-tick-labels layout does, so without
     # it there's a dead strip of canvas below the attribution line.

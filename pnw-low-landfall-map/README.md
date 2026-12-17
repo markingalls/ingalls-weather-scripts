@@ -28,7 +28,7 @@ degrees, so they sit the same distance from their marks at any zoom.
 
 The projection is the same `NearsidePerspective` satellite view
 (4,000 km height) as
-[`../columbia-basin-lightning-map/`](../columbia-basin-lightning-map/),
+[`../droplet/columbia-basin-lightning-map/`](../droplet/columbia-basin-lightning-map/),
 centered on this domain. Land uses that map's soft warm gray (`#e3e1da`),
 so the coast band is the only warm color. Country and state borders come
 from `admin0`/`admin1_boundary_lines.json`, clipped to land. Unclipped,

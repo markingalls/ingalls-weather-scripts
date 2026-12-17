@@ -1,7 +1,7 @@
 # Columbia Basin Temperature Map
 
 The canonical styled map of 2m temperatures over the Columbia Basin (same
-domain as [`../columbia-basin-alerts-map/`](../columbia-basin-alerts-map/):
+domain as [`../droplet/columbia-basin-alerts-map/`](../droplet/columbia-basin-alerts-map/):
 North Bend, WA down to the Baker City, OR corridor). Supersedes the old
 `columbia-basin-wm6-temps/` (WM-6 3km-only, high-only) — everything that
 could do is one mode of this script.
@@ -90,7 +90,7 @@ window), and only wm6-3km, since Herbie's hrrr/ecmwf-ifs/ecmwf-aifs paths
 fetch just `temperature_2m` — no dewpoint or wind components (yet).
 
 Since most of the map has no fire risk on a given day, this metric styles
-its basemap like `../columbia-basin-alerts-map/build_map.py` instead of
+its basemap like `../droplet/columbia-basin-alerts-map/build_map.py` instead of
 the temperature metrics' bare-white-water/no-fill-land look: land is
 filled `#e3e1da` (below the risk raster, via `draw_land()`'s `zorder`
 param) and state/international borders use that map's softer beige-gray
@@ -188,7 +188,7 @@ Notes. The Ingalls Weather logo lives in
   project's ~22-27s total render, so `build_map.py` now renders it once
   into a cached raster under `basemap_cache/` and `ax.imshow()`s it back
   on every subsequent run -- a warm run is ~5-6s instead of ~22-27s.
-  Unlike the REGIONS-dict map projects (`columbia-basin-lightning-map`
+  Unlike the REGIONS-dict map projects (`droplet/columbia-basin-lightning-map`
   etc.), this project has one fixed extent, so there's a single cache
   entry (`overlay.png`), not one per region -- and unlike those
   projects' *opaque* basemap raster (drawn first, everything else on
@@ -203,11 +203,11 @@ Notes. The Ingalls Weather logo lives in
   cache automatically on the next run. Deleting `basemap_cache/` entirely
   is always safe; it just costs one slow rebuild on the next run. Not
   committed to git, same as the rendered output PNGs.
-- The coastline (`land_slim.json`, the same layer `columbia-basin-alerts-map`
+- The coastline (`land_slim.json`, the same layer `droplet/columbia-basin-alerts-map`
   uses for its land fill) is drawn outline-only here, with no fill, so it
   traces the Puget Sound without covering up the temperature color over
   water. Highways are motorway + trunk from the WA/OR/ID road files, styled
-  the same pastel blue/orange as `columbia-basin-alerts-map`, and drawn on
+  the same pastel blue/orange as `droplet/columbia-basin-alerts-map`, and drawn on
   top of the state/international border lines rather than under them.
 - Every source's native grid -- wm6-3km's and HRRR's curvilinear projected
   grid, IFS/AIFS's regular 0.25° lat/lon grid -- is cropped to the map bbox
@@ -229,7 +229,7 @@ Notes. The Ingalls Weather logo lives in
   morning's sunrise — matches how `high`'s daytime window avoids fetching
   all 24 hourly grids, at the cost of missing lows that occur right around
   midnight.
-- The LON range is widened symmetrically beyond `columbia-basin-alerts-map`'s
+- The LON range is widened symmetrically beyond `droplet/columbia-basin-alerts-map`'s
   original extent so the rendered frame fills to the title's left margin
   and mirrors it on the right, rather than sitting centered with unused
   space on both sides. Just picking a wider degree box doesn't reliably

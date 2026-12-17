@@ -129,7 +129,7 @@ python3 build_first_snowfall_map.py --min-seasons 30   # stricter station filter
   7 AM, and ACIS files the reading under that date. A COOP first-snow
   date can therefore be the morning after the snow fell, which is
   negligible against an average spread over weeks.
-- **Borders** use the same line-based fix as `western-us-noaa-outlooks/`:
+- **Borders** use the same line-based fix as `droplet/western-us-noaa-outlooks/`:
   the WA/BC duplicate line is trimmed and the offshore state-waters lines
   are dropped.
 
@@ -254,7 +254,7 @@ Output: `output/thanksgiving_snow_<metric>.png`.
   Idaho wilderness lean most on the elevation fit. That's especially true
   on the `snowfall` map, which has no SNOTEL sites up high.
 - **Borders** use the same line-based approach as
-  `western-us-noaa-outlooks/`. State and country lines come from the
+  `droplet/western-us-noaa-outlooks/`. State and country lines come from the
   dedicated admin-1/admin-0 line files. State lines that duplicate the
   US/Canada border are trimmed, which removes the doubled WA/BC line
   through the San Juans. Each coastal state's offshore 3 nm state-waters

@@ -124,7 +124,7 @@ CENTER_LON, CENTER_LAT = -117.85, 45.5
 GRID_PAD_DEG = 1.0
 
 # ---------------------------------------------------------------------------
-# Borders -- same line-based approach as ../western-us-noaa-outlooks/
+# Borders -- same line-based approach as ../droplet/western-us-noaa-outlooks/
 # build_map.py (see the long comment above GEOM_SIMPLIFY_TOLERANCE_DEG
 # there): state/country borders come from the dedicated admin-1/admin-0
 # *line* datasets rather than outlining state polygons, state lines that
@@ -592,7 +592,7 @@ def load_country_lines():
 def load_state_lines(country_lines):
     """State/province lines with the stretch duplicating the US/Canada
     border trimmed out and offshore state-waters lines dropped -- same as
-    ../western-us-noaa-outlooks/build_map.py's load_state_lines()."""
+    ../droplet/western-us-noaa-outlooks/build_map.py's load_state_lines()."""
     lines = load_boundary_lines(ADMIN1_LINES_FILE, lambda props: props.get("adm0_name") in TARGET_COUNTRIES)
     country_buffer = unary_union(country_lines).buffer(STATE_COUNTRY_DEDUP_BUFFER_DEG)
     trimmed = [g for g in (line.difference(country_buffer) for line in lines) if not g.is_empty]

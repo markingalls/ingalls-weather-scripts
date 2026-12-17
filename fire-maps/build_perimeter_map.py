@@ -4,7 +4,7 @@ Ingalls Weather
 
 A zoomed local map of a single wildfire's current NIFC-mapped perimeter.
 Shows the fire perimeter polygon itself -- not a point marker like
-../wildcad-fires-map/ -- against county lines, a highway hierarchy
+../droplet/wildcad-fires-map/ -- against county lines, a highway hierarchy
 (interstate/main/minor), and nearby towns, so the footprint reads
 against real terrain and roads at a scale a regional map can't provide.
 

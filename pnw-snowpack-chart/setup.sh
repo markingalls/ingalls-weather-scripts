@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run once when a Claude Code cloud session starts.
 # The Poppins font used for chart text isn't packaged for apt, so it's
-# fetched from Google's font repo here (same as columbia-basin-alerts-map).
+# fetched from Google's font repo here (same as droplet/columbia-basin-alerts-map).
 set -e
 
 pip install -r requirements.txt

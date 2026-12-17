@@ -17,7 +17,7 @@ from matplotlib.patches import FancyBboxPatch
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOCAL_TZ = ZoneInfo("America/Los_Angeles")
 
-# ---------- fonts (same Poppins -> Montserrat fallback as tri-cities-7day-forecast) ----------
+# ---------- fonts (same Poppins -> Montserrat fallback as droplet/tri-cities-7day-forecast) ----------
 FONT_DIR = "/usr/share/fonts/truetype/google-fonts/"
 FALLBACK_FONT_DIR = "/usr/share/fonts/truetype/montserrat/"
 
@@ -33,7 +33,7 @@ f_bold = _load_font("Poppins-Bold.ttf", "Montserrat-Bold.ttf")
 f_reg = _load_font("Poppins-Regular.ttf", "Montserrat-Regular.ttf")
 f_med = _load_font("Poppins-Medium.ttf", "Montserrat-Medium.ttf")
 
-# ---------- palette (shared with tri-cities-7day-forecast) ----------
+# ---------- palette (shared with droplet/tri-cities-7day-forecast) ----------
 BG = "#f7f6f2"
 INK = "#2b2a26"
 INK_SECONDARY = "#5a584f"

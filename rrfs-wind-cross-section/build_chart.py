@@ -103,7 +103,7 @@ LABEL_STRIP_FT = 900     # below-sea-level ground strip holding town labels
 TOWN_MIN_SEP_MI = 6.0
 END_LABEL_WIDTH_MI = 6.0  # rough width of the Irrigon/Tollgate corner labels
 
-INVERSION_COLOR = "#0b3d91"   # dark blue, same as hrrr-smoke-chart's second line
+INVERSION_COLOR = "#0b3d91"   # dark blue, same as droplet/hrrr-smoke-chart's second line
 INVERSION_MIN_STRENGTH_C = 1.0  # warm layer must be this much warmer than 2 m
 INVERSION_TOP_TOL_C = 0.5       # near-isothermal cap counts as part of the inversion
 INVERSION_SMOOTH_PTS = 9        # ~4 km running mean along the section

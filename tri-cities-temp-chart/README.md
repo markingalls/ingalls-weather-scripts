@@ -7,7 +7,7 @@ next 7 days of **forecast** highs from WindBorne MetaMesh, and a
 percentile shading, the daily normal (sampled as P50, the median), and the
 daily record high (pooled across the Tri-Cities area -- see Notes).
 Same canvas footprint, fonts, and visual grammar as the
-[850 mb chart](../850-700-temp-chart/) (climatology shading behind the
+[850 mb chart](../droplet/850-700-temp-chart/) (climatology shading behind the
 data line, a dotted vertical divider, a horizontal legend strip above the
 plot) -- just adapted for a two-source, two-segment (observed/forecast)
 series instead of one ensemble.
@@ -107,7 +107,7 @@ observed/forecast refreshes for the same station.
   WeatherMesh-6/WM-6, but WindBorne's multi-model blend, which fuses WM-6
   with other leading NWP/AI models. Queried by station ID (`stations=KPSC`
   on the plain `point_forecast` endpoint, not the model-specific
-  `wm-6/point_forecast/interpolated` one `850-700-temp-chart` uses), which
+  `wm-6/point_forecast/interpolated` one `droplet/850-700-temp-chart` uses), which
   gets MetaMesh's bias-corrected "Station Forecast" mode (trained on that
   station's own METAR observations) rather than its coordinate-based
   ERA5-trained mode. Hourly `temperature_2m`, reduced to a daily high by
@@ -132,7 +132,7 @@ observed/forecast refreshes for the same station.
   the daily-normal line, then record-high points, then the
   observed/forecast temperature line on top.
 - Chart styling (fonts, colors, dimensions, logo placement) mirrors
-  `850-700-temp-chart/build_chart.py` -- edit `build_chart.py` directly to
+  `droplet/850-700-temp-chart/build_chart.py` -- edit `build_chart.py` directly to
   adjust. Observed/forecast temperature uses the same forest green
   (`#164f29`) as that chart's ensemble line (solid + filled markers for
   observed, dashed + hollow markers for forecast); the daily-normal line

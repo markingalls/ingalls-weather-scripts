@@ -2,7 +2,7 @@
 
 Generates a styled 5-day snow level chart for a mountain pass or ski area,
 for Ingalls Weather's Instagram. Same canvas footprint, fonts, and logo
-placement as the [850/700 mb temp chart](../850-700-temp-chart/).
+placement as the [850/700 mb temp chart](../droplet/850-700-temp-chart/).
 
 Two sites are built in (see `sites.py`):
 
@@ -28,7 +28,7 @@ the area above it tinted as "snow".
 - `build_chart.py` — derives the snow level from the profile and renders
   `snow_level_<site>.png`.
 - `requirements.txt` / `setup.sh` — Python dependencies. Poppins needs
-  installing too (see `../columbia-basin-alerts-map/setup.sh`).
+  installing too (see `../droplet/columbia-basin-alerts-map/setup.sh`).
 
 ## Usage
 

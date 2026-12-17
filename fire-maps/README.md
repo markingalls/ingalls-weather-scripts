@@ -1,6 +1,6 @@
 # Wildfire Perimeter Maps
 
-Zoomed local maps of mapped wildfire burn perimeters from NIFC, with county lines, a highway hierarchy and nearby towns fetched live: one incident's current perimeter, or every fire in a fixed domain for a given year. For the live regional map of active fires, see `../wildcad-fires-map/`.
+Zoomed local maps of mapped wildfire burn perimeters from NIFC, with county lines, a highway hierarchy and nearby towns fetched live: one incident's current perimeter, or every fire in a fixed domain for a given year. For the live regional map of active fires, see `../droplet/wildcad-fires-map/`.
 
 | Graphic | Scripts |
 |---|---|
@@ -12,7 +12,7 @@ One `bash setup.sh` and `requirements.txt` cover every script here.
 ## Single fire perimeter
 
 A zoomed local map of a single wildfire's current NIFC-mapped perimeter --
-not a point marker like [`../wildcad-fires-map/`](../wildcad-fires-map/),
+not a point marker like [`../droplet/wildcad-fires-map/`](../droplet/wildcad-fires-map/),
 the actual mapped burn-area polygon, against county lines, a highway
 hierarchy (interstate/main/minor), and nearby towns, at a scale a regional
 map can't provide. Defaults to the Colwash Fire (Yakima County, WA), but

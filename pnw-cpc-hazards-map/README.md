@@ -70,7 +70,7 @@ the blue cross-hatch is ours, not CPC's.
   Slight, an outline, stays under the rain. State and country borders draw
   above every hazard layer so they stay readable through the fills.
 - Borders come from Natural Earth's dedicated boundary-line files, using
-  the same approach as `western-us-noaa-outlooks/`. Outlining state
+  the same approach as `droplet/western-us-noaa-outlooks/`. Outlining state
   polygons instead left the 49th parallel as straight chords that split
   away from the curved US/Canada line under this map's perspective
   projection.

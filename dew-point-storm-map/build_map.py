@@ -398,7 +398,7 @@ def _get_basemap_overlay(proj, pc):
     # display box -- when the box's shape (from its [x0,y0,w,h] fraction)
     # doesn't already match the data's true aspect ratio, cartopy shrinks
     # the axes' rendered box within its allocated space rather than
-    # distorting the projection (see columbia-basin-lightning-map's
+    # distorting the projection (see droplet/columbia-basin-lightning-map's
     # _get_basemap_raster for the full writeup -- same mechanism here,
     # though PlateCarree at this domain's tuned AXES_RECT may shrink very
     # little or not at all). Crop to the axes' actual post-shrink pixel

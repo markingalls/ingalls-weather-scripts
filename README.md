@@ -10,36 +10,36 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
 
 ### Live site graphics (deployed)
 
-- [`columbia-basin-alerts-map/`](columbia-basin-alerts-map/) — active NWS
+- [`droplet/columbia-basin-alerts-map/`](droplet/columbia-basin-alerts-map/) — active NWS
   alerts for the Columbia Basin, Portland Metro and the wider Pacific
   Northwest, refreshed every 10 minutes.
-- [`columbia-basin-lightning-map/`](columbia-basin-lightning-map/) — last
+- [`droplet/columbia-basin-lightning-map/`](droplet/columbia-basin-lightning-map/) — last
   24 hours of GOES-18 GLM lightning for eight regions.
-- [`columbia-basin-lightning-realtime-map/`](columbia-basin-lightning-realtime-map/)
+- [`droplet/columbia-basin-lightning-realtime-map/`](droplet/columbia-basin-lightning-realtime-map/)
   — last 2 hours of lightning, with finer recency bands for an active storm.
-- [`columbia-basin-lightning-daily-map/`](columbia-basin-lightning-daily-map/)
+- [`droplet/columbia-basin-lightning-daily-map/`](droplet/columbia-basin-lightning-daily-map/)
   — 5-day rolling archive of full-day lightning maps.
-- [`wildcad-fires-map/`](wildcad-fires-map/) — currently active wildfires
+- [`droplet/wildcad-fires-map/`](droplet/wildcad-fires-map/) — currently active wildfires
   across BC/WA/OR/ID, merged from WildCAD-E, CAL FIRE, BC Wildfire and
   Alberta Wildfire.
-- [`western-us-noaa-outlooks/`](western-us-noaa-outlooks/) — CPC heat,
+- [`droplet/western-us-noaa-outlooks/`](droplet/western-us-noaa-outlooks/) — CPC heat,
   temperature and precipitation outlooks (6–10 day to seasonal), SPC fire
   and severe weather, and WPC excessive rainfall over the Western U.S.
-- [`hrrr-smoke-chart/`](hrrr-smoke-chart/) — HRRR near-surface and
+- [`droplet/hrrr-smoke-chart/`](droplet/hrrr-smoke-chart/) — HRRR near-surface and
   vertically integrated smoke meteograms over a 48-hour cycle.
-- [`pressure-gradient-chart/`](pressure-gradient-chart/) — multi-day
+- [`droplet/pressure-gradient-chart/`](droplet/pressure-gradient-chart/) — multi-day
   station-to-station pressure gradient (onshore/offshore flow), observed
   and forecast.
-- [`tri-cities-7day-forecast/`](tri-cities-7day-forecast/) — TV-style
+- [`droplet/tri-cities-7day-forecast/`](droplet/tri-cities-7day-forecast/) — TV-style
   7-day forecast strip for the Tri-Cities (or any NWS point).
-- [`850-700-temp-chart/`](850-700-temp-chart/) — WM-6 ensemble spread
+- [`droplet/850-700-temp-chart/`](droplet/850-700-temp-chart/) — WM-6 ensemble spread
   meteogram for a pressure-level temperature against climatology; its
-  seeded climatology feeds `850mb-live-charts/`.
-- [`850mb-live-charts/`](850mb-live-charts/) — live Chart.js 850 mb
+  seeded climatology feeds `droplet/850mb-live-charts/`.
+- [`droplet/850mb-live-charts/`](droplet/850mb-live-charts/) — live Chart.js 850 mb
   temperature charts for nine PNW cities, drawn in the visitor's browser.
-- [`tempest-live-charts/`](tempest-live-charts/) — live Chart.js charts of
+- [`droplet/tempest-live-charts/`](droplet/tempest-live-charts/) — live Chart.js charts of
   the Hermiston Tempest station (temperature, wind, pressure, precip).
-- [`image-hit-stats/`](image-hit-stats/) — self-hosted hit counts for
+- [`droplet/image-hit-stats/`](droplet/image-hit-stats/) — self-hosted hit counts for
   everything served from `images.ingallswx.com`.
 
 ### Forecast maps
@@ -110,7 +110,7 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
 
 - [`fire-maps/`](fire-maps/) — one fire's NIFC perimeter, or every
   perimeter in a domain for a year. (Live active fires:
-  `wildcad-fires-map/` above.)
+  `droplet/wildcad-fires-map/` above.)
 
 ### Geology and earthquakes
 
@@ -151,7 +151,7 @@ The live images at `images.ingallswx.com` are built by cron jobs on a
 DigitalOcean droplet, from a checkout of this repo at
 `/opt/ingalls-weather-scripts` that tracks **`main`**. Each deployed
 project has a `deploy/` folder with its cron entry point and a
-`crontab.example`; `tri-cities-7day-forecast/deploy/DEPLOY.md` is the
+`crontab.example`; `droplet/tri-cities-7day-forecast/deploy/DEPLOY.md` is the
 first-time droplet setup walkthrough (droplet, nginx, DNS, SSL, deploy key,
 clone). To ship a change, merge it to `main`, then on the droplet:
 
@@ -170,7 +170,7 @@ larger-than-usual render, etc.), log that and exit cleanly instead of
 running a second pass concurrently. This is what keeps a slow tick from
 compounding into several overlapping runs competing for the same CPU.
 Every current cron entry point in this repo follows this pattern --
-`columbia-basin-alerts-map/deploy/publish_alerts.py` is a good short
+`droplet/columbia-basin-alerts-map/deploy/publish_alerts.py` is a good short
 reference for the exact shape (open the lock file, try/except
 `BlockingIOError` around `fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)`,
 release in a `finally`). Apply the same pattern to any new project's

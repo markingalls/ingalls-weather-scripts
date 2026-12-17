@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run once when a Claude Code cloud session starts. Poppins isn't packaged
 # for apt, so it's fetched from Google's font repo (same as
-# columbia-basin-alerts-map/setup.sh); build_table.py falls back to
+# droplet/columbia-basin-alerts-map/setup.sh); build_table.py falls back to
 # Montserrat if this step is skipped.
 set -e
 

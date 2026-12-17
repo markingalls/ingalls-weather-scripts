@@ -2,7 +2,7 @@
 Renders forecast.json (from fetch_forecast.py) into a single-day forecast
 table for the Tri-Cities: one column per time of day, one row of
 temperature and one row of chance of precip. Same canvas footprint, fonts,
-palette, and logo/title treatment as tri-cities-7day-forecast/build_graphic.py.
+palette, and logo/title treatment as droplet/tri-cities-7day-forecast/build_graphic.py.
 """
 import argparse
 import json
@@ -39,7 +39,7 @@ ICON_FONT = fm.FontProperties(fname="fonts/easy_weather_icons_font.ttf")
 RAINDROP = chr(0xea0c)
 SNOWFLAKE = chr(0xe9a6)
 
-# ---------- palette (shared with tri-cities-7day-forecast) ----------
+# ---------- palette (shared with droplet/tri-cities-7day-forecast) ----------
 BG = "#f7f6f2"
 INK = "#2b2a26"
 INK_SECONDARY = "#5a584f"

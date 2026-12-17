@@ -14,7 +14,7 @@ import matplotlib.patheffects as pe
 from matplotlib.patches import Circle, Ellipse, FancyBboxPatch, Polygon, Rectangle
 
 # ---------- fonts ----------
-# Same Poppins-with-Montserrat-fallback as tri-cities-7day-forecast/build_graphic.py.
+# Same Poppins-with-Montserrat-fallback as droplet/tri-cities-7day-forecast/build_graphic.py.
 FONT_DIR = "/usr/share/fonts/truetype/google-fonts/"
 FALLBACK_FONT_DIR = "/usr/share/fonts/truetype/montserrat/"
 
@@ -31,11 +31,11 @@ f_reg = _load_font("Poppins-Regular.ttf", "Montserrat-Regular.ttf")
 f_med = _load_font("Poppins-Medium.ttf", "Montserrat-Medium.ttf")
 
 # Shared with the 7-day forecast rather than vendored a second time.
-ICON_FONT = fm.FontProperties(fname="../tri-cities-7day-forecast/fonts/easy_weather_icons_font.ttf")
+ICON_FONT = fm.FontProperties(fname="../droplet/tri-cities-7day-forecast/fonts/easy_weather_icons_font.ttf")
 
 
 def short_tz_abbr(tzname):
-    """'PDT'/'PST' -> 'PT' -- see tri-cities-7day-forecast/build_graphic.py."""
+    """'PDT'/'PST' -> 'PT' -- see droplet/tri-cities-7day-forecast/build_graphic.py."""
     if len(tzname) >= 3 and tzname[-1] == "T" and tzname[-2] in "SD":
         return tzname[:-2] + "T"
     return tzname
@@ -90,7 +90,7 @@ COLOR_WIND = "#3f8f8f"
 COLOR_SEVERE = "#c0392b"
 
 # ---------- easy-weather-icons-font glyph names -> codepoints ----------
-# "day" codepoints, same as tri-cities-7day-forecast/build_graphic.py. Every
+# "day" codepoints, same as droplet/tri-cities-7day-forecast/build_graphic.py. Every
 # day glyph's night twin (moon in place of the sun) sits at the very next
 # codepoint (CLEARday 0xe96d -> 0xe96e, FAIRday 0xe970 -> 0xe971, ...) --
 # confirmed by rendering the font's full glyph sheet -- so night_glyph()

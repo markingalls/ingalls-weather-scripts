@@ -11,7 +11,7 @@ forecast and writes it to a single halloween_forecast_<location>.json:
   build_halloween.py never has to think about units.
 - Open-Meteo's 50-member ECMWF IFS ensemble (hourly precipitation +
   snowfall) -- the chance-of-precip source, same as
-  tri-cities-7day-forecast/.
+  droplet/tri-cities-7day-forecast/.
 - WindBorne MetaMesh temperature_2m for the location's METAR station, only
   if WB_API_KEY is set (same source as the 7-day forecast's high/low).
   Without a key -- or if MetaMesh doesn't cover the station -- the graphic

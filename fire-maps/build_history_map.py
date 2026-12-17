@@ -484,7 +484,7 @@ def build_map(fires, roads, towns, river_geoms, river_is_polygon, river_name,
 
     # Fire perimeters -- one color per fire, smallest drawn last (on top)
     # so a tiny fire near/overlapping a larger one is never hidden
-    # underneath it (same draw-order principle as ../wildcad-fires-map/).
+    # underneath it (same draw-order principle as ../droplet/wildcad-fires-map/).
     fire_colors = {}
     for i, fire in enumerate(fires):
         fire_colors[id(fire)] = FIRE_PALETTE[i % len(FIRE_PALETTE)]

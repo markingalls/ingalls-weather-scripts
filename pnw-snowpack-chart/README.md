@@ -13,7 +13,7 @@ of median, and the median's peak is called out.
 
 Same canvas footprint, fonts, palette, and layout as the
 [Tri-Cities temperature chart](../tri-cities-temp-chart/) and
-[850 mb chart](../850-700-temp-chart/): forest-green data line, amber
+[850 mb chart](../droplet/850-700-temp-chart/): forest-green data line, amber
 dashed climatology (median) line, and a horizontal legend strip above the
 plot. One difference: the logo sits in the plot's top-right corner rather
 than bottom-right, since that's empty space on a snowpack curve.
