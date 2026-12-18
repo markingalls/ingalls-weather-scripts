@@ -84,17 +84,15 @@ DPI = 200
 SAFE_TOP = 0.14
 LOGO_WIDTH = 0.13
 LABEL_HEADER_GAP_PX = 6
-# Frame width in ground km. ~1,700 km keeps the airmass and a few hundred
-# km around it in view ("moderately zoomed in"); the frame is then
-# ~3,000 km tall.
-VIEW_KM = 1700
-# ...widening to this while the air crosses the ocean, so the lows it
-# swirls through and the -15 C edge's surges stay in view, then easing
-# back so the arrival (and cover) frame keeps the tighter framing. The
-# zoom-out ramps over OCEAN_ZOOM_RAMP (fractions of the start->arrival
-# trip) and is held between the ramps; cosine eases at both ends.
-OCEAN_VIEW_KM = 2400
-OCEAN_ZOOM_RAMP = ((0.05, 0.30), (0.70, 0.92))
+# Frame width in ground km for the trip: wide enough that the lows the
+# air swirls through and the -15 C edge's surges over the ocean stay in
+# view (the frame is then ~4,300 km tall)...
+VIEW_KM = 2400
+# ...zooming in to this toward the end, so the arrival (and cover) frame
+# is tighter on the PNW and Northern Rockies. The zoom-in runs over
+# ZOOM_IN_RAMP, as fractions of the start->arrival trip, cosine-eased.
+ARRIVE_VIEW_KM = 1700
+ZOOM_IN_RAMP = (0.70, 0.92)
 # Overlay fields are computed on a grid this many times coarser than the
 # frame, then upsampled -- WM-6's 0.25 deg spacing is ~18 output px, so
 # nothing is lost.
@@ -108,8 +106,8 @@ SHADE_BELOW_C = -15.0
 SHADE_FADE_C = 1.5
 # Opacity grows with coldness: light at the -15 C edge, so terrain shows
 # through the marginal air, solid in the core.
-SHADE_ALPHA_EDGE = 0.50
-SHADE_ALPHA_CORE = 0.88
+SHADE_ALPHA_EDGE = 0.75
+SHADE_ALPHA_CORE = 0.90
 SHADE_ALPHA_CORE_C = -32.0
 # Thin outline on the -15 C edge -- over dark ocean the translucent edge
 # shading alone nearly disappears, and the edge advancing is the story.
@@ -855,9 +853,9 @@ def main():
     ap.add_argument("--product", choices=["mean", "det"], default="mean")
     ap.add_argument("--init", help="WM-6 initialization time (default: latest complete run)")
     ap.add_argument("--view-km", type=float, default=VIEW_KM,
-                    help="frame width, km, at the start and the arrival (default %(default)s)")
-    ap.add_argument("--ocean-view-km", type=float, default=OCEAN_VIEW_KM,
-                    help="frame width, km, mid-trip over the ocean; set equal to --view-km "
+                    help="frame width, km, for the trip (default %(default)s)")
+    ap.add_argument("--arrive-view-km", type=float, default=ARRIVE_VIEW_KM,
+                    help="frame width, km, zoomed in for the arrival; set equal to --view-km "
                     "for a fixed zoom (default %(default)s)")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--frames-per-step", type=int, default=6,
@@ -932,13 +930,11 @@ def main():
 
     # ---- basemap: every tile any frame touches ----
     def res_of(t):
-        """m per output pixel at frame time t -- see OCEAN_VIEW_KM."""
+        """m per output pixel at frame time t -- see ARRIVE_VIEW_KM."""
         f = (t - start) / (arrive - start) if arrive > start else 1.0
-        (a0, a1), (b0, b1) = OCEAN_ZOOM_RAMP
-        up = np.clip((f - a0) / (a1 - a0), 0, 1)
-        down = np.clip((f - b0) / (b1 - b0), 0, 1)
-        bump = (0.5 - 0.5 * np.cos(np.pi * up)) * (0.5 + 0.5 * np.cos(np.pi * down))
-        return (args.view_km + (args.ocean_view_km - args.view_km) * bump) * 1000 / FRAME_W
+        a0, a1 = ZOOM_IN_RAMP
+        k = 0.5 - 0.5 * np.cos(np.pi * np.clip((f - a0) / (a1 - a0), 0, 1))
+        return (args.view_km + (args.arrive_view_km - args.view_km) * k) * 1000 / FRAME_W
 
     res = min(res_of(t) for t in frame_times)  # finest, for the tile zoom
     fx, fy = pixel_grid(1.0, coarsen=60)

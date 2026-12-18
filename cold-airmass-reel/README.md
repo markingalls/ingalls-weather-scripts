@@ -5,7 +5,7 @@ arctic airmass** across the North Pacific to the Pacific Northwest and
 Northern Rockies, from WindBorne's WeatherMesh-6 (WM-6). 700 mb
 temperatures below −15 °C are shaded on darkened satellite imagery, and
 the camera rides the air itself instead of sitting on a fixed map,
-widening out while the air crosses the ocean. Also
+zooming in toward the end as the air arrives. Also
 writes a PNG of the arrival frame for the reel's cover.
 
 Same reel conventions as
@@ -57,9 +57,9 @@ Everything has a default, so `python3 build_reel.py` alone works:
 - `--title` (`Siberian Air|Coming for the PNW`): `|` breaks the line.
 - `--loops` (2): play the whole loop, holds included, this many times
   in the MP4. The copies are joined without re-encoding.
-- `--view-km` (1700) and `--ocean-view-km` (2400): frame width at the
-  start and arrival, and mid-trip over the ocean (see Rendering). Set
-  them equal for a fixed zoom.
+- `--view-km` (2400) and `--arrive-view-km` (1700): frame width for
+  the trip, and zoomed in for the arrival (see Rendering). Set them
+  equal for a fixed zoom.
 - `--product mean|det` (mean), `--fps` (30),
   `--frames-per-step` (6 frames per 3-hour step), `--hold-start` (1 s),
   `--hold` (2.5 s), `--max-frames` (debug: a sparse preview).
@@ -108,12 +108,11 @@ Output: `output/cold_airmass_700mb_<arrival>z.mp4` and `..._cover.png`.
 
 ### Rendering
 
-- **Zoom:** the frame is 1,700 km wide at the start and at arrival, and
-  widens to 2,400 km while the air crosses the Bering Sea and the Gulf of
-  Alaska, so the lows it swirls through and the −15 °C edge's surges
-  stay in view. It eases out over 5–30% of the start-to-arrival trip,
-  holds, and eases back over 70–92% (cosine ramps), so the arrival and
-  cover frame keep the tighter framing. Labels keep their size.
+- **Zoom:** the frame is 2,400 km wide from the start through the ocean
+  crossing, so the lows the air swirls through and the −15 °C edge's
+  surges stay in view. It zooms in to 1,700 km over 70–92% of the
+  start-to-arrival trip (cosine-eased), so the arrival and cover frame
+  are tighter on the PNW and Northern Rockies. Labels keep their size.
 - **Projection:** a north-up orthographic view centered on the camera,
   re-centered every frame, so the globe turns under the camera. Web
   mercator (the radar reel's) would stretch the ~3,000 km-tall frame by
@@ -121,8 +120,8 @@ Output: `output/cold_airmass_700mb_<arrival>z.mp4` and `..._cover.png`.
 - **Shading:** Ingalls Weather's standard temperature color table (the
   fixed Kelvin curve from `../columbia-basin-temps/`), only below −15 °C.
   It fades in over the first 1.5 °C. Opacity grows with coldness, from
-  50% at the edge to 88% at −32 °C, so terrain shows through the
-  marginal air. A thin ice-blue outline marks the −15 °C edge, which over
+  75% at the edge to 90% at −32 °C, so the marginal air reads as clearly
+  as the core while a little terrain still shows through. A thin ice-blue outline marks the −15 °C edge, which over
   dark ocean was nearly invisible from the shading alone.
 - **Between 3-hourly steps** the temperature is carried by the 700 mb
   wind: step k is sampled upstream by a·Δt and step k+1 downstream by
