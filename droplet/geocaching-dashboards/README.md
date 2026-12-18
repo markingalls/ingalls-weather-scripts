@@ -85,8 +85,10 @@ home, cache centroid, grid coverage).
 - Donut charts became ranked bar lists, and the D/T scatter (dots piled on a
   9×9 lattice) became the D/T grid cachers know. Chart colors were checked
   with the dataviz palette validator: the bars use the Tempest chart blue
-  `#1d7db0` (`#4f8fc9` dark), and the D/T grid and QTH squares use a 6-step
-  blue ramp (separate steps for dark).
+  `#1d7db0` (`#4f8fc9` dark), and the D/T grid uses a 6-step blue ramp
+  (separate steps for dark). The QTH squares use the 10-step color table
+  from the geocache_grid repo (1–4 `#fbfbb9` up to 1,000+ `#000000`, 65%
+  fill), the same in light and dark.
 - Basemaps: CARTO's tiles, which both originals used, now return an
   "API key required" image, so the maps use Esri's light/dark gray canvas
   (labels drawn above the data), OpenStreetMap streets and Esri satellite.

@@ -71,7 +71,11 @@
   }
   var STEP = { 2: { dLat: 10, dLon: 20 }, 4: { dLat: 1, dLon: 2 }, 6: { dLat: 1 / 24, dLon: 1 / 12 } };
   var TOTAL = { 2: 18 * 18, 4: 18 * 18 * 100, 6: 18 * 18 * 100 * 576 };
-  var BINS = [1, 5, 10, 25, 100, 500];   // lower edges of the six color steps
+  // The color table from the geocache_grid repo (get_color in its notebooks):
+  // lower edge of each step, same colors in light and dark.
+  var BINS = [1, 5, 10, 25, 50, 75, 100, 250, 500, 1000];
+  var GRID_COLORS = ["#fbfbb9", "#d4f1a1", "#b0d8a7", "#7fcdbb", "#41b6c4",
+                     "#1d91c0", "#225ea8", "#253494", "#081d58", "#000000"];
   function binOf(n) { var b = 0; for (var i = 0; i < BINS.length; i++) if (n >= BINS[i]) b = i; return b; }
 
   // Geometric median on the sphere (Weiszfeld), as in the original tool.
@@ -249,7 +253,7 @@
   }
 
   // ---------- QTH map ----------
-  function colors() { return G.RAMP[G.isDark() ? "dark" : "light"]; }
+  function colors() { return GRID_COLORS; }
   function drawGrids() {
     var L = window.L, s = state.stats, map = state.map, prec = state.prec, ramp = colors(), dark = G.isDark();
     el("prec").querySelectorAll("button").forEach(function (b) {
@@ -264,7 +268,7 @@
       var b = gridBounds(grid), w = G.wrapLonToRef(b.west, ref), e = w + (b.east - b.west);
       L.rectangle([[b.south, w], [b.north, e]], {
         color: dark ? "#ffffff" : "#0b0b0b", weight: 0.6, opacity: dark ? 0.35 : 0.45,
-        fillColor: ramp[binOf(n)], fillOpacity: 0.72
+        fillColor: ramp[binOf(n)], fillOpacity: 0.65
       }).bindTooltip("<b>" + esc(grid) + "</b><br>" + plural(n, "find"), { sticky: true, direction: "top" }).addTo(state.layer);
     });
     el("legend").innerHTML = "<span>Finds per square:</span>" + BINS.map(function (lo, i) {
