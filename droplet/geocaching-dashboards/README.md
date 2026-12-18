@@ -100,6 +100,10 @@ home, cache centroid, grid coverage).
 - Home is optional and has no fake default (the originals used 0, 0 or
   -122.8). Without it, east/west extremes are measured from the middle of
   your finds, and the home-distance records are left out.
+- The cache centroid is the center of mass of your finds on the globe (3D
+  average of unit vectors), to match Project-GC. The original used the
+  geometric median, which sat about 180 km away for a PNW cacher with
+  far-off finds.
 - No `alert()` pop-ups; errors show in the status line.
 - Dates are YYYY-MM-DD throughout; nothing shows a time of day.
 
