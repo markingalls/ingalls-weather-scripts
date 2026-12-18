@@ -119,10 +119,10 @@ Output: `output/cold_airmass_700mb_<arrival>z.mp4` and `..._cover.png`.
   3x top to bottom at 60–75 °N.
 - **Shading:** Ingalls Weather's standard temperature color table (the
   fixed Kelvin curve from `../columbia-basin-temps/`), only below −15 °C.
-  It fades in over the first 1.5 °C. Opacity grows with coldness, from
-  75% at the edge to 90% at −32 °C, so the marginal air reads as clearly
-  as the core while a little terrain still shows through. A thin ice-blue outline marks the −15 °C edge, which over
-  dark ocean was nearly invisible from the shading alone.
+  One opacity (90%) covers all air
+  below −15 °C, with no fade-in at the edge and no ramp with coldness, so
+  the marginal air reads as solidly as the core. A thin ice-blue outline marks the −15 °C edge, which is
+  hard to pick out over dark ocean from the shading alone.
 - **Between 3-hourly steps** the temperature is carried by the 700 mb
   wind: step k is sampled upstream by a·Δt and step k+1 downstream by
   (1−a)·Δt, then blended. Plain linear blending cross-fades a moving

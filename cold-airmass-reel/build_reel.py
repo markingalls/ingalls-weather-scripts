@@ -101,16 +101,12 @@ FIELD_COARSEN = 3
 # ---------- the airmass ----------
 LEVEL_HPA = 700
 SHADE_BELOW_C = -15.0
-# Shading fades in over this many degrees below the threshold, so the
-# -15 C edge is soft rather than a hard cutout.
-SHADE_FADE_C = 1.5
-# Opacity grows with coldness: light at the -15 C edge, so terrain shows
-# through the marginal air, solid in the core.
-SHADE_ALPHA_EDGE = 0.75
-SHADE_ALPHA_CORE = 0.90
-SHADE_ALPHA_CORE_C = -32.0
-# Thin outline on the -15 C edge -- over dark ocean the translucent edge
-# shading alone nearly disappears, and the edge advancing is the story.
+# One opacity for all air below the threshold -- no fade-in at the -15 C
+# edge and no ramp with coldness, so the marginal air reads as solidly
+# as the core.
+SHADE_ALPHA = 0.90
+# Thin outline on the -15 C edge -- over dark ocean the indigo edge
+# shading alone is hard to pick out, and the edge advancing is the story.
 EDGE_COLOR = (0.80, 0.90, 1.0, 0.75)
 LEGEND_MIN_C = -40.0
 # Where the trajectories are released: the cold air (below SHADE_BELOW_C)
@@ -763,9 +759,7 @@ def render_frame(job):
     tk = fields.temperature(s, latc, lonc)
     rgba = TEMP_CMAP(TEMP_NORM(tk)).astype(np.float32)
     tc = tk - 273.15
-    core = np.clip((SHADE_BELOW_C - tc) / (SHADE_BELOW_C - SHADE_ALPHA_CORE_C), 0, 1)
-    rgba[..., 3] = ((SHADE_ALPHA_EDGE + (SHADE_ALPHA_CORE - SHADE_ALPHA_EDGE) * core)
-                    * np.clip((SHADE_BELOW_C - tc) / SHADE_FADE_C, 0, 1))
+    rgba[..., 3] = np.where(tc < SHADE_BELOW_C, SHADE_ALPHA, 0.0)
     over = np.asarray(Image.fromarray((rgba * 255).astype(np.uint8), "RGBA")
                       .resize((FRAME_W, FRAME_H), Image.BILINEAR), dtype=np.float32) / 255
     a = over[..., 3:4]
