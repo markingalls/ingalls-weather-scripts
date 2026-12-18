@@ -20,6 +20,12 @@ key, says which panels have 850 hPa contours, and credits SatelliteWx (plus
 ECMWF CC BY 4.0 and ECCC when those models are in the quad). The in-map
 notices (ECMWF, ECCC and the satellitewx.com badge) stay where they are.
 
-The wide maps leave some white space above and below the grid; it's split
-evenly. A full-size SatelliteWx PNG is sharper than a downscaled copy (the
+Each map is trimmed east-west only (north-south is never cut) to keep the
+focus on Washington and Oregon: a strip of ocean on the west, the Idaho
+panhandle on the east, and the ECMWF/ECCC notices along the bottom intact.
+The default is `CROP_X` in `build_graphic.py`; set `"crop_x": [left, right]`
+(fractions of the full panel width) in a run's JSON to widen it, e.g. when a
+low far offshore matters. The left trim cuts into the satellitewx.com badge
+on the bottom-left map, so the badge is lifted out and pasted back into the
+trimmed map's corner. The title shrinks if needed to clear the logo. A full-size SatelliteWx PNG is sharper than a downscaled copy (the
 script warns when the source is under 2000 px wide).

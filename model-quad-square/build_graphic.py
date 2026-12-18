@@ -39,7 +39,7 @@ import matplotlib.font_manager as fm
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import FancyBboxPatch
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 ASSETS_DIR = HERE.parent / "assets"
@@ -63,6 +63,18 @@ KEY = [("Rain", "#4fb35a"), ("Snow", "#5b7fd9"), ("Sleet", "#b97a4e"), ("Freezin
 # The colorbar starts ~94.4% of the way across each panel (774 of 817 px in
 # the 1638x768 quad). Cut just left of it.
 COLORBAR_FRAC = 0.940
+# Default east-west trim, as fractions of each panel's full width (colorbar
+# included). The full maps run from well out in the Pacific to western
+# Montana; this keeps a strip of ocean, all of Washington and Oregon and the
+# Idaho panhandle, and the ECMWF/ECCC notices along the bottom. North-south
+# is never trimmed. Override per run with "crop_x": [left, right].
+CROP_X = (0.159, 0.790)
+
+# The satellitewx.com badge sits in the bottom-left map's lower-left corner
+# (fractions of panel width / map height). A left trim cuts into it, so it
+# is lifted out first and pasted back into the trimmed map's corner.
+BADGE = (0.007, 0.868, 0.196, 0.983)
+
 CANADIAN = {"RDPS", "HRDPS", "GDPS", "GEM", "CMC"}
 
 
@@ -91,8 +103,9 @@ def runs(mask):
     return out
 
 
-def find_maps(img):
-    """Return the four map boxes (l, t, r, b), TL, TR, BL, BR."""
+def find_maps(img, crop_x=CROP_X):
+    """Return the four map boxes (l, t, r, b), TL, TR, BL, BR, and the
+    bottom-left panel's untrimmed box (for the badge)."""
     a = np.asarray(img).astype(int)
     h, w, _ = a.shape
     dark = a.sum(2) < 120
@@ -113,11 +126,30 @@ def find_maps(img):
         raise SystemExit(f"Expected 2 header bars, found {len(heads)}: {heads}")
     rows = [(heads[0][1] + 1, heads[1][0]), (heads[1][1] + 1, h)]
 
+    lf, rf = crop_x
+    if not 0 <= lf < rf <= COLORBAR_FRAC:
+        raise SystemExit(f"crop_x must satisfy 0 <= left < right <= {COLORBAR_FRAC}")
     boxes = []
     for t, b in rows:
         for l, r in halves:
-            boxes.append((int(l), int(t), int(l + (r - l) * COLORBAR_FRAC), int(b)))
-    return boxes
+            boxes.append((int(l + (r - l) * lf), int(t), int(l + (r - l) * rf), int(b)))
+    bl_full = (int(halves[0][0]), int(rows[1][0]), int(halves[0][1]), int(rows[1][1]))
+    return boxes, bl_full
+
+
+def badge_patch(img, bl_full):
+    """Cut the satellitewx.com badge out of the untrimmed bottom-left panel,
+    with a rounded-corner mask so the old background doesn't show."""
+    l, t, r, b = bl_full
+    pw, ph = r - l, b - t
+    box = (l + round(BADGE[0] * pw), t + round(BADGE[1] * ph),
+           l + round(BADGE[2] * pw), t + round(BADGE[3] * ph))
+    patch = img.crop(box)
+    mask = Image.new("L", patch.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, patch.width - 1, patch.height - 1),
+                                           radius=max(3, patch.height // 4), fill=255)
+    inset = (box[0] - l, box[3] - b)  # left inset, bottom inset (negative)
+    return patch, mask, inset, box
 
 
 def main():
@@ -136,7 +168,19 @@ def main():
     valid = parse_utc(cfg["valid"])
     valid_pt = valid.astimezone(PT)
 
-    boxes = find_maps(img)
+    boxes, bl_full = find_maps(img, tuple(cfg.get("crop_x", CROP_X)))
+    crops = [img.crop(b) for b in boxes]
+    if boxes[2][0] > bl_full[0]:  # left trim cuts the badge: put it back
+        patch, mask, (ix, iy), bbox = badge_patch(img, bl_full)
+        bl = crops[2]
+        y = bl.height + iy - patch.height
+        # The trim leaves a sliver of the old badge at the left edge: cover
+        # it with the map just right of the badge, then paste the badge.
+        sliver = bbox[2] - boxes[2][0]
+        if sliver > 0:
+            fill = img.crop((bbox[2] + 2, bbox[1], bbox[2] + 2 + sliver, bbox[3]))
+            bl.paste(fill, (0, y))
+        bl.paste(patch, (ix, y), mask)
     cw = boxes[0][2] - boxes[0][0]
     ch = boxes[0][3] - boxes[0][1]
 
@@ -155,13 +199,13 @@ def main():
     fig.patch.set_facecolor(BG)
 
     grid_top = S - top_h - pad
-    for i, (box, p) in enumerate(zip(boxes, panels)):
+    for i, (crop, p) in enumerate(zip(crops, panels)):
         row, col = divmod(i, 2)
         x0 = margin + col * (panel_w + gap_x)
         y_top = grid_top - row * (panel_h + cap_h + row_gap)
         y0 = y_top - cap_h - panel_h
         ax = fig.add_axes([x0 / S, y0 / S, panel_w / S, panel_h / S])
-        ax.imshow(img.crop(box), interpolation="lanczos")
+        ax.imshow(crop, interpolation="lanczos")
         ax.set_xticks([]); ax.set_yticks([])
         for s in ax.spines.values():
             s.set_edgecolor("#3a3a36"); s.set_linewidth(1.0)
@@ -175,8 +219,16 @@ def main():
                  fontproperties=f_reg, fontsize=11.5, color=INK2, ha="right", va="center")
 
     # Title & subtitle
-    fig.text(margin / S, 1 - 0.38 / S, cfg["title"], fontproperties=f_reg, fontsize=25,
-             color=INK, ha="left", va="top")
+    # Title shrinks if needed so it clears the logo (1.15 in tall, ~1.15 in wide).
+    title_max_w = (S - 2 * margin - 1.15 - 0.25) * dpi
+    fs = 25
+    while True:
+        t = fig.text(margin / S, 1 - 0.38 / S, cfg["title"], fontproperties=f_reg,
+                     fontsize=fs, color=INK, ha="left", va="top")
+        if t.get_window_extent(fig.canvas.get_renderer()).width <= title_max_w or fs <= 16:
+            break
+        t.remove()
+        fs -= 0.5
     fig.text(margin / S, 1 - 1.02 / S,
              f"Precipitation type, four models  ·  Valid {valid_pt:%a %Y-%m-%d %H:%M} "
              f"{valid_pt.tzname()}", fontproperties=f_reg, fontsize=14, color=INK2,

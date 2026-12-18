@@ -1,6 +1,6 @@
 {
   "image": "quad_IFS_prcp_type_mslp_ctr_tmp_850_ctr_20261218_0000_f063.png",
-  "title": "Snow for much of Washington Sunday morning",
+  "title": "Models starting to come together on Sunday snow",
   "valid": "2026-12-20T15:00Z",
   "panels": [
     {"model": "ECMWF", "init": "2026-12-18T00Z", "t850": false},
