@@ -124,11 +124,12 @@ Output: `output/cold_airmass_700mb_<arrival>z.mp4` and `..._cover.png`.
   Coastlines (`world_countries_50m.json`) and state/province lines
   (`na_admin1_lines_50m.json`) from [`../maps/`](../maps/) are drawn on
   top.
-- **Labels:** places use the house name-only style (CLAUDE.md). There's
-  no value to show here, and 700 mb temperatures next to town names would
-  read as surface temperatures. Vancouver and Helena were dropped because
-  they crowd Seattle and Missoula. Tri-Cities is nudged up and Portland
-  down so their boxes don't touch. Regions (SIBERIA, GULF OF ALASKA, ...)
-  are spaced caps with no box. Labels fade where they'd overlap the
-  header, as in the radar reel.
+- **Labels:** places use the house name-only style (CLAUDE.md), at 0.75x
+  its 12.5 pt (9.4 pt) so the Seattle/Vancouver/Portland/Tri-Cities
+  cluster fits at this zoom. There's no value to show here, and 700 mb
+  temperatures next to town names would read as surface temperatures.
+  Tri-Cities is nudged up and Portland down so their boxes don't touch.
+  Regions (SIBERIA, BERING SEA, GULF OF ALASKA, PACIFIC OCEAN) are
+  spaced caps with no box. There are no state or province names. Labels
+  fade where they'd overlap the header, as in the radar reel.
 - Encoded H.264 / yuv420p / faststart at CRF 21, 30 fps.

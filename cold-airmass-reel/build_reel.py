@@ -188,23 +188,31 @@ PLACES = [
     ("Fairbanks", 64.84, -147.72, 0),
     ("Anchorage", 61.22, -149.90, 0),
     ("Juneau", 58.30, -134.42, 0),
+    ("Adak", 51.88, -176.66, 0),
+    ("Cold Bay", 55.20, -162.72, 0),
+    ("Prince Rupert", 54.31, -130.32, 0),
     ("Prince George", 53.92, -122.75, 0),
+    ("Vancouver", 49.28, -123.12, 0),
     ("Seattle", 47.61, -122.33, 0),
     ("Portland", 45.52, -122.68, -4),
     ("Spokane", 47.66, -117.43, 0),
     ("Tri-Cities", 46.23, -119.21, 6),
     ("Boise", 43.62, -116.20, 0),
-    ("Missoula", 46.87, -113.99, 0),
+    ("Medford", 42.33, -122.87, 0),
+    ("San Francisco", 37.77, -122.42, 0),
+    ("Salt Lake City", 40.76, -111.89, 0),
+    ("Las Vegas", 36.17, -115.14, 0),
     ("Calgary", 51.05, -114.07, 0),
 ]
+# 0.75x the house 12.5 pt: at the reel's 1,700 km zoom the full size
+# crowded the Seattle/Portland/Tri-Cities cluster.
+PLACE_FONTSIZE = 9.4
 # Regions: spaced-out caps, no box -- the classic atlas convention, so
 # they read as areas rather than places.
 REGIONS = [
     ("SIBERIA", 66.0, 158.0),
     ("BERING SEA", 58.0, -177.0),
-    ("ALASKA", 66.5, -154.0),
     ("GULF OF ALASKA", 55.0, -145.0),
-    ("BRITISH COLUMBIA", 55.5, -126.5),
     ("PACIFIC OCEAN", 44.0, -135.0),
 ]
 
@@ -623,7 +631,7 @@ def setup_figure(args):
     place_artists = []
     for name, la, lo, nudge in PLACES:
         t = ax.text(0, 0, f" {name} ", ha="center", va="center", fontproperties=f_semi,
-                    fontsize=12.5, color="white", zorder=5, clip_on=True,
+                    fontsize=PLACE_FONTSIZE, color="white", zorder=5, clip_on=True,
                     bbox=dict(boxstyle="round,pad=0.04,rounding_size=0.25", facecolor="black",
                               alpha=0.50, edgecolor="none"),
                     path_effects=name_stroke)
