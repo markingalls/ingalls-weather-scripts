@@ -104,6 +104,8 @@ home, cache centroid, grid coverage).
   average of unit vectors), to match Project-GC. The original used the
   geometric median, which sat about 180 km away for a PNW cacher with
   far-off finds.
+- New record: largest grid cluster, the biggest group of found-in
+  4-character squares joined edge to edge (wrapping at the dateline).
 - No `alert()` pop-ups; errors show in the status line.
 - Dates are YYYY-MM-DD throughout; nothing shows a time of day.
 

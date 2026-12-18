@@ -25,6 +25,7 @@
       G.HELP_SETTINGS +
       "<h3>Notes</h3><ul><li>Home is optional. With it you also get your closest and furthest finds, and how far your cache centroid is from home.</li>" +
       "<li>The cache centroid is the center of mass of your finds, averaged on the globe (the same method Project-GC appears to use). Far-off finds pull it toward them.</li>" +
+      "<li>Largest grid cluster: your biggest group of found-in 4-character squares that connect through shared edges. Squares that touch only at a corner don't connect.</li>" +
       "<li>Locationless caches count in the totals, but not on the map or in the distances.</li></ul>",
     emptyHtml: "Load your Pocket Query to see your lifetime records, finds by year and a Maidenhead (QTH) grid map of everywhere you've cached.",
     onFile: function (xml) {
@@ -77,6 +78,32 @@
   var GRID_COLORS = ["#fbfbb9", "#d4f1a1", "#b0d8a7", "#7fcdbb", "#41b6c4",
                      "#1d91c0", "#225ea8", "#253494", "#081d58", "#000000"];
   function binOf(n) { var b = 0; for (var i = 0; i < BINS.length; i++) if (n >= BINS[i]) b = i; return b; }
+
+  // Largest set of found 4-character squares joined edge to edge (corners
+  // alone don't count). Columns wrap at the dateline; rows stop at the poles.
+  function largestCluster(counts) {
+    var key = function (x, y) { return x * 180 + y; }, cells = new Map();
+    counts.forEach(function (n, g) {
+      var x = (g.charCodeAt(0) - 65) * 10 + +g[2], y = (g.charCodeAt(1) - 65) * 10 + +g[3];
+      cells.set(key(x, y), { x: x, y: y, n: n });
+    });
+    var seen = new Set(), best = { squares: 0, finds: 0 };
+    cells.forEach(function (c, k) {
+      if (seen.has(k)) return;
+      var stack = [c], squares = 0, finds = 0;
+      seen.add(k);
+      while (stack.length) {
+        var q = stack.pop(); squares++; finds += q.n;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var y = q.y + d[1]; if (y < 0 || y > 179) return;
+          var nk = key((q.x + d[0] + 180) % 180, y), nc = cells.get(nk);
+          if (nc && !seen.has(nk)) { seen.add(nk); stack.push(nc); }
+        });
+      }
+      if (squares > best.squares) best = { squares: squares, finds: finds };
+    });
+    return best.squares ? best : null;
+  }
 
   // Center of mass on the sphere: average the finds as 3D unit vectors and
   // project back to the surface (the usual centroid, which Project-GC's matches).
@@ -163,6 +190,7 @@
       s.grids[p] = G.countBy(located, function (f) { return maidenhead(f.lat, f.lon, p); });
       s.grids[p].delete(null);
     });
+    s.cluster = largestCluster(s.grids[4]);
     return s;
   }
 
@@ -330,6 +358,8 @@
     if (s.centroid) rows.push(["Cache centroid", G.fmtLat(s.centroid.lat) + " " + G.fmtLon(s.centroid.lon) +
       (home ? ' <span class="dim">' + G.fmtDistance(G.haversine(home.lat, home.lon, s.centroid.lat, s.centroid.lon), units) + " from home</span>" : "")]);
     rows.push(["Countries and regions", plural(s.countries.size, "country", "countries") + ", " + plural(s.regions.size, "region")]);
+    if (s.cluster) rows.push(["Largest grid cluster", plural(s.cluster.squares, "square") +
+      ' <span class="dim">4-character, joined edge to edge &middot; ' + plural(s.cluster.finds, "find") + "</span>"]);
     [2, 4, 6].forEach(function (p) {
       rows.push([p + "-character QTH grids", fmtInt(s.grids[p].size) + " of " + fmtInt(TOTAL[p]) + ' <span class="dim">(' + pct(s.grids[p].size, TOTAL[p], p === 2 ? 1 : p === 4 ? 2 : 4) + "%)</span>"]);
     });
