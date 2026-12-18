@@ -373,3 +373,6 @@ fire-maps/output/*.png
 # are per-event inputs and outputs, not source.
 ecmwf-run-comparison/input/*.png
 ecmwf-run-comparison/output/*.png
+
+# station-rankings-graphic: rendered cards are outputs, not source.
+station-rankings-graphic/output/

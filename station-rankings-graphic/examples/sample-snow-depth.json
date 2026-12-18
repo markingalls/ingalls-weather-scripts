@@ -1,0 +1,13 @@
+{
+  "metric": "snow_depth",
+  "title": "Deepest Snow on the Ground",
+  "subtitle": "Morning snow depth · Thursday, December 18",
+  "footer": "SAMPLE DATA · SNOTEL + CoCoRaHS",
+  "entries": [
+    {"name": "Tollgate", "detail": "SNOTEL · 07:00 PST", "value": 34},
+    {"name": "Meacham", "detail": "SNOTEL · 07:00 PST", "value": 22},
+    {"name": "Ski Bluewood", "detail": "Resort report · 06:30 PST", "value": 41},
+    {"name": "Spout Springs", "detail": "Resort report · 06:45 PST", "value": 28},
+    {"name": "Elgin", "detail": "CoCoRaHS · 07:00 PST", "value": 6}
+  ]
+}

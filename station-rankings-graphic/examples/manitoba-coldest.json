@@ -1,0 +1,21 @@
+{
+  "metric": "temperature",
+  "units": "C",
+  "order": "asc",
+  "title": "Coldest Locations Now",
+  "subtitle": "Current temperatures · Thursday, December 18 at 13:07 CDT",
+  "footer": "ECCC + Manitoba Agriculture + Manitoba Hydro + Manitoba Stations + Manitoba Wildfire Service",
+  "scale": [0, -22],
+  "entries": [
+    {"name": "Keeyask", "source": "MB Hydro", "time": "11:00 CDT", "value": -19.9},
+    {"name": "Gillam", "source": "ECCC", "time": "12:00 CDT", "value": -19.3},
+    {"name": "Oxford House", "source": "MB Wildfire", "time": "12:00 CDT", "value": -19.0},
+    {"name": "Island Lake", "source": "MB", "time": "13:00 CDT", "value": -16.9},
+    {"name": "Steele Lake", "source": "MB", "time": "13:00 CDT", "value": -16.4},
+    {"name": "Churchill Climate", "source": "MB", "time": "13:05 CDT", "value": -15.9},
+    {"name": "Missi Falls", "source": "MB Hydro", "time": "11:00 CDT", "value": -13.7},
+    {"name": "Kelsey Dam CS", "source": "MB", "time": "13:06 CDT", "value": -13.6},
+    {"name": "Hermon Lake", "source": "MB Wildfire", "time": "12:00 CDT", "value": -13.1},
+    {"name": "Tadoule Lake CS", "source": "MB", "time": "12:00 CDT", "value": -13.0}
+  ]
+}
