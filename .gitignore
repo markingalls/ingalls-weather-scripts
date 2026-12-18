@@ -279,6 +279,12 @@ psc-flight-connections-map/output/*.png
 # re-fetching, and the rendered MP4/PNG are outputs -- neither is source.
 low-tracking-radar-loop/output/
 
+# --- cold-airmass-reel ---
+# build_reel.py fetches WM-6 fields and basemap tiles live; output/cache/
+# holds them so re-renders skip re-fetching, and the rendered MP4/PNG are
+# outputs -- neither is source.
+cold-airmass-reel/output/
+
 # --- hermiston-geocolor-map ---
 # data/ is live GOES-18 scans and Census downloads fetch_data.py
 # regenerates, and the rendered PNG is an output -- neither is source.
