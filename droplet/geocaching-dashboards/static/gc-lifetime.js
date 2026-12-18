@@ -199,7 +199,8 @@
     var savedPrec = G.store.get("gridPrec");
     shell.results.innerHTML =
       '<div class="gcw-tiles" data-k="tiles"></div>' +
-      '<div class="gcw-grid"><div class="gcw-card s12"><h3>Finds by year</h3><div class="gcw-plot"><canvas data-k="yearly" role="img"></canvas></div><div data-k="yearlyTable"></div><div class="gcw-cap" data-k="yearcap"></div></div></div>' +
+      '<div class="gcw-grid"><div class="gcw-card s12"><h3><span data-k="yeartitle">Finds by year</span>' +
+        '<span class="gcw-seg" role="group" aria-label="Chart" data-k="yearview"><button type="button" data-v="year">Per year</button><button type="button" data-v="total">Cumulative</button></span></h3><div class="gcw-plot"><canvas data-k="yearly" role="img"></canvas></div><div data-k="yearlyTable"></div><div class="gcw-cap" data-k="yearcap"></div></div></div>' +
       '<div class="gcw-secthead"><h2>QTH grid map</h2><span data-k="qthsub"></span></div>' +
       '<div class="gcw-card"><div class="gcw-maptools">' +
         '<div class="gcw-seg" role="group" aria-label="Grid size" data-k="prec">' +
@@ -221,6 +222,12 @@
       });
     });
     el("blank").addEventListener("change", drawBlank);
+    state.yearView = G.store.get("yearView") === "total" ? "total" : "year";
+    el("yearview").querySelectorAll("button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.yearView = b.getAttribute("data-v"); G.store.set("yearView", state.yearView); drawYearly();
+      });
+    });
     state.map = G.makeMap(el("map"), shell.results.querySelector(".gcw-basemap"));
     state.layer = window.L.layerGroup().addTo(state.map);
     state.blank = window.L.layerGroup().addTo(state.map);
@@ -247,15 +254,7 @@
       tile("", "Longest streak", plural(s.streak.len, "day"), s.streak.len > 1 ? s.streak.start + " to " + s.streak.end : "") +
       tile("", "4-character grids", fmtInt(s.grids[4].size), "of " + fmtInt(TOTAL[4]) + " worldwide");
 
-    // yearly chart
-    var peakI = s.yearly.indexOf(Math.max.apply(null, s.yearly));
-    el("yearly").setAttribute("aria-label", "Finds by year, " + s.firstYear + " to " + s.lastYear + ", most in " + s.years[peakI]);
-    el("yearlyTable").innerHTML = G.srTable("Finds by year", ["Year", "Finds"], s.years.map(function (y, i) { return [String(y), fmtInt(s.yearly[i])]; }));
-    el("yearcap").innerHTML = "Best year: <b>" + s.years[peakI] + "</b> (" + plural(s.yearly[peakI], "find") + "). Last 365 days: <b>" + fmtInt(s.last365) + "</b>.";
-    G.loadLib("chart").then(function () {
-      if (state.chart) state.chart.destroy();
-      state.chart = G.columnChart(el("yearly"), root, s.years.map(String), s.yearly, function (i) { return String(s.years[i]); });
-    }).catch(function () { el("yearcap").innerHTML += " <span class=dim>(The chart library didn't load.)</span>"; });
+    drawYearly();
 
     // map
     state.map.gcwSetBase();
@@ -270,6 +269,80 @@
   function tile(kind, label, value, sub) {
     return '<div class="gcw-tile ' + kind + '"><div class="gcw-tl">' + esc(label) + '</div><div class="gcw-tv">' + esc(value) + "</div>" +
       (sub ? '<div class="gcw-ts">' + esc(sub) + "</div>" : "") + "</div>";
+  }
+
+  // ---------- finds by year: per year (bars) or cumulative (line) ----------
+  function drawYearly() {
+    var s = state.stats, total = state.yearView === "total", peakI = s.yearly.indexOf(Math.max.apply(null, s.yearly));
+    el("yearview").querySelectorAll("button").forEach(function (b) {
+      var on = (b.getAttribute("data-v") === "total") === total; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    el("yeartitle").textContent = total ? "Lifetime finds" : "Finds by year";
+    var run = 0, yearEnd = s.yearly.map(function (n) { return (run += n); });
+    if (total) {
+      el("yearly").setAttribute("aria-label", "Cumulative finds, " + s.firstYear + " to " + s.lastYear + ", reaching " + fmtInt(s.total));
+      el("yearlyTable").innerHTML = G.srTable("Lifetime finds at the end of each year", ["Year", "Total finds"], s.years.map(function (y, i) { return [String(y), fmtInt(yearEnd[i])]; }));
+      var marks = [100, 500].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 30, 40, 50].map(function (k) { return k * 1000; }))
+        .filter(function (m) { return m <= s.total; }).slice(-1)[0];
+      el("yearcap").innerHTML = "Total: <b>" + fmtInt(s.total) + "</b> finds." +
+        (marks ? " Find #" + fmtInt(marks) + " on <b>" + esc(state.all[marks - 1].ymd) + "</b>." : "");
+    } else {
+      el("yearly").setAttribute("aria-label", "Finds by year, " + s.firstYear + " to " + s.lastYear + ", most in " + s.years[peakI]);
+      el("yearlyTable").innerHTML = G.srTable("Finds by year", ["Year", "Finds"], s.years.map(function (y, i) { return [String(y), fmtInt(s.yearly[i])]; }));
+      el("yearcap").innerHTML = "Best year: <b>" + s.years[peakI] + "</b> (" + plural(s.yearly[peakI], "find") + "). Last 365 days: <b>" + fmtInt(s.last365) + "</b>.";
+    }
+    G.loadLib("chart").then(function () {
+      if (state.chart) state.chart.destroy();
+      state.chart = total ? cumulativeChart(el("yearly"), s)
+        : G.columnChart(el("yearly"), root, s.years.map(String), s.yearly, function (i) { return String(s.years[i]); });
+    }).catch(function () { el("yearcap").innerHTML += " <span class=dim>(The chart library didn't load.)</span>"; });
+  }
+
+  // One point per caching day, placed at year + fraction of the year, so the
+  // x axis reads in plain years like the bar chart (labels centered in each year).
+  function cumulativeChart(canvas, s) {
+    var cs = getComputedStyle(root), v = function (k) { return cs.getPropertyValue(k).trim(); };
+    var ink = v("--ink"), ink2 = v("--ink2"), font = { family: G.FONT, size: 12 }, line = v("--bar");
+    var yearX = function (ymd) {
+      var y = +ymd.slice(0, 4), start = G.dayNum(y + "-01-01"), len = G.dayNum((y + 1) + "-01-01") - start;
+      return y + (G.dayNum(ymd) - start + 1) / len;
+    };
+    var perDay = G.countBy(state.all, function (f) { return f.ymd; }), run = 0;
+    var pts = [{ x: yearX(s.dates[0]) - 1 / 366, y: 0, d: null }].concat(s.dates.map(function (d) { run += perDay.get(d); return { x: yearX(d), y: run, d: d, n: perDay.get(d) }; }));
+    var rgb = line.replace("#", "").match(/../g).map(function (h) { return parseInt(h, 16); });
+    var endLabel = {
+      id: "gcwEnd",
+      afterDatasetsDraw: function (chart) {
+        var meta = chart.getDatasetMeta(0), last = meta.data[meta.data.length - 1], ctx = chart.ctx;
+        if (!last) return;
+        ctx.save(); ctx.fillStyle = ink; ctx.font = "600 12px " + G.FONT; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+        ctx.fillText(fmtInt(s.total), last.x, last.y - 6); ctx.restore();
+      }
+    };
+    return new window.Chart(canvas, {
+      type: "line",
+      data: { datasets: [{ data: pts, parsing: false, borderColor: line, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4,
+        pointHoverBackgroundColor: line, tension: 0, fill: "origin", backgroundColor: "rgba(" + rgb.join(",") + ",0.12)" }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { top: 20 } },
+        interaction: { mode: "nearest", axis: "x", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: { displayColors: false, titleFont: { family: G.FONT, weight: "600" }, bodyFont: { family: G.FONT },
+            filter: function (it) { return !!it.raw.d; },
+            callbacks: { title: function (items) { return items[0].raw.d; },
+                         label: function (it) { return fmtInt(it.raw.y) + " lifetime finds (+" + fmtInt(it.raw.n) + " that day)"; } } }
+        },
+        scales: {
+          x: { type: "linear", min: s.firstYear, max: s.lastYear + 1, grid: { display: false }, border: { color: v("--axis") },
+               afterBuildTicks: function (axis) { axis.ticks = s.years.map(function (y) { return { value: y + 0.5 }; }); },
+               ticks: { color: ink2, font: font, maxRotation: 0, autoSkip: true, autoSkipPadding: 6, callback: function (t) { return String(Math.floor(t)); } } },
+          y: { beginAtZero: true, grid: { color: v("--grid") }, border: { display: false },
+               ticks: { color: ink2, font: font, precision: 0, maxTicksLimit: 6, callback: function (t) { return t >= 10000 ? (t / 1000) + "K" : fmtInt(t); } } }
+        }
+      },
+      plugins: [endLabel]
+    });
   }
 
   // ---------- QTH map ----------

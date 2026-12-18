@@ -382,6 +382,8 @@
     P + " .s3 { grid-column: span 3; } " + P + " .s4 { grid-column: span 4; } " + P + " .s5 { grid-column: span 5; } " + P + " .s6 { grid-column: span 6; } " + P + " .s7 { grid-column: span 7; } " + P + " .s8 { grid-column: span 8; } " + P + " .s12 { grid-column: span 12; }",
     P + " .gcw-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }",
     P + " .gcw-card h3 small { font-size: 13px; font-weight: 400; color: var(--ink2); }",
+    P + " .gcw-card h3 .gcw-seg button { font-size: 13px; font-weight: 400; padding: 6px 12px; }",
+    P + " .gcw-card h3 .gcw-seg button.active { font-weight: 600; }",
     P + " .gcw-cap { margin-top: 8px; font-size: 13px; color: var(--ink2); }",
     P + " .gcw-cap b { color: var(--ink); font-weight: 600; }",
     // stat tiles

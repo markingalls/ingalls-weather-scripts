@@ -72,7 +72,7 @@ container sizes, a 9×9 D/T grid, a map of the year's finds colored by cache
 type with a places table, busiest days, toughest finds, extremes, and a
 text summary with a Copy button.
 
-**Lifetime Stats**: five stat tiles, finds by year (Chart.js), the QTH grid
+**Lifetime Stats**: five stat tiles, finds by year (Chart.js; toggles to a cumulative line), the QTH grid
 map (2-, 4- or 6-character squares shaded by finds, with optional outlines
 of empty squares in view), and the records table (streak, biggest
 day/month, fastest 100/1,000, distances, extremes, closest/furthest from
