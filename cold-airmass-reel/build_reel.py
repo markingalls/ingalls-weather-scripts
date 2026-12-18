@@ -88,6 +88,13 @@ LABEL_HEADER_GAP_PX = 6
 # km around it in view ("moderately zoomed in"); the frame is then
 # ~3,000 km tall.
 VIEW_KM = 1700
+# ...widening to this while the air crosses the ocean, so the lows it
+# swirls through and the -15 C edge's surges stay in view, then easing
+# back so the arrival (and cover) frame keeps the tighter framing. The
+# zoom-out ramps over OCEAN_ZOOM_RAMP (fractions of the start->arrival
+# trip) and is held between the ramps; cosine eases at both ends.
+OCEAN_VIEW_KM = 2400
+OCEAN_ZOOM_RAMP = ((0.05, 0.30), (0.70, 0.92))
 # Overlay fields are computed on a grid this many times coarser than the
 # frame, then upsampled -- WM-6's 0.25 deg spacing is ~18 output px, so
 # nothing is lost.
@@ -741,18 +748,19 @@ def render_frame(job):
     """job = (frame time) -> RGBA bytes."""
     t = job
     st = G["fig"]
-    fields, track, base, res = G["fields"], G["track"], G["base"], G["res"]
+    fields, track, base = G["fields"], G["track"], G["base"]
+    res = G["res_of"](t)
     s = fields.step_of(t)
     clat, clon = track.at(s)
     proj = frame_proj(clat, clon)
 
     # Satellite at full resolution
-    X, Y = G["grid_full"]
+    X, Y = (g * res for g in G["grid_full"])
     lon, lat = proj(X, Y, inverse=True)
     sat = base.sample(lat, lon) * SAT_BRIGHTNESS
 
     # Temperature on the coarse grid, upsampled
-    Xc, Yc = G["grid_coarse"]
+    Xc, Yc = (g * res for g in G["grid_coarse"])
     lonc, latc = proj(Xc, Yc, inverse=True)
     tk = fields.temperature(s, latc, lonc)
     rgba = TEMP_CMAP(TEMP_NORM(tk)).astype(np.float32)
@@ -846,7 +854,11 @@ def main():
                     help="target box lat0,lat1,lon0,lon1 (default %(default)s)")
     ap.add_argument("--product", choices=["mean", "det"], default="mean")
     ap.add_argument("--init", help="WM-6 initialization time (default: latest complete run)")
-    ap.add_argument("--view-km", type=float, default=VIEW_KM)
+    ap.add_argument("--view-km", type=float, default=VIEW_KM,
+                    help="frame width, km, at the start and the arrival (default %(default)s)")
+    ap.add_argument("--ocean-view-km", type=float, default=OCEAN_VIEW_KM,
+                    help="frame width, km, mid-trip over the ocean; set equal to --view-km "
+                    "for a fixed zoom (default %(default)s)")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--frames-per-step", type=int, default=6,
                     help="video frames per 3-hourly model step (default %(default)s: 4.8 model "
@@ -919,12 +931,21 @@ def main():
         frame_times = [parse_utc(args.still)]
 
     # ---- basemap: every tile any frame touches ----
-    res = args.view_km * 1000 / FRAME_W
-    fx, fy = pixel_grid(res, coarsen=60)
+    def res_of(t):
+        """m per output pixel at frame time t -- see OCEAN_VIEW_KM."""
+        f = (t - start) / (arrive - start) if arrive > start else 1.0
+        (a0, a1), (b0, b1) = OCEAN_ZOOM_RAMP
+        up = np.clip((f - a0) / (a1 - a0), 0, 1)
+        down = np.clip((f - b0) / (b1 - b0), 0, 1)
+        bump = (0.5 - 0.5 * np.cos(np.pi * up)) * (0.5 + 0.5 * np.cos(np.pi * down))
+        return (args.view_km + (args.ocean_view_km - args.view_km) * bump) * 1000 / FRAME_W
+
+    res = min(res_of(t) for t in frame_times)  # finest, for the tile zoom
+    fx, fy = pixel_grid(1.0, coarsen=60)
     fp_lat, fp_lon = [], []
     for t in frame_times[::max(1, len(frame_times) // 120)] + [frame_times[-1]]:
         la, lo = track.at(fields.step_of(t))
-        lo_, la_ = frame_proj(la, lo)(fx, fy, inverse=True)
+        lo_, la_ = frame_proj(la, lo)(fx * res_of(t), fy * res_of(t), inverse=True)
         fp_lat.append(la_.ravel())
         fp_lon.append(lo_.ravel())
     fp_lat, fp_lon = np.concatenate(fp_lat), np.concatenate(fp_lon)
@@ -938,8 +959,8 @@ def main():
     lon_half = float(np.max(np.abs((fp_lon - lon_ref + 180) % 360 - 180))) + 5
     lines = load_lines((fp_lat.min() - 5, fp_lat.max() + 5), lon_ref, lon_half)
 
-    G.update(args=args, fields=fields, track=track, base=base, res=res, lines=lines,
-             grid_full=pixel_grid(res), grid_coarse=pixel_grid(res, FIELD_COARSEN),
+    G.update(args=args, fields=fields, track=track, base=base, res_of=res_of, lines=lines,
+             grid_full=pixel_grid(1.0), grid_coarse=pixel_grid(1.0, FIELD_COARSEN),
              forecast_zero=fz, arrive_s=arrive_s)
 
     stamp = f"{arrive:%Y%m%d_%H}"

@@ -4,7 +4,8 @@ A 1080x1920 (9:16) MP4 for Facebook/Instagram Reels that **follows an
 arctic airmass** across the North Pacific to the Pacific Northwest and
 Northern Rockies, from WindBorne's WeatherMesh-6 (WM-6). 700 mb
 temperatures below −15 °C are shaded on darkened satellite imagery, and
-the camera rides the air itself instead of sitting on a fixed map. Also
+the camera rides the air itself instead of sitting on a fixed map,
+widening out while the air crosses the ocean. Also
 writes a PNG of the arrival frame for the reel's cover.
 
 Same reel conventions as
@@ -56,7 +57,10 @@ Everything has a default, so `python3 build_reel.py` alone works:
 - `--title` (`Siberian Air|Coming for the PNW`): `|` breaks the line.
 - `--loops` (2): play the whole loop, holds included, this many times
   in the MP4. The copies are joined without re-encoding.
-- `--product mean|det` (mean), `--view-km` (1700), `--fps` (30),
+- `--view-km` (1700) and `--ocean-view-km` (2400): frame width at the
+  start and arrival, and mid-trip over the ocean (see Rendering). Set
+  them equal for a fixed zoom.
+- `--product mean|det` (mean), `--fps` (30),
   `--frames-per-step` (6 frames per 3-hour step), `--hold-start` (1 s),
   `--hold` (2.5 s), `--max-frames` (debug: a sparse preview).
 
@@ -104,6 +108,12 @@ Output: `output/cold_airmass_700mb_<arrival>z.mp4` and `..._cover.png`.
 
 ### Rendering
 
+- **Zoom:** the frame is 1,700 km wide at the start and at arrival, and
+  widens to 2,400 km while the air crosses the Bering Sea and the Gulf of
+  Alaska, so the lows it swirls through and the −15 °C edge's surges
+  stay in view. It eases out over 5–30% of the start-to-arrival trip,
+  holds, and eases back over 70–92% (cosine ramps), so the arrival and
+  cover frame keep the tighter framing. Labels keep their size.
 - **Projection:** a north-up orthographic view centered on the camera,
   re-centered every frame, so the globe turns under the camera. Web
   mercator (the radar reel's) would stretch the ~3,000 km-tall frame by
