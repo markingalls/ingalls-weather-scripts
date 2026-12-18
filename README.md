@@ -107,6 +107,9 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   Halloween, Thanksgiving and the Crunchwrap Crawl race.
 - [`hermiston-station-graphics/`](hermiston-station-graphics/) — monthly
   summary and "This Morning's Low" from the Hermiston station sheet.
+- [`station-rankings-graphic/`](station-rankings-graphic/) — top-10 card
+  ranking places by temperature, rain, wind gusts, snow depth or snowfall,
+  with bars shaded by the repo's color tables, from a small JSON file.
 
 ### Fire
 

@@ -1,0 +1,16 @@
+{
+  "metric": "wind_gust",
+  "title": "Peak Wind Gusts",
+  "subtitle": "Strongest gusts since 06:00 PST · Thursday, December 18",
+  "footer": "SAMPLE DATA · NWS + WSDOT + Tempest",
+  "entries": [
+    {"name": "Rattlesnake Mtn", "detail": "PNNL · 14:20 PST", "value": 71},
+    {"name": "Wallula Gap", "detail": "WSDOT · 13:05 PST", "value": 62},
+    {"name": "Tri-Cities", "detail": "Average of 3 · 13:50 PST", "value": 54},
+    {"name": "Hermiston", "detail": "Tempest · 12:41 PST", "value": 52},
+    {"name": "Walla Walla", "detail": "NWS · 13:53 PST", "value": 49},
+    {"name": "Pendleton", "detail": "NWS · 12:56 PST", "value": 47},
+    {"name": "Moses Lake", "detail": "NWS · 15:12 PST", "value": 44},
+    {"name": "Yakima", "detail": "NWS · 14:56 PST", "value": 38}
+  ]
+}

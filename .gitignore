@@ -379,3 +379,5 @@ ecmwf-run-comparison/output/*.png
 # per-event inputs and outputs, not source (the example JSON is tracked).
 model-quad-square/input/*.png
 model-quad-square/output/*.png
+# station-rankings-graphic: rendered cards are outputs, not source.
+station-rankings-graphic/output/
