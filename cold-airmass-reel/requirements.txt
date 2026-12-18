@@ -1,0 +1,10 @@
+matplotlib
+numpy
+scipy
+requests
+Pillow
+pyproj
+zarr
+remotezip
+numcodecs
+imageio-ffmpeg

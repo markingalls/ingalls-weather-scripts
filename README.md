@@ -131,6 +131,9 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   airport reachable from PSC with zero or one layover.
 - [`low-tracking-radar-loop/`](low-tracking-radar-loop/) — storm-following
   NEXRAD radar loop reel (1080x1920 MP4).
+- [`cold-airmass-reel/`](cold-airmass-reel/) — reel (1080x1920 MP4) that
+  follows an arctic airmass to the PNW along WM-6 700 mb back-trajectories,
+  shading 700 mb temps below −15 °C.
 
 ## Shared resources
 
