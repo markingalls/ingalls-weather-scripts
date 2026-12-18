@@ -54,6 +54,8 @@ Everything has a default, so `python3 build_reel.py` alone works:
 - `--box lat0,lat1,lon0,lon1`: target box (default 42–50 N, 123–108 W:
   WA, OR, ID, western MT).
 - `--title` (`Siberian Air|Coming for the PNW`): `|` breaks the line.
+- `--loops` (2): play the whole loop, holds included, this many times
+  in the MP4. The copies are joined without re-encoding.
 - `--product mean|det` (mean), `--view-km` (1700), `--fps` (30),
   `--frames-per-step` (6 frames per 3-hour step), `--hold-start` (1 s),
   `--hold` (2.5 s), `--max-frames` (debug: a sparse preview).
@@ -132,4 +134,5 @@ Output: `output/cold_airmass_700mb_<arrival>z.mp4` and `..._cover.png`.
   Regions (SIBERIA, BERING SEA, GULF OF ALASKA, PACIFIC OCEAN) are
   spaced caps with no box. There are no state or province names. Labels
   fade where they'd overlap the header, as in the radar reel.
-- Encoded H.264 / yuv420p / faststart at CRF 21, 30 fps.
+- Encoded H.264 / yuv420p / faststart at CRF 21, 30 fps, then repeated
+  `--loops` times with ffmpeg's concat demuxer (stream copy).

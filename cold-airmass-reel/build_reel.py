@@ -813,6 +813,22 @@ def render_frame(job):
 # Main
 # =====================================================================
 
+def repeat_mp4(path, times):
+    """Play the encoded loop `times` times back to back: ffmpeg's concat
+    demuxer with stream copy, so no re-encode and no quality loss."""
+    import imageio_ffmpeg
+    lst = path + ".concat.txt"
+    tmp = path[:-4] + ".tmp.mp4"
+    with open(lst, "w") as fh:
+        fh.write(f"file '{os.path.basename(path)}'\n" * times)
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "concat",
+                    "-safe", "0", "-i", lst, "-c", "copy", "-movflags", "+faststart", tmp],
+                   check=True, cwd=os.path.dirname(path))
+    os.replace(tmp, path)
+    os.remove(lst)
+    log(f"  looped x{times}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--title", default="Siberian Air|Coming for the PNW",
@@ -837,6 +853,9 @@ def main():
                     "days per 10 s at 30 fps)")
     ap.add_argument("--hold-start", type=float, default=1.0)
     ap.add_argument("--hold", type=float, default=2.5, help="seconds to hold the final frame")
+    ap.add_argument("--loops", type=int, default=2,
+                    help="play the whole loop (holds included) this many times in the MP4 "
+                    "(default %(default)s)")
     ap.add_argument("--max-frames", type=int, help="debug: render only every Nth frame "
                     "so the total is about this many")
     ap.add_argument("--still", help="debug: render one PNG at this UTC time and stop")
@@ -957,6 +976,8 @@ def main():
                 log(f"  frame {i}/{len(frame_times)}  {frame_times[i]:%m-%d %H:%M}Z")
     proc.stdin.close()
     proc.wait()
+    if args.loops > 1:
+        repeat_mp4(out_mp4, args.loops)
     log(f"saved {out_mp4}")
     log(f"saved {out_png}")
 
