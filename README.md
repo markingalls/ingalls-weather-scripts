@@ -41,6 +41,10 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   the Hermiston Tempest station (temperature, wind, pressure, precip).
 - [`droplet/image-hit-stats/`](droplet/image-hit-stats/) — self-hosted hit counts for
   everything served from `images.ingallswx.com`.
+- [`droplet/geocaching-dashboards/`](droplet/geocaching-dashboards/) — Geocaching
+  Logbook (year in review) and Lifetime Stats (records and QTH grid map),
+  plus a landing page; drawn in the visitor's browser from their own Pocket
+  Query, so the droplet only serves the scripts.
 
 ### Forecast maps
 
