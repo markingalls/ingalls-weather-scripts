@@ -876,8 +876,7 @@
   // ---------- landing page ----------
   function initLanding(root) {
     injectCss();
-    root.classList.add("gcw");
-    applyTheme([root]);
+    root.classList.add("gcw");   // always light: no dark mode on the landing page
     var lb = root.getAttribute("data-logbook-url") || "#", lt = root.getAttribute("data-lifetime-url") || "#";
     root.innerHTML =
       '<div class="gcw-top"><div class="gcw-titles"><h2 class="gcw-title">Geocaching Dashboards</h2>' +

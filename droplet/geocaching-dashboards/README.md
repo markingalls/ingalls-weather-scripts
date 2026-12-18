@@ -11,7 +11,7 @@ repo, which this replaces:
 - **Lifetime Stats** (`widget-lifetime.html`): lifetime records and a
   Maidenhead (QTH) grid map. From `lifetime_stats.html` v2.x.6 on that repo's
   unmerged `Lifetime-Stats` branch.
-- **Landing page** (`widget-landing.html`): links to the two.
+- **Landing page** (`widget-landing.html`): links to the two. Always light (no dark mode).
 
 Unlike the Tempest and 850 mb charts there's no server side at all. The
 visitor picks their Pocket Query (.zip or .gpx) and their browser does the
