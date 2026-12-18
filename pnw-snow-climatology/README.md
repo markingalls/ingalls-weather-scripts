@@ -1,11 +1,11 @@
 # Pacific Northwest Snow Climatology Maps
 
-Gridded snow climatology maps of WA/OR/ID and the visible parts of neighboring states and provinces, both built from ACIS daily station records spread onto the same ~3 km terrain grid: the date by which half of winters have seen their first measurable snowfall, and the percent of Thanksgivings that had snow.
+Gridded snow climatology maps of WA/OR/ID and the visible parts of neighboring states and provinces, both built from ACIS daily station records spread onto the same ~3 km terrain grid: the date by which half of winters have seen their first measurable snowfall, and the percent of Thanksgivings and Christmases that had snow.
 
 | Graphic | Scripts |
 |---|---|
 | [First snowfall date](#first-snowfall-date) | `build_first_snowfall_map.py`, `fetch_first_snowfall.py` |
-| [Thanksgiving snow](#thanksgiving-snow) | `build_thanksgiving_snow_map.py`, `fetch_thanksgiving_snow.py` |
+| [Holiday snow: Thanksgiving & White Christmas](#holiday-snow-thanksgiving--white-christmas) | `build_holiday_snow_map.py`, `fetch_holiday_snow.py` |
 
 One `bash setup.sh` and `requirements.txt` cover every script here.
 
@@ -20,8 +20,8 @@ station data (the backend
 behind xmACIS / SC-ACIS: NWS COOP, first-order airport, CoCoRaHS, and
 GHCN-fed Canadian daily records) and spread onto a ~3 km terrain grid.
 
-It's the same style, domain, gridding, borders, and labels as
-[`build_thanksgiving_snow_map.py`](build_thanksgiving_snow_map.py).
+It's the same style, domain, gridding, borders, and labels as the
+holiday maps ([`build_holiday_snow_map.py`](build_holiday_snow_map.py)).
 
 ### Files
 
@@ -97,7 +97,7 @@ python3 build_first_snowfall_map.py --min-seasons 30   # stricter station filter
   there read "Rare" instead of a date. Where snow falls in 30–50% of
   winters, the half-of-winters date never arrives, so the date shown is
   the median first date among the winters that did have snow.
-- **Gridding** is the Thanksgiving map's terrain-aware method, run twice:
+- **Gridding** is the holiday maps' terrain-aware method, run twice:
   1. The 50% first-snow day (days after July 1) is gridded from the
      non-Rare stations. The elevation slope is clamped so first snow can
      only come *earlier* with height, by at most 120 days per 1,000 m. It's
@@ -121,8 +121,8 @@ python3 build_first_snowfall_map.py --min-seasons 30   # stricter station filter
   read from the nearest grid cell, so it matches the shading.
   Tri-Cities is one label at the centroid of Kennewick, Pasco and
   Richland, averaging all three.
-- **Colors** run early to late with the same palette as the Thanksgiving
-  map: magenta for first snow before October through pale blue for
+- **Colors** run early to late with the same palette as the holiday
+  maps: magenta for first snow before October through pale blue for
   mid-January or later. "Snowier" reads the same way on both maps. The
   bins are fixed half-month steps.
 - **COOP observation time.** Most COOP observers read their gauges around
@@ -133,32 +133,35 @@ python3 build_first_snowfall_map.py --min-seasons 30   # stricter station filter
   the WA/BC duplicate line is trimmed and the offshore state-waters lines
   are dropped.
 
-## Thanksgiving snow
+## Holiday snow: Thanksgiving & White Christmas
 
 A styled, gridded map of the Pacific Northwest shaded by the percent of
-Thanksgivings that had snow. It covers WA/OR/ID plus the parts of BC, AB,
+Thanksgivings or Christmases (`--holiday thanksgiving|christmas`) that
+had snow. Both holidays share one fetch script and one map builder; only
+the date and the wording change. It covers WA/OR/ID plus the parts of BC, AB,
 MT, WY, UT, NV, and CA that are visible in the frame. It's built from every ACIS station's
 own period of record (the backend behind xmACIS / SC-ACIS: NWS COOP,
 first-order airport, CoCoRaHS, and SNOTEL daily records) and spread onto a
 ~3 km terrain grid. Major cities are labeled with the repo's standard
 value-at-location style.
 
-Two versions, picked with `--metric`:
+Two versions of each, picked with `--metric`:
 
-- **`snowfall`** (default) — measurable snow *fell* on Thanksgiving Day
-  (daily snowfall ≥ 0.1"; a trace doesn't count).
-- **`depth`** — a "white Thanksgiving": snow *on the ground* Thanksgiving
-  morning (snow depth ≥ 1").
+- **`snowfall`** (Thanksgiving's default) — measurable snow *fell* on the
+  day (daily snowfall ≥ 0.1"; a trace doesn't count).
+- **`depth`** (Christmas's default) — snow *on the ground* that morning
+  (snow depth ≥ 1"). For Christmas this is NOAA's "white Christmas"
+  definition, and the map is titled "White Christmas Climatology".
 
 ### Files
 
-- `fetch_thanksgiving_snow.py` — pulls every Thanksgiving's snowfall and snow
-  depth for every ACIS station in the map's bounding box (the frame plus
-  1° of padding), 1890–the most recent
-  Thanksgiving, and writes `output/thanksgiving_snow.json`. One
-  `MultiStnData` call per year; takes several minutes. Only needs
-  re-running once a year, after a new Thanksgiving.
-- `build_thanksgiving_snow_map.py` — computes each station's percentage from that JSON,
+- `fetch_holiday_snow.py --holiday <name>` — pulls every year's snowfall
+  and snow depth on that holiday for every ACIS station in the map's
+  bounding box (the frame plus 1° of padding), 1890–the most recent
+  holiday, and writes `output/<holiday>_snow.json`. One `MultiStnData`
+  call per year; takes several minutes. Only needs re-running once a
+  year, after the holiday. Holiday dates are in its `HOLIDAYS` table.
+- `build_holiday_snow_map.py --holiday <name>` — computes each station's percentage from that JSON,
   grids it against terrain, and renders the map (~10 s). No network access
   needed: the terrain grid is cached in
   [`../maps/pnw_terrain_3km.npz`](../maps/) (ETOPO 2022, same file as
@@ -173,37 +176,48 @@ Ingalls Weather logo (top-right inside the frame) in
 ### Usage
 
 ```bash
-bash setup.sh                         # first time / fresh environment only
-python3 fetch_thanksgiving_snow.py          # once (several minutes)
-python3 build_thanksgiving_snow_map.py                  # measurable snowfall
-python3 build_thanksgiving_snow_map.py --metric depth   # snow on the ground
-python3 build_thanksgiving_snow_map.py --min-years 30   # stricter station filter
+bash setup.sh                                           # first time / fresh environment only
+
+# Thanksgiving
+python3 fetch_holiday_snow.py --holiday thanksgiving    # once a year (several minutes)
+python3 build_holiday_snow_map.py                       # measurable snowfall
+python3 build_holiday_snow_map.py --metric depth        # snow on the ground
+
+# White Christmas
+python3 fetch_holiday_snow.py --holiday christmas       # once a year (several minutes)
+python3 build_holiday_snow_map.py --holiday christmas   # snow on the ground (white Christmas)
+python3 build_holiday_snow_map.py --holiday christmas --metric snowfall
+
+python3 build_holiday_snow_map.py --min-years 30        # stricter station filter
 ```
 
-Output: `output/thanksgiving_snow_<metric>.png`.
+`--holiday` defaults to `thanksgiving`. Output:
+`output/<holiday>_snow_<metric>.png`.
 
 ### Methodology notes
 
+- **Christmas** is December 25 every year.
 - **Thanksgiving date** follows the actual US holiday each year: the 4th
   Thursday of November from 1942 on; the second-to-last Thursday for
   1939–1941 (Roosevelt's "Franksgiving" — the federal date, used for all
   three states even though Idaho kept the old date); and the last
   Thursday of November before that.
-- **Period of record is per station.** Each station uses every Thanksgiving
+- **Period of record is per station.** Each station uses every holiday
   that station has a valid reading for. Missing years are left out of both
   the numerator and denominator, not counted as "no snow." Stations with
-  fewer than `--min-years` valid Thanksgivings (default 20) aren't
+  fewer than `--min-years` valid holidays (default 20) aren't
   used. This means stations aren't all from the same years: a long-running
   COOP site spans 1890s–present, while a SNOTEL site may only cover the
   last ~30 years. The subtitle's year range is the overall span.
 - **What doesn't count:** a trace reading counts as no snow. A value ACIS
   flags as accumulated over several days (e.g. `1.0A`) or as part of a
   later total (`S`) is treated as missing, because it can't be pinned to
-  Thanksgiving itself.
+  the holiday itself.
 - **COOP observation time.** Most COOP observers read their gauges once
   a day around 7 AM, and ACIS files that reading under the observation
-  date. So a COOP "Thanksgiving" value is really the 24 hours ending
-  Thanksgiving morning. First-order airport stations report true calendar
+  date. So a COOP holiday snowfall value is really the 24 hours ending
+  that morning. Snow depth is a morning reading too, which is exactly
+  what "white Christmas morning" means. First-order airport stations report true calendar
   days. This is the standard caveat for any COOP-based single-day
   climatology.
 - **Labels** follow the repo's default value-at-location convention
@@ -223,12 +237,12 @@ Output: `output/thanksgiving_snow_<metric>.png`.
   sites measure snow depth but not daily snowfall, so high-elevation
   SNOTEL sites (often 100%) appear only on the `depth` map.
 - **Color bins are fixed** (`PCT_BINS` / `PCT_COLORS`), not rescaled per
-  map, so a shade means the same percentage on both versions. Under 1%
+  map, so a shade means the same percentage on every holiday and metric. Under 1%
   gets its own tan so "essentially never" stands apart from "rarely." The
   colorbar uses equal-width blocks rather than a proportional scale, since
   the bins are uneven and most stations sit at the low end.
-- **Gridding** (`grid_climatology()` in `build_thanksgiving_snow_map.py`) is a
-  much-simplified PRISM-style approach. Thanksgiving snow odds depend
+- **Gridding** (`grid_climatology()` in `build_holiday_snow_map.py`) is a
+  much-simplified PRISM-style approach. Holiday snow odds depend
   mostly on elevation, which changes faster than the station spacing in
   the Cascades, Blues, and central Idaho, so plain distance interpolation
   would smear valley and pass stations together. Instead:
@@ -264,6 +278,6 @@ Output: `output/thanksgiving_snow_<metric>.png`.
   pull. Canadian stations come through ACIS's GHCN-Daily feed (ECCC and
   CoCoRaHS-Canada sites), so BC/AB coverage is thinner. Land more than
   60 km from every qualifying station is left as muted, unshaded land
-  rather than extrapolated, so any gaps read as "no data," not "0%." The
-  BC/AB numbers use the US Thanksgiving date: they show snow odds on that
+  rather than extrapolated, so any gaps read as "no data," not "0%." On the
+  Thanksgiving map, BC/AB numbers use the US Thanksgiving date: they show snow odds on that
   late-November day, not on Canadian Thanksgiving, which is in October.
