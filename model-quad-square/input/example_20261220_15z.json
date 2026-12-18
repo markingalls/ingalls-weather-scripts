@@ -1,0 +1,11 @@
+{
+  "image": "quad_IFS_prcp_type_mslp_ctr_tmp_850_ctr_20261218_0000_f063.png",
+  "title": "Snow for much of Washington Sunday morning",
+  "valid": "2026-12-20T15:00Z",
+  "panels": [
+    {"model": "ECMWF", "init": "2026-12-18T00Z", "t850": false},
+    {"model": "RRFS",  "init": "2026-12-18T12Z", "t850": true},
+    {"model": "GFS",   "init": "2026-12-18T12Z", "t850": false},
+    {"model": "RDPS",  "init": "2026-12-18T06Z", "t850": true}
+  ]
+}

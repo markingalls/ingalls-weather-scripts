@@ -63,6 +63,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   anomalies.
 - [`ecmwf-run-comparison/`](ecmwf-run-comparison/) — successive ECMWF runs
   side by side for one valid time, from SatelliteWx screenshots.
+- [`model-quad-square/`](model-quad-square/) — a SatelliteWx four-model
+  quad re-laid out as a square posting graphic.
 
 ### Observations and analysis
 

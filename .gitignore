@@ -373,3 +373,9 @@ fire-maps/output/*.png
 # are per-event inputs and outputs, not source.
 ecmwf-run-comparison/input/*.png
 ecmwf-run-comparison/output/*.png
+
+# --- model-quad-square ---
+# The SatelliteWx quad screenshots in input/ and the rendered graphic are
+# per-event inputs and outputs, not source (the example JSON is tracked).
+model-quad-square/input/*.png
+model-quad-square/output/*.png
