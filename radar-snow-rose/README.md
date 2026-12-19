@@ -5,7 +5,7 @@ eight 45° sectors around one radar: the square, posting version of the
 compass rose the `radar-snow` skill draws. You give it a small JSON file
 with the skill's numbers.
 
-Each wedge shows `F` (freezing level) above `S` (snow level) in ft MSL,
+Each wedge shows `F` (freezing level, bold) above `S` (snow level) in ft MSL,
 shaded by the skill's confidence: **Clean** (green), **Low confidence**
 (amber), **No usable data** (gray). The legend lists only the ones used.
 
@@ -40,9 +40,9 @@ python build_graphic.py my.json -o rose.png
 | Key | Default | |
 |---|---|---|
 | `site` | (required) | radar ID, shown in the center and the kicker |
-| `place` | none | added to the kicker (`RADAR · KPDT · PENDLETON, OR`) |
+| `place` | none | added to the kicker (`KPDT · PENDLETON, OR`) |
 | `date`, `time` | none | subtitle `date · time`; `time` also goes under the site in the center. Volume scan start time, local, 24-hour, with the skill's zone label (`11:16 PT`) |
-| `title` | `Snow & Freezing Levels` | big title |
+| `title` | `Radar derived snow & freezing levels` | big title |
 | `subtitle`, `kicker` | built from the above | override either line |
 | `footer` | `NEXRAD dual-pol correlation coefficient` | bottom left: source; `SAMPLE DATA` when made up |
 | `caption` | `F freezing level · S snow level · ft MSL` | bottom right |

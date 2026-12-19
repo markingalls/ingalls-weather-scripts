@@ -115,10 +115,10 @@ def main():
     else:
         print(f"NOTE: no logo at {LOGO_PATH} -- skipping it.")
     site = d["site"].upper()
-    kicker = d.get("kicker", f"RADAR · {site}" + (f" · {d['place'].upper()}" if d.get("place") else ""))
+    kicker = d.get("kicker", site + (f" · {d['place'].upper()}" if d.get("place") else ""))
     ax.text(tx, 70, kicker, fontproperties=f_semi, fontsize=13, color=KICKER, va="center")
-    ax.text(tx, 112, d.get("title", "Snow & Freezing Levels"), fontproperties=f_bold,
-            fontsize=33, color=INK, va="center")
+    ax.text(tx, 112, d.get("title", "Radar derived snow & freezing levels"), fontproperties=f_bold,
+            fontsize=28, color=INK, va="center")
     subtitle = d.get("subtitle") or " · ".join(x for x in (d.get("date"), d.get("time")) if x)
     if subtitle:
         ax.text(tx, 154, subtitle, fontproperties=f_reg, fontsize=14,
@@ -145,7 +145,7 @@ def main():
         for dy, letter, key in ((-24, "F", "f"), (24, "S", "s")):
             val = fmt_height(s.get(key))
             numeric = bool(re.match(r"[≤≥]?\d", val))
-            ax.text(x, y + dy, f"{letter} {val}", fontproperties=f_bold if numeric else f_semi,
+            ax.text(x, y + dy, f"{letter} {val}", fontproperties=(f_bold if key == "f" else f_reg) if numeric else f_semi,
                     fontsize=25 if numeric else 19, color=ink, ha="center", va="center", zorder=3)
 
     # center: site and scan time
