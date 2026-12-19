@@ -85,6 +85,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   (Cascades, Blue Mountains, Oregon Cascades presets) from a small JSON file.
 - [`snow-level-chart/`](snow-level-chart/) — 5-day WM-6 snow level chart
   for a pass or ski area.
+- [`radar-snow-rose/`](radar-snow-rose/) — square compass rose of snow
+  level and freezing level around a radar, from the `radar-snow` skill.
 - [`i84-snow-depth-map/`](i84-snow-depth-map/) — Northeast Oregon snow
   depth along I-84 from SNODAS plus station reports.
 - [`pnw-snowpack-chart/`](pnw-snowpack-chart/) — water-year SWE against the

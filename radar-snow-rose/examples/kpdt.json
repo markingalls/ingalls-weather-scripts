@@ -1,0 +1,17 @@
+{
+  "site": "KPDT",
+  "place": "Pendleton, OR",
+  "date": "Saturday, December 19",
+  "time": "11:16 PT",
+  "footer": "NEXRAD KPDT dual-pol correlation coefficient · 4 tilts",
+  "sectors": [
+    {"f": 4800, "s": 2900, "status": "clean"},
+    {"f": 4800, "s": 2400, "status": "clean"},
+    {"f": 4200, "s": 2200, "status": "low"},
+    {"f": 4400, "s": "<=2300", "status": "low"},
+    {"f": 4400, "s": "<=2700", "status": "low"},
+    {"f": 4400, "s": 2600, "status": "clean"},
+    {"f": 4900, "s": 2700, "status": "clean"},
+    {"f": 4400, "s": 2400, "status": "clean"}
+  ]
+}

@@ -387,3 +387,5 @@ model-quad-square/input/*.png
 model-quad-square/output/*.png
 # station-rankings-graphic: rendered cards are outputs, not source.
 station-rankings-graphic/output/
+# radar-snow-rose: rendered cards are outputs, not source.
+radar-snow-rose/output/

@@ -1,0 +1,17 @@
+{
+  "site": "KOTX",
+  "place": "Spokane, WA",
+  "date": "Saturday, December 19",
+  "time": "14:23 PT",
+  "footer": "SAMPLE DATA · shows every flag",
+  "sectors": [
+    {"f": 3900, "s": 2600, "status": "clean"},
+    {"f": ">=4200", "s": 2800, "status": "low"},
+    {"flag": "no snow", "status": "none"},
+    {"f": 3600, "s": "cluttered", "status": "low"},
+    {"flag": "too cluttered", "status": "none"},
+    {"flag": "no precip", "status": "none"},
+    {"f": "no data", "s": "no data", "status": "none"},
+    {"f": 3800, "s": 2500, "status": "clean"}
+  ]
+}
