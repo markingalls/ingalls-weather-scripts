@@ -305,6 +305,11 @@ pass-snow-graphic/output/
 i84-snow-depth-map/data/
 i84-snow-depth-map/output/*.png
 
+# --- columbia-basin-snow-depth ---
+# Same as i84-snow-depth-map: live data and rendered PNGs aren't source.
+columbia-basin-snow-depth/data/
+columbia-basin-snow-depth/output/*.png
+
 # --- wm6-synoptic-maps ---
 # Every build_*.py fetches its WM-6 fields live; output/ only holds saved
 # snapshots (snapshot_<map>_*.npz) for a --file re-render and the rendered

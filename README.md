@@ -87,6 +87,9 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   for a pass or ski area.
 - [`i84-snow-depth-map/`](i84-snow-depth-map/) — Northeast Oregon snow
   depth along I-84 from SNODAS plus station reports.
+- [`columbia-basin-snow-depth/`](columbia-basin-snow-depth/) — Columbia
+  Basin snow depth on the current-temperature map's frame and towns, built
+  like the I-84 map with hand-entered observer reports favored.
 - [`pnw-snowpack-chart/`](pnw-snowpack-chart/) — water-year SWE against the
   median, plus a Washington + North Idaho percent-of-median station map.
 

@@ -1,0 +1,10 @@
+matplotlib
+cartopy
+shapely
+Pillow
+numpy
+scipy
+requests
+herbie-data
+cfgrib
+eccodes
