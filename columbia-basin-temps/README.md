@@ -6,8 +6,8 @@ North Bend, WA down to the Baker City, OR corridor). Supersedes the old
 `columbia-basin-wm6-temps/` (WM-6 3km-only, high-only) — everything that
 could do is one mode of this script.
 
-Supports four forecast sources, all at full native resolution, and five
-metrics:
+Supports four forecast sources plus the latest observed analysis (RTMA),
+all at full native resolution, and six metrics:
 
 | `--source`     | Model                          | Native resolution | Via |
 |----------------|---------------------------------|--------------------|-----|
@@ -15,6 +15,7 @@ metrics:
 | `hrrr`         | NOAA HRRR CONUS                 | 3 km               | Herbie, from AWS Open Data / NOMADS |
 | `ecmwf-ifs`    | ECMWF IFS                       | 0.25°, 3-hourly steps | Herbie, from ECMWF Open Data |
 | `ecmwf-aifs`   | ECMWF AIFS                      | 0.25°, 6-hourly steps | Herbie, from ECMWF Open Data |
+| `rtma`         | NOAA RTMA / RTMA-RU **analysis** (current conditions, not a forecast) | 2.5 km, hourly / 15-min | Herbie, from AWS Open Data (`noaa-rtma-pds`) |
 
 | `--metric`        | Definition |
 |--------------------|------------|
@@ -22,6 +23,7 @@ metrics:
 | `low`             | Min hourly 2m temp, 2am-9am local time — the pre-dawn window that reliably contains the daily trough. Not a true overnight low spanning midnight into the next morning; see Notes. |
 | `time`            | Temp at one specific local hour, via `--hour H` (0-23). |
 | `fire`            | Peak SPC-style fire weather risk (None/Elevated/Critical/Extreme) over all 24 local hours. `wm6-3km` only -- see Notes and Fire weather below. |
+| `current`         | Latest RTMA 2m temperature analysis -- what it is right now. `rtma` only (and the default with it). See "Current temperatures" below. |
 | `min_rh`          | Lowest 2m relative humidity over all 24 local hours. `wm6-3km` only -- same continuous colormap/colorbar style as `high`/`low`/`time`, just %RH instead of °F/°C. See Notes. |
 
 ## Usage
@@ -35,6 +37,9 @@ python build_map.py --source ecmwf-ifs --metric time --hour 17 --date 2026-07-12
 python build_map.py --source ecmwf-aifs --date 2026-07-12
 python build_map.py --metric fire --date 2026-07-12
 python build_map.py --metric min_rh --date 2026-07-12
+python build_map.py --source rtma                           # current temps, newest RTMA / RTMA-RU
+python build_map.py --source rtma --time "2026-12-20 15:45" # a past analysis (UTC, 24-hour)
+python build_map.py --source rtma --product rtma            # hourly RTMA only
 ```
 
 `wm6-3km` fetches hourly gridded forecasts directly from the WindBorne API
@@ -58,6 +63,42 @@ title reflects the local hour that was actually plotted, not necessarily
 the one requested; a console note explains the substitution when one
 happens. `high`/`low` just reduce over whichever native steps fall in the
 window (so IFS gets ~4-5 samples across the daytime window, AIFS ~2).
+
+### Current temperatures (`--source rtma`)
+
+Maps the newest NOAA RTMA (Real-Time Mesoscale Analysis) 2m temperature
+over the full domain -- an observation-based analysis, not a forecast. No
+API key: Herbie pulls just the `TMP:2 m above ground` record from NOAA's
+`noaa-rtma-pds` AWS bucket. A run takes about 20 seconds.
+
+- **Which analysis:** by default the newest of hourly RTMA or the
+  15-minute Rapid Update (RTMA-RU), walking back in 15-minute steps up to
+  4 hours (`select_rtma()`, same logic as
+  [`../blue-mountains-downslope-map/`](../blue-mountains-downslope-map/)).
+  Hourly RTMA wins a tie. `--time "YYYY-MM-DD HH:MM"` (UTC, 24-hour) picks
+  a specific analysis; `--product rtma|rtma_ru` restricts to one.
+- **Title/subtitle:** "Current Temperatures", then the product and valid
+  time in local and UTC 24-hour time (e.g. `Sunday 2026-12-20 07:45 PST
+  (15:45z)`).
+- **Labels** use the default Ingalls Weather value-at-a-location style
+  (`draw_value_label()`; see the repo's CLAUDE.md): no dot, name centered
+  on the point on a 50% black box, temperature in bold just above. Values
+  come from the nearest **native** RTMA grid point, not the resampled
+  display raster. Because those labels are bigger, `CURRENT_LABELS` is a
+  thinned, well-spaced subset of `CITIES` with Kennewick/Pasco/Richland
+  merged into one averaged "Tri-Cities" label; the dropped towns are
+  listed in the comment above it. Each entry has a `nudge_pt` to shift a
+  crowded label up/down. The console prints every label's value.
+- Same fixed color table, colorbar, borders, highways and logo as the
+  forecast metrics; the raster is drawn with bilinear smoothing so RTMA's
+  2.5 km detail doesn't stair-step.
+- Output: `output/columbia_basin_rtma_current_<YYYYMMDD_HHMM>z.png`.
+- `--file` works here too: an npz with the *native* `lat`/`lon`/`temp_k`
+  plus `meta_kind="valid"`, `meta_value` (ISO UTC valid time) and
+  optionally `meta_model` (`rtma` or `rtma_ru`).
+
+The forecast metrics (`high`/`low`/`time`) still use the older dot +
+side-label city style sampled from the resampled grid.
 
 ### Fire weather (`--metric fire`)
 
