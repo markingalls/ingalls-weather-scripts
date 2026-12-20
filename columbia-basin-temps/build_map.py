@@ -344,10 +344,16 @@ CURRENT_DOMAIN = {
 # Labels for --metric current, in the default Ingalls Weather "value at a
 # location" style (see CLAUDE.md / draw_value_label()): no dot, the name
 # centered on the town, the temperature in bigger bold type just above it.
-# The number is the latest airport observation (METAR, via
-# aviationweather.gov) closest to the RTMA analysis time -- the RTMA only
-# supplies the color shading. Where no recent ob exists the label shows
-# the name only.
+# The number is the station observation closest to the RTMA analysis time
+# -- the RTMA only supplies the color shading. Airports (METAR, via
+# aviationweather.gov) wherever one reports; Othello, Goldendale and
+# Enterprise have no reporting airport, so they use the nearest good
+# non-airport station from the NWS API (api.weather.gov, MADIS-fed):
+#   Othello    TOTHE  Othello (MesoWest), 4 km NE of town, 1,087 ft
+#   Goldendale E0859  Centerville (CWOP), 12 km W, 1,585 ft (town ~1,630)
+#   Enterprise PC557  Hurricane (MesoWest), 1 km N, 3,735 ft (town ~3,760)
+# (Joseph State Airport, KJSY, is a METAR site but hasn't been reporting.)
+# Where no recent ob exists the label shows the name only.
 #
 # (name, label lon, label lat, [airport ids], nudge_pt). Several ids are
 # averaged (Tri-Cities = Pasco + Richland airports). nudge_pt moves the
@@ -361,8 +367,11 @@ CURRENT_LABELS = [
     ("Ellensburg", -120.5478, 46.9965, ["KELN"], 0),
     ("Yakima", -120.5059, 46.6021, ["KYKM"], 0),
     ("Sunnyside", -120.0081, 46.3237, ["K1S5"], 0),
-    ("The Dalles", -121.1787, 45.5946, ["KDLS"], 0),
+    ("The Dalles", -121.1787, 45.5946, ["KDLS"], -6),
     ("Moses Lake", -119.2781, 47.1301, ["KMWH"], 0),
+    ("Othello", -119.1753, 46.8257, ["TOTHE"], 0),
+    ("Goldendale", -120.8217, 45.8207, ["E0859"], 10),  # nudged up, clear of The Dalles
+    ("Enterprise", -117.2788, 45.4265, ["PC557"], 0),
     ("Tri-Cities", -119.1741, 46.2455, ["KPSC", "KRLD"], 0),
     ("Hermiston", -119.2895, 45.8404, ["KHRI"], 0),
     ("Pendleton", -118.7879, 45.6721, ["KPDT"], -14),  # nudged down, clear of Hermiston
@@ -374,6 +383,8 @@ CURRENT_LABELS = [
     ("Lewiston", -117.0177, 46.4165, ["KLWS"], 0),
 ]
 METAR_API = "https://aviationweather.gov/api/data/metar"
+NWS_API = "https://api.weather.gov"
+NWS_HEADERS = {"User-Agent": "weather-map-script", "Accept": "application/geo+json"}
 # An ob counts for the analysis if it's within this many minutes of the
 # RTMA valid time (most sites report hourly; AWOS every 20 min or so).
 METAR_MAX_OFFSET_MIN = 45
@@ -881,10 +892,11 @@ def use_current_domain():
     BASEMAP_CACHE_TAG = "overlay_current"
 
 
-def fetch_airport_obs(station_ids, valid):
-    """{id: (temp_c, ob_time_utc)} -- each station's METAR closest to the
-    naive-UTC `valid`, within METAR_MAX_OFFSET_MIN. Stations without one
-    are left out."""
+def fetch_station_obs(station_ids, valid):
+    """{id: (temp_c, ob_time_utc)} -- each station's ob closest to the
+    naive-UTC `valid`, within METAR_MAX_OFFSET_MIN: METARs from
+    aviationweather.gov first, then the NWS API for any id still missing
+    (non-airport stations). Stations without one are left out."""
     valid = valid.replace(tzinfo=timezone.utc)
     resp = requests.get(METAR_API, params={
         "ids": ",".join(sorted(set(station_ids))), "format": "json", "hours": 3,
@@ -902,6 +914,28 @@ def fetch_airport_obs(station_ids, valid):
             continue
         if m["icaoId"] not in best or off < best[m["icaoId"]][2]:
             best[m["icaoId"]] = (float(m["temp"]), t, off)
+    # Anything METAR didn't cover (non-airport stations, or an airport whose
+    # METAR feed is missing): the NWS API's observation history.
+    for sid in sorted(set(station_ids) - set(best)):
+        try:
+            r = requests.get(f"{NWS_API}/stations/{sid}/observations", headers=NWS_HEADERS, timeout=30, params={
+                "start": (valid - timedelta(minutes=METAR_MAX_OFFSET_MIN)).isoformat(),
+                "end": min(valid + timedelta(minutes=METAR_MAX_OFFSET_MIN),
+                           datetime.now(timezone.utc)).isoformat()})
+            r.raise_for_status()
+            feats = r.json().get("features", [])
+        except requests.RequestException as e:
+            print(f"NOTE: NWS API obs for {sid} failed ({e}).")
+            continue
+        for f in feats:
+            pr = f["properties"]
+            temp = (pr.get("temperature") or {})
+            if temp.get("value") is None or temp.get("qualityControl") in ("X", "Q"):
+                continue
+            t = datetime.fromisoformat(pr["timestamp"])
+            off = abs((t - valid).total_seconds()) / 60
+            if sid not in best or off < best[sid][2]:
+                best[sid] = (float(temp["value"]), t, off)
     return {k: v[:2] for k, v in best.items()}
 
 
@@ -1254,8 +1288,8 @@ def build_map(source, metric, hour, date, output_path, override_path=None, rtma_
         name_font = fm.FontProperties(fname=POPPINS_SEMIBOLD_PATH)
         value_font = fm.FontProperties(fname=POPPINS_BOLD_PATH)
         valid_naive = datetime.fromisoformat(meta["value"].replace("Z", "+00:00")).replace(tzinfo=None)
-        obs = fetch_airport_obs([i for lbl in CURRENT_LABELS for i in lbl[3]], valid_naive)
-        print("Airport obs (METAR closest to the analysis time) vs RTMA at the town:")
+        obs = fetch_station_obs([i for lbl in CURRENT_LABELS for i in lbl[3]], valid_naive)
+        print("Station obs (closest to the analysis time) vs RTMA at the town:")
         for name, lon_c, lat_c, ids, nudge_pt in CURRENT_LABELS:
             got = [obs[i] for i in ids if i in obs]
             rtma_f = k_to_f(sample_native(native_lat, native_lon, native_temp_k, lon_c, lat_c))
@@ -1352,13 +1386,13 @@ def build_map(source, metric, hour, date, output_path, override_path=None, rtma_
              else f"{date.strftime('%A')} {metric_title(metric, display_hour)}")
     fig.text(0.03, 0.975, title, fontsize=22,
               fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    subtitle = (f"Airport obs over {source_label} • {run_str}" if metric == "current"
+    subtitle = (f"Station obs over {source_label} • {run_str}" if metric == "current"
                 else f"{source_label} • {run_str}")
     fig.text(0.03, 0.935, subtitle,
               fontsize=12, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
 
     # Attribution
-    attribution = (f"Airport observations (METAR) over {source_label} analysis"
+    attribution = (f"Airport (METAR) and NWS/MADIS station observations over {source_label} analysis"
                    if metric == "current" else source_label)
     fig.text(0.5, 0.012, f"{attribution} — Ingalls Weather", fontsize=9,
               fontproperties=poppins_reg, color="#8a887e", ha="center", va="bottom")

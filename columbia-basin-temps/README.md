@@ -66,11 +66,13 @@ window (so IFS gets ~4-5 samples across the daytime window, AIFS ~2).
 
 ### Current temperatures (`--source rtma`)
 
-Current temperatures: the numbers are **airport observations** (METAR)
-and the color shading is the newest NOAA RTMA (Real-Time Mesoscale
+Current temperatures: the numbers are **station observations** (airport
+METARs, plus three non-airport stations where no airport reports) and the
+color shading is the newest NOAA RTMA (Real-Time Mesoscale
 Analysis) 2m temperature. No API keys: Herbie pulls just the
 `TMP:2 m above ground` record from NOAA's `noaa-rtma-pds` AWS bucket, and
-the obs come from the aviationweather.gov data API. A run takes about 20
+the obs come from the aviationweather.gov data API (METARs) and the NWS
+API, api.weather.gov (everything else). A run takes about 20
 seconds.
 
 - **Domain:** tighter than the forecast maps (`CURRENT_DOMAIN`): the
@@ -86,9 +88,14 @@ seconds.
   [`../blue-mountains-downslope-map/`](../blue-mountains-downslope-map/)).
   Hourly RTMA wins a tie. `--time "YYYY-MM-DD HH:MM"` (UTC, 24-hour) picks
   a specific analysis; `--product rtma|rtma_ru` restricts to one.
-- **Numbers:** for each label, the METAR closest to the RTMA valid time
-  and within 45 minutes of it (`fetch_airport_obs()`,
-  `METAR_MAX_OFFSET_MIN`). Tri-Cities averages Pasco (KPSC) and Richland
+- **Numbers:** for each label, the ob closest to the RTMA valid time and
+  within 45 minutes of it (`fetch_station_obs()`, `METAR_MAX_OFFSET_MIN`):
+  METAR first, then the NWS API for any id METAR didn't cover. Othello,
+  Goldendale and Enterprise have no reporting airport, so they use the
+  nearest good station at about the town's elevation: Othello `TOTHE`
+  (MesoWest, 4 km), Goldendale `E0859` Centerville (CWOP, 12 km W) and
+  Enterprise `PC557` Hurricane (MesoWest, 1 km). Joseph State Airport
+  (KJSY) is a METAR site but hasn't been reporting. Tri-Cities averages Pasco (KPSC) and Richland
   (KRLD). A label with no ob in that window shows the name only. Many
   AWOS sites report whole °C only, so their °F values step by about 2°.
   The console prints each ob, its local time, and the RTMA value at the
@@ -97,11 +104,12 @@ seconds.
   value-at-a-location style (`draw_value_label()`; see the repo's
   CLAUDE.md): no dot, name centered on the town on a 50% black box,
   temperature in bold just above. Stampede Pass, Wenatchee, Ellensburg,
-  Yakima, Sunnyside, The Dalles, Moses Lake, Tri-Cities, Hermiston,
-  Pendleton (nudged down 14 pt, clear of Hermiston), Lexington, Walla
-  Walla, La Grande, Spokane, Pullman and Lewiston. Airports left out for
+  Yakima, Sunnyside, Goldendale (nudged up 10 pt), The Dalles (down 6
+  pt), Moses Lake, Othello, Tri-Cities, Hermiston, Pendleton (nudged down
+  14 pt, clear of Hermiston), Lexington, Walla Walla, La Grande,
+  Enterprise, Spokane, Pullman and Lewiston. Airports left out for
   crowding a neighbor are listed in the comment above the list.
-- **Title/subtitle:** "Current Temperatures", then "Airport obs over
+- **Title/subtitle:** "Current Temperatures", then "Station obs over
   <RTMA product>" and the valid time in local and UTC 24-hour time.
 - Same fixed color table, colorbar, borders, highways and logo as the
   forecast metrics. The raster is drawn with bilinear smoothing so RTMA's
