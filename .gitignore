@@ -389,3 +389,6 @@ model-quad-square/output/*.png
 station-rankings-graphic/output/
 # radar-snow-rose: rendered cards are outputs, not source.
 radar-snow-rose/output/
+# radar-snow-rose: runs/ holds the values from each radar-snow run --
+# per-event data, not source.
+radar-snow-rose/runs/
