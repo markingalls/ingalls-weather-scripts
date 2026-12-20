@@ -4,7 +4,7 @@ Ingalls Weather
 
 Map of snow on the ground across the Columbia Basin, on the same frame and
 label towns as the columbia-basin-temps "current temperatures" map: the
-Cascade east slopes (Stampede Pass, The Dalles) to Spokane, Pullman and
+Cascade east slopes (Snoqualmie Pass, White Pass, The Dalles) to Spokane, Pullman and
 Lewiston, south to the Blue Mountains and the Wallowas. Built the same way
 as i84-snow-depth-map (SNODAS + terrain downscaling + point reports), with
 hand-entered observer reports favored over every other source.
@@ -150,10 +150,12 @@ DEPTH_COLORS = [
 BARE_COLOR = "#e3e1da"
 
 # Labeled points -- the same towns, positions and nudges as the
-# columbia-basin-temps current-temperature map (CURRENT_LABELS there).
+# columbia-basin-temps current-temperature map (CURRENT_LABELS there),
+# except Snoqualmie Pass in place of Stampede Pass, plus White Pass.
 # (name, lon, lat, (dx_pt, dy_pt) nudge of the whole label)
 LABELS = [
-    ("Stampede Pass", -121.3383, 47.2764, (0, 0)),
+    ("Snoqualmie Pass", -121.4137, 47.4245, (0, 0)),
+    ("White Pass", -121.3911, 46.6369, (0, 0)),
     ("Wenatchee", -120.3103, 47.4235, (0, 0)),
     ("Ellensburg", -120.5478, 46.9965, (0, 0)),
     ("Yakima", -120.5059, 46.6021, (0, 0)),
@@ -177,7 +179,8 @@ LABELS = [
 # Hand-entered observer reports (not in any feed). These are favored over
 # every other source:
 #   * they skip QC and count MANUAL_WEIGHT times a feed report,
-#   * feed reports within MANUAL_EXCLUSION_KM of one are dropped,
+#   * feed reports within MANUAL_EXCLUSION_KM and MANUAL_EXCLUSION_ELEV_M
+#     of one are dropped,
 #   * a report tied to a label sets that label's value exactly (several
 #     reports on one label are averaged, e.g. the Tri-Cities).
 # depth: inches, or "T" for a trace (shown as <0.5"). elev_ft: the report's
@@ -193,6 +196,7 @@ MANUAL_REPORTS = [
     ("Kennewick", -119.1372, 46.2112, 0.0, None, "Tri-Cities"),
     ("Stanfield", -119.2167, 45.7804, "T", None, None),
     ("Pendleton", -118.7886, 45.6721, 1.5, None, "Pendleton"),
+    ("Athena", -118.4905, 45.8118, 0.5, None, None),
     ("Ione", -119.8256, 45.5004, 1.0, None, None),
     ("Heppner", -119.5578, 45.3532, 2.75, None, None),
     ("Lonerock", -119.8828, 45.0893, 2.5, None, None),
@@ -204,10 +208,15 @@ MANUAL_REPORTS = [
     ("Ellensburg", -120.5478, 46.9965, 2.0, None, "Ellensburg"),
     ("East Wenatchee", -120.2931, 47.4157, 0.5, None, "Wenatchee"),
     ("Spokane", -117.4260, 47.6588, "T", None, "Spokane"),
+    ("White Salmon", -121.4865, 45.7500, 8.0, 2000, None),
+    ("White Pass base", -121.3911, 46.6369, 25.0, 4500, "White Pass"),
+    ("White Pass summit", -121.4045, 46.6265, 65.0, 6500, None),
+    ("Snoqualmie base", -121.4137, 47.4245, 27.0, 3000, "Snoqualmie Pass"),
 ]
 TRACE_IN = 0.05
 MANUAL_WEIGHT = 4.0
 MANUAL_EXCLUSION_KM = 3.0
+MANUAL_EXCLUSION_ELEV_M = 150.0  # ...and within this much elevation (keeps upper-mountain sites)
 
 NAME_FONTSIZE = 12.5
 VALUE_FONTSIZE = 20
@@ -425,8 +434,13 @@ def build_map(title, output_path):
                                depth_in=TRACE_IN if trace else float(depth), trace=trace, label=label,
                                time_utc=t.isoformat(), source="Manual", network="Observer report"))
     # Observer reports win: drop feed reports right on top of one.
-    displaced = [o for o in obs if any(km_between(o["lon"], o["lat"], m["lon"], m["lat"]) < MANUAL_EXCLUSION_KM
-                                       for m in manual_obs)]
+    def elev_m(o):
+        if o.get("elev_ft") is not None:
+            return o["elev_ft"] / 3.28084
+        return float(an.fine_at(dem, o["lon"], o["lat"]))
+    displaced = [o for o in obs if any(
+        km_between(o["lon"], o["lat"], m["lon"], m["lat"]) < MANUAL_EXCLUSION_KM
+        and abs(elev_m(o) - elev_m(m)) < MANUAL_EXCLUSION_ELEV_M for m in manual_obs)]
     obs = [o for o in obs if o not in displaced] + manual_obs
     for o in displaced:
         print(f"Feed report displaced by an observer report: {o['source']} {o['name']} {o['depth_in']:.1f}\"")

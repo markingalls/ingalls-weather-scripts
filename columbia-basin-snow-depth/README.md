@@ -1,9 +1,9 @@
 # Columbia Basin Snow Depth Map
 
 Map of **snow on the ground** across the Columbia Basin. It uses the same
-frame and label towns as the `columbia-basin-temps` current-temperature map:
-Stampede Pass and The Dalles on the west, Spokane, Pullman and Lewiston on
-the east, and the Blue Mountains and Wallowas on the south. Title
+frame as the `columbia-basin-temps` current-temperature map: Snoqualmie
+Pass, White Pass and The Dalles on the west, Spokane, Pullman and Lewiston
+on the east, and the Blue Mountains and Wallowas on the south. Title
 "Columbia Basin Snow Depth"; the subtitle is the valid time in PT (24-hour).
 
 It's built exactly like [`i84-snow-depth-map/`](../i84-snow-depth-map/)
@@ -29,7 +29,8 @@ drives the subtitle). These reports are favored over every other source:
 
 - They skip QC and count `MANUAL_WEIGHT` (4×) as much as a feed report in
   the adjustment.
-- Feed reports within `MANUAL_EXCLUSION_KM` (3 km) of one are dropped.
+- Feed reports within `MANUAL_EXCLUSION_KM` (3 km) and 150 m of elevation
+  of one are dropped. Upper-mountain sites next to a base report stay.
 - With `label` set, the report sets that label's value exactly. Several
   reports on one label are averaged (the Tri-Cities is Kennewick, Pasco and
   West Richland).
@@ -40,8 +41,9 @@ Update or remove these before each run. They don't expire on their own.
 
 ## Labels
 
-These are the temperature map's 19 towns and nudges, in the repo default
-style (see `CLAUDE.md`). Label values are:
+These are the temperature map's towns and nudges, with Snoqualmie Pass in
+place of Stampede Pass and White Pass added (set from the base depth),
+in the repo default style (see `CLAUDE.md`). Label values are:
 
 - An observer report, where one is tied to the label: shown as given, a
   trace as `<0.5"`, and 0" as the name only.
