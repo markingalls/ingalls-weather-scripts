@@ -1386,7 +1386,7 @@ def build_map(source, metric, hour, date, output_path, override_path=None, rtma_
              else f"{date.strftime('%A')} {metric_title(metric, display_hour)}")
     fig.text(0.03, 0.975, title, fontsize=22,
               fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    subtitle = (f"Station obs over {source_label} • {run_str}" if metric == "current"
+    subtitle = (run_str if metric == "current"
                 else f"{source_label} • {run_str}")
     fig.text(0.03, 0.935, subtitle,
               fontsize=12, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")

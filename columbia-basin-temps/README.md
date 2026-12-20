@@ -109,8 +109,9 @@ seconds.
   14 pt, clear of Hermiston), Lexington, Walla Walla, La Grande,
   Enterprise, Spokane, Pullman and Lewiston. Airports left out for
   crowding a neighbor are listed in the comment above the list.
-- **Title/subtitle:** "Current Temperatures", then "Station obs over
-  <RTMA product>" and the valid time in local and UTC 24-hour time.
+- **Title/subtitle:** "Current Temperatures"; the subtitle is only the
+  valid date and time, local then UTC, 24-hour (e.g. `Sunday 2026-12-20
+  08:00 PST (16:00z)`). The data sources are credited in the bottom line.
 - Same fixed color table, colorbar, borders, highways and logo as the
   forecast metrics. The raster is drawn with bilinear smoothing so RTMA's
   2.5 km detail doesn't stair-step.
