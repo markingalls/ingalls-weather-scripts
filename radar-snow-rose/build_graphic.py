@@ -145,7 +145,7 @@ def main():
         for dy, letter, key in ((-24, "F", "f"), (24, "S", "s")):
             val = fmt_height(s.get(key))
             numeric = bool(re.match(r"[≤≥]?\d", val))
-            ax.text(x, y + dy, f"{letter} {val}", fontproperties=(f_bold if key == "f" else f_reg) if numeric else f_semi,
+            ax.text(x, y + dy, f"{letter} {val}", fontproperties=(f_bold if numeric else f_semi) if key == "f" else f_reg,
                     fontsize=25 if numeric else 19, color=ink, ha="center", va="center", zorder=3)
 
     # center: site and scan time

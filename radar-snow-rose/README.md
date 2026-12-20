@@ -60,4 +60,5 @@ Each sector:
 ## Examples
 
 - `examples/kpdt.json`: KPDT, 2026-12-19 11:16 PT, from the skill.
+- `examples/kpdt-2026-12-19-1552.json`: KPDT, 2026-12-19 15:52 PT, from the skill.
 - `examples/flags.json`: made-up numbers that show every flag and status.
