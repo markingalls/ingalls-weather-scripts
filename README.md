@@ -50,8 +50,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
 
 - [`columbia-basin-temps/`](columbia-basin-temps/) — Columbia Basin
   high, low or hourly temperature map from WM-6 3 km, HRRR, ECMWF IFS or
-  AIFS, or current temperatures from the latest NOAA RTMA analysis
-  (`--source rtma`).
+  AIFS, or current temperatures (`--source rtma`): airport obs over the
+  latest NOAA RTMA analysis, zoomed from the Cascades east.
 - [`wm6-synoptic-maps/`](wm6-synoptic-maps/) — WM-6 single-time maps:
   500 mb heights and wind, 850 mb temperature, MSLP and precipitation (two
   frames), and precipitable water.

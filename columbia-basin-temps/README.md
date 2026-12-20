@@ -66,39 +66,54 @@ window (so IFS gets ~4-5 samples across the daytime window, AIFS ~2).
 
 ### Current temperatures (`--source rtma`)
 
-Maps the newest NOAA RTMA (Real-Time Mesoscale Analysis) 2m temperature
-over the full domain -- an observation-based analysis, not a forecast. No
-API key: Herbie pulls just the `TMP:2 m above ground` record from NOAA's
-`noaa-rtma-pds` AWS bucket. A run takes about 20 seconds.
+Current temperatures: the numbers are **airport observations** (METAR)
+and the color shading is the newest NOAA RTMA (Real-Time Mesoscale
+Analysis) 2m temperature. No API keys: Herbie pulls just the
+`TMP:2 m above ground` record from NOAA's `noaa-rtma-pds` AWS bucket, and
+the obs come from the aviationweather.gov data API. A run takes about 20
+seconds.
 
+- **Domain:** tighter than the forecast maps (`CURRENT_DOMAIN`): the
+  Cascades on the west end (about 122°W, so Stampede Pass is on it), the
+  same east end (Spokane / Pullman / Lewiston), about 44.95-47.9°N. The
+  latitude span is trimmed along with the longitude span so the frame
+  keeps the same shape and fills the figure the same way. Seattle,
+  Portland and Baker City are off this map. It has its own basemap cache
+  entry (`basemap_cache/overlay_current.*`).
 - **Which analysis:** by default the newest of hourly RTMA or the
-  15-minute Rapid Update (RTMA-RU), walking back in 15-minute steps up to
-  4 hours (`select_rtma()`, same logic as
+  15-minute Rapid Update (RTMA-RU), looking back up to 4 hours
+  (`select_rtma()`, same logic as
   [`../blue-mountains-downslope-map/`](../blue-mountains-downslope-map/)).
   Hourly RTMA wins a tie. `--time "YYYY-MM-DD HH:MM"` (UTC, 24-hour) picks
   a specific analysis; `--product rtma|rtma_ru` restricts to one.
-- **Title/subtitle:** "Current Temperatures", then the product and valid
-  time in local and UTC 24-hour time (e.g. `Sunday 2026-12-20 07:45 PST
-  (15:45z)`).
-- **Labels** use the default Ingalls Weather value-at-a-location style
-  (`draw_value_label()`; see the repo's CLAUDE.md): no dot, name centered
-  on the point on a 50% black box, temperature in bold just above. Values
-  come from the nearest **native** RTMA grid point, not the resampled
-  display raster. Because those labels are bigger, `CURRENT_LABELS` is a
-  thinned, well-spaced subset of `CITIES` with Kennewick/Pasco/Richland
-  merged into one averaged "Tri-Cities" label; the dropped towns are
-  listed in the comment above it. Each entry has a `nudge_pt` to shift a
-  crowded label up/down. The console prints every label's value.
+- **Numbers:** for each label, the METAR closest to the RTMA valid time
+  and within 45 minutes of it (`fetch_airport_obs()`,
+  `METAR_MAX_OFFSET_MIN`). Tri-Cities averages Pasco (KPSC) and Richland
+  (KRLD). A label with no ob in that window shows the name only. Many
+  AWOS sites report whole °C only, so their °F values step by about 2°.
+  The console prints each ob, its local time, and the RTMA value at the
+  town for comparison.
+- **Labels** (`CURRENT_LABELS`) use the default Ingalls Weather
+  value-at-a-location style (`draw_value_label()`; see the repo's
+  CLAUDE.md): no dot, name centered on the town on a 50% black box,
+  temperature in bold just above. Stampede Pass, Wenatchee, Ellensburg,
+  Yakima, Sunnyside, The Dalles, Moses Lake, Tri-Cities, Hermiston,
+  Pendleton (nudged down 14 pt, clear of Hermiston), Lexington, Walla
+  Walla, La Grande, Spokane, Pullman and Lewiston. Airports left out for
+  crowding a neighbor are listed in the comment above the list.
+- **Title/subtitle:** "Current Temperatures", then "Airport obs over
+  <RTMA product>" and the valid time in local and UTC 24-hour time.
 - Same fixed color table, colorbar, borders, highways and logo as the
-  forecast metrics; the raster is drawn with bilinear smoothing so RTMA's
+  forecast metrics. The raster is drawn with bilinear smoothing so RTMA's
   2.5 km detail doesn't stair-step.
 - Output: `output/columbia_basin_rtma_current_<YYYYMMDD_HHMM>z.png`.
 - `--file` works here too: an npz with the *native* `lat`/`lon`/`temp_k`
   plus `meta_kind="valid"`, `meta_value` (ISO UTC valid time) and
-  optionally `meta_model` (`rtma` or `rtma_ru`).
+  optionally `meta_model` (`rtma` or `rtma_ru`). Obs are still fetched
+  live for that time.
 
-The forecast metrics (`high`/`low`/`time`) still use the older dot +
-side-label city style sampled from the resampled grid.
+The forecast metrics (`high`/`low`/`time`) still use the full domain and
+the older dot + side-label city style sampled from the resampled grid.
 
 ### Fire weather (`--metric fire`)
 

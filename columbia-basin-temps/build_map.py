@@ -327,46 +327,57 @@ CITIES = [
     ("Enterprise", -117.2782, 45.4271, "right"),
 ]
 
+# ---------------------------------------------------------------------------
+# --metric current: its own, tighter domain -- the Cascades on the west end,
+# the same east end as the forecast maps (Spokane / Pullman / Lewiston).
+# Lat span is trimmed with the lon span so the frame keeps the forecast
+# maps' shape and fills the same figure width. Applied by
+# use_current_domain(), which rebinds the module-level extent globals.
+# ---------------------------------------------------------------------------
+CURRENT_DOMAIN = {
+    "LON_MIN": -122.0, "LON_MAX": -116.2,
+    "LAT_MIN": 44.95, "LAT_MAX": 47.9,
+    "CENTER_LON": -119.1, "CENTER_LAT": 46.4,
+    "FETCH_PAD_DEG": 1.0, "RESAMPLE_PAD_DEG": 0.6,
+}
+
 # Labels for --metric current, in the default Ingalls Weather "value at a
 # location" style (see CLAUDE.md / draw_value_label()): no dot, the name
-# centered on the point on a 50% black box, the temperature in bigger bold
-# type just above it. Those labels are much larger than CITIES' dot labels,
-# so this is a thinned, well-spaced subset of CITIES -- dropped for
-# crowding a neighbor: Tacoma, Olympia, Centralia (Seattle/Longview),
-# Prosser, Hermiston (Tri-Cities/Pendleton), Dayton (Walla Walla), Othello
-# (Moses Lake/Tri-Cities), Lewiston (Pullman), Goldendale (The Dalles),
-# Heppner (Condon), Enterprise (La Grande), Davenport (Spokane/Ritzville),
-# Packwood (Yakima/Longview).
+# centered on the town, the temperature in bigger bold type just above it.
+# The number is the latest airport observation (METAR, via
+# aviationweather.gov) closest to the RTMA analysis time -- the RTMA only
+# supplies the color shading. Where no recent ob exists the label shows
+# the name only.
 #
-# (name, label lon, label lat, sample points, nudge_pt). The value is the
-# mean of the nearest *native* RTMA grid point to each sample point (None =
-# sample at the label point itself). "Tri-Cities" is one label at the
-# centroid of Kennewick, Pasco and Richland, averaging all three.
-# nudge_pt moves the whole label (name + value) up/down in points.
+# (name, label lon, label lat, [airport ids], nudge_pt). Several ids are
+# averaged (Tri-Cities = Pasco + Richland airports). nudge_pt moves the
+# whole label (name + value) up/down in points.
+# Not labeled, for crowding a neighbor: Ephrata/KEPH (Moses Lake), Hood
+# River/K4S2 (The Dalles), Meacham/KMEH (Pendleton/La Grande), Felts Field
+# and Fairchild (Spokane Intl), Yakima's Vagabond/K1YT (Yakima).
 CURRENT_LABELS = [
-    ("Seattle", -122.3321, 47.6062, None, 0),
-    ("Longview", -122.9382, 46.1382, None, 0),
-    ("Portland", -122.6784, 45.5152, None, 0),
-    ("Salem", -123.0351, 44.9429, None, 0),
-    ("Wenatchee", -120.3103, 47.4235, None, 0),
-    ("Ellensburg", -120.5478, 46.9965, None, 0),
-    ("Yakima", -120.5059, 46.6021, None, 0),
-    ("The Dalles", -121.1787, 45.5946, None, 0),
-    ("Madras", -121.1290, 44.6338, None, 0),
-    ("Condon", -120.1837, 45.2373, None, 0),
-    ("Moses Lake", -119.2781, 47.1301, None, 0),
-    ("Ritzville", -118.3766, 47.1289, None, 0),
-    ("Spokane", -117.4260, 47.6588, None, 0),
-    ("Pullman", -117.1817, 46.7298, None, 0),
-    ("Tri-Cities", -119.1741, 46.2455, [(-119.1372, 46.2112),    # Kennewick
-                                        (-119.1006, 46.2396),    # Pasco
-                                        (-119.2845, 46.2856)],   # Richland
-     0),
-    ("Walla Walla", -118.3430, 46.0646, None, 0),
-    ("Pendleton", -118.7879, 45.6721, None, 0),
-    ("La Grande", -118.0877, 45.3246, None, 0),
-    ("Baker City", -117.8344, 44.7749, None, 0),
+    ("Stampede Pass", -121.3383, 47.2764, ["KSMP"], 0),
+    ("Wenatchee", -120.3103, 47.4235, ["KEAT"], 0),
+    ("Ellensburg", -120.5478, 46.9965, ["KELN"], 0),
+    ("Yakima", -120.5059, 46.6021, ["KYKM"], 0),
+    ("Sunnyside", -120.0081, 46.3237, ["K1S5"], 0),
+    ("The Dalles", -121.1787, 45.5946, ["KDLS"], 0),
+    ("Moses Lake", -119.2781, 47.1301, ["KMWH"], 0),
+    ("Tri-Cities", -119.1741, 46.2455, ["KPSC", "KRLD"], 0),
+    ("Hermiston", -119.2895, 45.8404, ["KHRI"], 0),
+    ("Pendleton", -118.7879, 45.6721, ["KPDT"], -14),  # nudged down, clear of Hermiston
+    ("Lexington", -119.6859, 45.4451, ["K9S9"], 0),
+    ("Walla Walla", -118.3430, 46.0646, ["KALW"], 0),
+    ("La Grande", -118.0877, 45.3246, ["KLGD"], 0),
+    ("Spokane", -117.4260, 47.6588, ["KGEG"], 0),
+    ("Pullman", -117.1817, 46.7298, ["KPUW"], 0),
+    ("Lewiston", -117.0177, 46.4165, ["KLWS"], 0),
 ]
+METAR_API = "https://aviationweather.gov/api/data/metar"
+# An ob counts for the analysis if it's within this many minutes of the
+# RTMA valid time (most sites report hourly; AWOS every 20 min or so).
+METAR_MAX_OFFSET_MIN = 45
+
 LABEL_NAME_FONTSIZE = 12.5
 LABEL_VALUE_FONTSIZE = 20
 LABEL_VALUE_GAP_PT = 7.0
@@ -853,6 +864,47 @@ def fetch_rtma(model, valid):
     return lat_full[sl], lon_full[sl], ds["t2m"].values[sl], meta
 
 
+BASEMAP_CACHE_TAG = "overlay"
+
+
+def use_current_domain():
+    """Switch the module's map extent to CURRENT_DOMAIN (and the derived
+    resample bounds), with its own basemap cache entry."""
+    global LON_MIN, LON_MAX, LAT_MIN, LAT_MAX, CENTER_LON, CENTER_LAT
+    global FETCH_PAD_DEG, RESAMPLE_PAD_DEG, BASEMAP_CACHE_TAG
+    global RESAMPLE_LON_MIN, RESAMPLE_LON_MAX, RESAMPLE_LAT_MIN, RESAMPLE_LAT_MAX
+    g = globals()
+    for k, v in CURRENT_DOMAIN.items():
+        g[k] = v
+    RESAMPLE_LON_MIN, RESAMPLE_LON_MAX = LON_MIN - RESAMPLE_PAD_DEG, LON_MAX + RESAMPLE_PAD_DEG
+    RESAMPLE_LAT_MIN, RESAMPLE_LAT_MAX = LAT_MIN - RESAMPLE_PAD_DEG, LAT_MAX + RESAMPLE_PAD_DEG
+    BASEMAP_CACHE_TAG = "overlay_current"
+
+
+def fetch_airport_obs(station_ids, valid):
+    """{id: (temp_c, ob_time_utc)} -- each station's METAR closest to the
+    naive-UTC `valid`, within METAR_MAX_OFFSET_MIN. Stations without one
+    are left out."""
+    valid = valid.replace(tzinfo=timezone.utc)
+    resp = requests.get(METAR_API, params={
+        "ids": ",".join(sorted(set(station_ids))), "format": "json", "hours": 3,
+        # End of the 3-hour lookback window, UTC (the API wants no "Z").
+        "date": min(valid + timedelta(hours=1), datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%S")},
+        timeout=30)
+    resp.raise_for_status()
+    best = {}
+    for m in resp.json() if resp.text.strip() else []:
+        if m.get("temp") is None:
+            continue
+        t = datetime.fromtimestamp(m["obsTime"], timezone.utc)
+        off = abs((t - valid).total_seconds()) / 60
+        if off > METAR_MAX_OFFSET_MIN:
+            continue
+        if m["icaoId"] not in best or off < best[m["icaoId"]][2]:
+            best[m["icaoId"]] = (float(m["temp"]), t, off)
+    return {k: v[:2] for k, v in best.items()}
+
+
 def sample_native(lat, lon, values, lon_pt, lat_pt):
     """Nearest *native* grid point to a place -- no interpolation."""
     d = (lat - lat_pt) ** 2 + ((lon - lon_pt) * np.cos(np.radians(lat_pt))) ** 2
@@ -938,8 +990,8 @@ def _get_basemap_overlay(proj, pc):
     a re-projection, which is what makes reusing it fast."""
     BASEMAP_CACHE_DIR.mkdir(exist_ok=True)
     key = _basemap_cache_key()
-    png_path = BASEMAP_CACHE_DIR / "overlay.png"
-    meta_path = BASEMAP_CACHE_DIR / "overlay.json"
+    png_path = BASEMAP_CACHE_DIR / f"{BASEMAP_CACHE_TAG}.png"
+    meta_path = BASEMAP_CACHE_DIR / f"{BASEMAP_CACHE_TAG}.json"
 
     if png_path.exists() and meta_path.exists():
         meta = json.loads(meta_path.read_text())
@@ -1201,14 +1253,23 @@ def build_map(source, metric, hour, date, output_path, override_path=None, rtma_
         # RTMA grid point (averaged where a label covers several towns).
         name_font = fm.FontProperties(fname=POPPINS_SEMIBOLD_PATH)
         value_font = fm.FontProperties(fname=POPPINS_BOLD_PATH)
-        print("Label readout (nearest native RTMA grid point):")
-        for name, lon_c, lat_c, samples, nudge_pt in CURRENT_LABELS:
-            pts = samples or [(lon_c, lat_c)]
-            val_f = k_to_f(np.mean([sample_native(native_lat, native_lon, native_temp_k, x, y)
-                                    for x, y in pts]))
-            print(f"  {name:12s} {val_f:5.1f}F")
+        valid_naive = datetime.fromisoformat(meta["value"].replace("Z", "+00:00")).replace(tzinfo=None)
+        obs = fetch_airport_obs([i for lbl in CURRENT_LABELS for i in lbl[3]], valid_naive)
+        print("Airport obs (METAR closest to the analysis time) vs RTMA at the town:")
+        for name, lon_c, lat_c, ids, nudge_pt in CURRENT_LABELS:
+            got = [obs[i] for i in ids if i in obs]
+            rtma_f = k_to_f(sample_native(native_lat, native_lon, native_temp_k, lon_c, lat_c))
+            if got:
+                val_f = c_to_f(np.mean([t for t, _ in got]))
+                when = ", ".join(f"{i} {obs[i][1].astimezone(LOCAL_TZ):%H:%M}" for i in ids if i in obs)
+                print(f"  {name:14s} {val_f:5.1f}F  ({when})   RTMA {rtma_f:5.1f}F")
+                value_text = f"{val_f:.0f}°"
+            else:
+                print(f"  {name:14s}   --   (no ob from {', '.join(ids)} within "
+                      f"{METAR_MAX_OFFSET_MIN} min; name only)   RTMA {rtma_f:5.1f}F")
+                value_text = None
             draw_value_label(ax, fig, geodetic_transform, name_font, value_font,
-                             name, lon_c, lat_c, f"{val_f:.0f}°", nudge_pt)
+                             name, lon_c, lat_c, value_text, nudge_pt)
     else:
         # City labels -- name plus that spot's forecast value, sampled from
         # the resampled regular grid.
@@ -1261,6 +1322,10 @@ def build_map(source, metric, hour, date, output_path, override_path=None, rtma_
 
     # Secondary axis (top): the same range in Celsius.
     cax_c = cax.secondary_xaxis("top", functions=(f_to_c, c_to_f))
+    # Whole-degree ticks (the auto locator picks 2.5° steps, which the
+    # %.0f formatter then mislabels, e.g. -2.5 as "-2°C").
+    c_lo, c_hi = f_to_c(vmin_disp), f_to_c(vmax_disp)
+    cax_c.set_xticks([c for c in range(-50, 61, 5 if c_hi - c_lo > 12 else 2) if c_lo <= c <= c_hi])
     cax_c.xaxis.set_major_formatter(lambda c, _: f"{c:.0f}°C")
     cax_c.tick_params(labelsize=8.5, color="#8a887e", labelcolor="#2b2a26")
     for label in cax_c.get_xticklabels():
@@ -1287,11 +1352,14 @@ def build_map(source, metric, hour, date, output_path, override_path=None, rtma_
              else f"{date.strftime('%A')} {metric_title(metric, display_hour)}")
     fig.text(0.03, 0.975, title, fontsize=22,
               fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    fig.text(0.03, 0.935, f"{source_label} • {run_str}",
+    subtitle = (f"Airport obs over {source_label} • {run_str}" if metric == "current"
+                else f"{source_label} • {run_str}")
+    fig.text(0.03, 0.935, subtitle,
               fontsize=12, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
 
     # Attribution
-    attribution = f"{source_label} analysis" if metric == "current" else source_label
+    attribution = (f"Airport observations (METAR) over {source_label} analysis"
+                   if metric == "current" else source_label)
     fig.text(0.5, 0.012, f"{attribution} — Ingalls Weather", fontsize=9,
               fontproperties=poppins_reg, color="#8a887e", ha="center", va="bottom")
 
@@ -1587,6 +1655,7 @@ if __name__ == "__main__":
 
     rtma_sel = None
     if args.source == "rtma":
+        use_current_domain()
         if args.file:
             stamp = args.file.stem
         else:
