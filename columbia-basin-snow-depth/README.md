@@ -12,6 +12,13 @@ downscaled to the terrain, then adjusted to CoCoRaHS, NWS/COOP and SNOTEL
 reports with a distance- and elevation-weighted kernel. On top of that,
 **hand-entered observer reports are favored**.
 
+One change from the I-84 method: a report *below* the analysis scales nearby
+snow down by its ratio instead of subtracting its full deficit. Bluewood
+reading half of SNODAS (16" vs 33") halves nearby snow; with the old
+additive correction it subtracted ~17" everywhere at that elevation and
+erased the thinner snow on the ridges north of it. Reports above the
+analysis still add inches.
+
 ## Usage
 
 ```bash

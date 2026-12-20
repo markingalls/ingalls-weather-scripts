@@ -22,6 +22,8 @@ How the depth field is built (see README for the reasoning):
   3. Hand-entered observer reports (MANUAL_REPORTS) are favored: they skip
      QC, count MANUAL_WEIGHT times a feed report, push out feed reports
      within MANUAL_EXCLUSION_KM, and set their label's value exactly.
+     Reports above the analysis add inches; reports below scale it down by
+     their ratio, so a low report never erases thinner snow nearby.
   4. Point reports -- CoCoRaHS, NWS COOP / NOHRSC station obs, NRCS SNOTEL
      -- are quality-checked against the analysis (implausible sensor
      readings rejected), and the remaining residuals are spread with a
@@ -197,8 +199,12 @@ MANUAL_REPORTS = [
     ("Stanfield", -119.2167, 45.7804, "T", None, None),
     ("Pendleton", -118.7886, 45.6721, 1.5, None, "Pendleton"),
     ("Athena", -118.4905, 45.8118, 0.5, None, None),
+    ("Meacham", -118.4219, 45.5104, 7.0, None, None),
     ("Ione", -119.8256, 45.5004, 1.0, None, None),
     ("Heppner", -119.5578, 45.3532, 2.75, None, None),
+    ("Heppner 3 S", -119.5560, 45.3097, 3.0, None, None),
+    ("Benton City", -119.4878, 46.2632, 0.0, None, None),
+    ("Prosser", -119.7689, 46.2068, "T", None, None),
     ("Lonerock", -119.8828, 45.0893, 2.5, None, None),
     ("Cove", -117.8085, 45.2968, "T", None, None),
     ("Bluewood base", -117.8508, 46.0828, 16.0, 4545, None),
@@ -373,20 +379,28 @@ class Analysis:
                 self.rejected.append(o)
                 continue
             o["residual_in"] = float(diff)
+            # A report above the analysis adds inches; one below scales the
+            # analysis down by its ratio, so a low report (e.g. Bluewood at
+            # half of SNODAS) halves nearby snow instead of subtracting its
+            # full deficit and erasing thinner snow on nearby ridges.
+            o["add_in"] = max(float(diff), 0.0)
+            o["rel"] = min(o["depth_in"] / ana - 1.0, 0.0) if ana > 0 else 0.0
             t = datetime.fromisoformat(o["time_utc"])
             o["weight"] = OBS_STALE_WEIGHT if t < snodas_valid else 1.0
             if manual:
                 o["weight"] *= MANUAL_WEIGHT
             self.kept.append(o)
 
-        num = np.zeros_like(self.downscaled)
+        add = np.zeros_like(self.downscaled)
+        rel = np.zeros_like(self.downscaled)
         den = np.zeros_like(self.downscaled)
         for o in self.kept:
             w = self._weights(self.FLON, self.FLAT, self.dem, o)
-            num += w * o["residual_in"]
+            add += w * o["add_in"]
+            rel += w * o["rel"]
             den += w
-        self.corr = num / (den + OBS_DAMPING)
-        self.final = np.maximum(self.downscaled + self.corr, 0)
+        self.final = np.maximum(self.downscaled * (1 + rel / (den + OBS_DAMPING)) + add / (den + OBS_DAMPING), 0)
+        self.corr = self.final - self.downscaled
 
     def _weights(self, lon, lat, z, o):
         r = km_between(o["lon"], o["lat"], lon, lat)
@@ -398,12 +412,14 @@ class Analysis:
         that cell's center and mean elevation."""
         i, j = self.native_cell(lon, lat)
         clon, clat, cz = self.slon[j], self.slat[i], self.zc[i, j]
-        num = den = 0.0
+        add = rel = den = 0.0
         for o in self.kept:
             w = float(self._weights(clon, clat, cz, o))
-            num += w * o["residual_in"]
+            add += w * o["add_in"]
+            rel += w * o["rel"]
             den += w
-        return max(self.sd[i, j] + num / (den + OBS_DAMPING), 0.0), self.sd[i, j], cz
+        val = self.sd[i, j] * (1 + rel / (den + OBS_DAMPING)) + add / (den + OBS_DAMPING)
+        return max(val, 0.0), self.sd[i, j], cz
 
 
 # ---------------------------------------------------------------------------
