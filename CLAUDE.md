@@ -73,3 +73,18 @@ points (`--show-preset <name>`), write a forecast JSON with `preset`,
   the request says otherwise.
 - Missing highway shields: grab them from Wikipedia/Commons with
   `python fetch_shield.py <shield>`.
+
+## Station rankings card: picking stations
+
+When filling `station-rankings-graphic/` with observations (peak gusts,
+temperatures, ...):
+
+- **One station per 10 miles.** Walk the list from strongest to weakest and
+  skip any station within 10 miles of one already listed.
+- **Equal values** (as shown, whole mph etc.): favor airports, then other
+  government stations (RAWS, DOTs, USDA-ARS, Reclamation, ...), then ski
+  areas (incl. NWAC), then utilities, then everything else. Still tied: the
+  station closer to KPSC wins.
+- Leave out amateur/personal stations (CWOP, APRS, ham).
+- For gusts, also read each METAR's `PK WND` remark, not just the gust
+  group: it catches peaks between the 5-minute obs.
