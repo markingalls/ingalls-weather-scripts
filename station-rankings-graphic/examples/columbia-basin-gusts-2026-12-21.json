@@ -1,0 +1,59 @@
+{
+  "metric": "wind_gust",
+  "units": "mph",
+  "title": "Peak Wind Gusts Today",
+  "subtitle": "Strongest gusts 00:00–11:35 PST · Monday, December 21 · Columbia Basin map area",
+  "footer": "NWS + RAWS + ski-area & mesonet stations via api.weather.gov",
+  "entries": [
+    {
+      "name": "Sedge Ridge",
+      "detail": "RAWS · 4,300 ft · 03:09 PST",
+      "value": 70
+    },
+    {
+      "name": "Pendleton Airport",
+      "detail": "NWS · 1,480 ft · 00:43 PST",
+      "value": 68
+    },
+    {
+      "name": "Pikes Peak (Blue Mtns)",
+      "detail": "3,470 ft · 02:40 PST",
+      "value": 67
+    },
+    {
+      "name": "Alder Ridge",
+      "detail": "RAWS · 4,500 ft · 04:10 PST",
+      "value": 64
+    },
+    {
+      "name": "Sunrise, Mt. Rainier",
+      "detail": "6,880 ft · 03:00 PST",
+      "value": 64
+    },
+    {
+      "name": "White Pass Summit",
+      "detail": "5,970 ft · 04:00 PST",
+      "value": 64
+    },
+    {
+      "name": "Talbot",
+      "detail": "3,260 ft · 02:30 PST",
+      "value": 63
+    },
+    {
+      "name": "Crystal Mtn Summit",
+      "detail": "6,830 ft · 03:00 PST",
+      "value": 63
+    },
+    {
+      "name": "Boiling Point",
+      "detail": "3,530 ft · 02:00 PST",
+      "value": 63
+    },
+    {
+      "name": "Turner Road",
+      "detail": "2,450 ft · 07:10 PST",
+      "value": 62
+    }
+  ]
+}
