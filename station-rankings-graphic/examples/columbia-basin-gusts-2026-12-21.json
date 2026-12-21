@@ -3,7 +3,7 @@
   "units": "mph",
   "title": "Peak Wind Gusts Today",
   "subtitle": "Strongest gusts 00:00–11:35 PST · Monday, December 21",
-  "footer": "NWS + RAWS + PacifiCorp + NWAC + ODOT via api.weather.gov",
+  "footer": "NWS + RAWS + USDA-ARS + NWAC + PacifiCorp via api.weather.gov",
   "entries": [
     {
       "name": "Sedge Ridge",
@@ -31,19 +31,14 @@
       "value": 64
     },
     {
-      "name": "Talbot",
-      "detail": "PacifiCorp · 3,260 ft · 02:30 PST",
-      "value": 63
-    },
-    {
       "name": "Boiling Point",
       "detail": "PacifiCorp · 3,530 ft · 02:00 PST",
       "value": 63
     },
     {
-      "name": "Turner Road",
-      "detail": "PacifiCorp · 2,450 ft · 07:10 PST",
-      "value": 62
+      "name": "Talbot",
+      "detail": "PacifiCorp · 3,260 ft · 02:30 PST",
+      "value": 63
     },
     {
       "name": "Mission Ridge Summit",
@@ -51,9 +46,14 @@
       "value": 61
     },
     {
-      "name": "I-84 Cabbage Hill",
-      "detail": "ODOT · 3,280 ft · 00:43 PST",
-      "value": 60
+      "name": "Baker City Airport",
+      "detail": "NWS · 3,360 ft · 00:50 PST",
+      "value": 58
+    },
+    {
+      "name": "Adams",
+      "detail": "USDA-ARS · 1,700 ft · 02:00 PST",
+      "value": 58
     }
   ],
   "kicker": "SE Washington & NE Oregon"
