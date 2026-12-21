@@ -95,4 +95,6 @@ temperatures, ...):
 - **Temperatures: leave out railroad stations** (e.g. Union Pacific, MesoWest
   `UPR`, IDs like `UP###`). They're notoriously bad.
 - For gusts, also read each METAR's `PK WND` remark, not just the gust
-  group: it catches peaks between the 5-minute obs.
+  group: it catches peaks between the 5-minute obs. For today, also check
+  MesoWest's station table (`fetch_gusts.py` does both): api.weather.gov
+  has gaps in mesonet feeds.

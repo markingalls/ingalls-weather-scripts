@@ -34,6 +34,13 @@ python build_graphic.py examples/columbia-basin-gusts-2026-12-21.json
 - **Peak** is the larger of each station's reported gusts and the METAR
   `PK WND` remark (the peak since the previous hourly report, which can fall
   between the 5-minute obs).
+- **MesoWest fill-in (today only).** api.weather.gov drops stretches of
+  some mesonet feeds (PacifiCorp, ODOT, NWAC...). For today, every non-airport
+  station within 15 mph of the cutoff, or with no gust at all, is also checked
+  against its MesoWest station table (`meso_table_mesodyn.cgi`, the "Max
+  Since 0:00" gust), and the higher value wins. A past `--date` can't use this
+  and runs on api.weather.gov alone. The footer reads `Source: NWS + MesoWest`
+  when a listed value came from MesoWest; `--all-csv` has a `via` column.
 - **Picking** follows CLAUDE.md: one station per 10 miles; equal speeds go
   to airports, then other government, ski areas (NWAC), utilities, other,
   then amateur (CWOP); still tied, the station closer to KPSC.

@@ -9,6 +9,9 @@ Station picking (CLAUDE.md, "Station rankings card: picking stations"):
 - stations in the preset's counties only (from each station's NWS county);
 - each station's peak is the larger of its reported gusts and the METAR
   "PK WND" remark, which catches peaks between the 5-minute obs;
+- for today, stations that could make the card are also checked against
+  MesoWest's station table ("Max Since 0:00" gust), which fills the gaps
+  api.weather.gov has in some mesonet feeds (e.g. PacifiCorp);
 - one station per 10 miles: walking from strongest to weakest, a station
   within 10 miles of one already listed is skipped;
 - equal (whole mph) speeds: airports, then other government, then ski
@@ -18,6 +21,7 @@ Station picking (CLAUDE.md, "Station rankings card: picking stations"):
 import argparse
 import concurrent.futures as cf
 import csv
+import html
 import json
 import math
 import os
@@ -143,6 +147,33 @@ def peak_gust(station, start, end):
     return best
 
 
+MESOWEST = "https://mesowest.utah.edu/cgi-bin/droman/meso_table_mesodyn.cgi"
+MW_GUST = re.compile(r"\nWind Gust\n[^\n]*\n([\d.]+) at (\d{1,2}):(\d{2})\n")
+MW_DATE = re.compile(r"Most Recent Weather Conditions at: (\d{2})/(\d{2})/(\d{4})")
+MW_MARGIN_MPH = 15  # check MesoWest for stations within this much of the cutoff
+
+
+def mesowest_max_today(sid, day):
+    """(mph, local datetime) of today's peak gust from MesoWest's station
+    table ("Max Since 0:00"), or None. Only meaningful for today."""
+    try:
+        r = requests.get(MESOWEST, params=dict(stn=sid, unit=0, time="LOCAL", day1=0, hour1="00",
+                                               hours=24, past=0, order=1),
+                         headers={"User-Agent": HEADERS["User-Agent"]}, timeout=60)
+    except requests.RequestException:
+        return None
+    if r.status_code != 200 or "Max Since 0:00" not in r.text:
+        return None
+    text = html.unescape(re.sub(r"<[^>]+>", "\n", r.text))
+    text = "\n" + "\n".join(l.strip() for l in text.splitlines() if l.strip()) + "\n"
+    d = MW_DATE.search(text)
+    m = MW_GUST.search(text)
+    if not d or not m or (int(d.group(3)), int(d.group(1)), int(d.group(2))) != (day.year, day.month, day.day):
+        return None
+    t = datetime(day.year, day.month, day.day, int(m.group(2)), int(m.group(3)), tzinfo=TZ)
+    return float(m.group(1)), t
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--preset", default="columbia-basin")
@@ -168,12 +199,31 @@ def main():
     with cf.ThreadPoolExecutor(8) as ex:
         peaks = list(ex.map(lambda s: peak_gust(s, start, end), stations))
 
+    if day == now.date():
+        known = sorted((pk[0] for pk in peaks if pk), reverse=True)
+        floor = (known[args.limit - 1] if len(known) >= args.limit else 0) - MW_MARGIN_MPH
+        # stations near the cutoff, plus stations api.weather.gov gave no gust for
+        check = [i for i, (s, pk) in enumerate(zip(stations, peaks))
+                 if (pk is None or pk[0] >= floor) and not re.fullmatch(r"K[A-Z0-9]{3}", s["id"])]
+        print(f"checking {len(check)} stations against MesoWest (gusts >= {floor:.0f} mph or none)")
+        with cf.ThreadPoolExecutor(4) as ex:
+            mw = list(ex.map(lambda i: mesowest_max_today(stations[i]["id"], day), check))
+        for i, m in zip(check, mw):
+            if m and (peaks[i] is None or m[0] > peaks[i][0] + 0.5):
+                old = f"{peaks[i][0]:.0f}" if peaks[i] else "none"
+                if m[0] >= floor + MW_MARGIN_MPH - 5:
+                    print(f"  MesoWest {stations[i]['id']:7s} {m[0]:.0f} mph at {m[1]:%H:%M} (api.weather.gov: {old})")
+                peaks[i] = (m[0], m[1], "MesoWest")
+    else:
+        print("past date: MesoWest's daily max only covers today, so it isn't checked")
+
     rows = []
     for s, pk in zip(stations, peaks):
         if not pk:
             continue
         rank, label = classify(s["id"], s["providers"])
         rows.append(dict(s, mph=round(pk[0]), time=pk[1], cls=rank, source=label,
+                         via=pk[2] if len(pk) > 2 else "api.weather.gov",
                          d_psc=miles((s["lat"], s["lon"]), KPSC)))
     rows.sort(key=lambda r: (-r["mph"], r["cls"], r["d_psc"]))
 
@@ -194,10 +244,10 @@ def main():
     if args.all_csv:
         with open(args.all_csv, "w", newline="") as f:
             w = csv.writer(f)
-            w.writerow(["id", "name", "county", "source", "mph", "time", "status"])
+            w.writerow(["id", "name", "county", "source", "mph", "time", "via", "status"])
             for r in rows:
                 w.writerow([r["id"], r["name"], preset["counties"][r["county"]], r["source"], r["mph"],
-                            r["time"].astimezone(TZ).strftime("%H:%M"), r["status"]])
+                            r["time"].astimezone(TZ).strftime("%H:%M"), r["via"], r["status"]])
 
     entries = []
     for r in picked:
@@ -215,7 +265,8 @@ def main():
         "kicker": preset["kicker"],
         "title": "Peak Wind Gusts Today" if day == now.date() else "Peak Wind Gusts",
         "subtitle": f"Strongest gusts 00:00\u2013{end_txt} {end_l:%Z} · {start_l:%A, %B} {start_l.day}",
-        "footer": "Source: NWS", "scale_note": "",
+        "footer": "Source: NWS + MesoWest" if any(r["via"] == "MesoWest" for r in picked) else "Source: NWS",
+        "scale_note": "",
         "entries": entries,
     }
     out = args.output or os.path.join(HERE, "examples", f"{args.preset}-gusts-{day}.json")
