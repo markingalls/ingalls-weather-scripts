@@ -16,6 +16,31 @@ python build_graphic.py examples/sample-rain.json   # -> output/sample-rain.png
 python build_graphic.py my.json -o card.png
 ```
 
+## Fetching peak gusts
+
+`fetch_gusts.py` pulls observed gusts from api.weather.gov for a region
+preset and writes the card JSON:
+
+```
+python fetch_gusts.py                          # columbia-basin, today 00:00 to now
+python fetch_gusts.py --date 2026-12-21        # a past day runs 00:00-24:00
+python build_graphic.py examples/columbia-basin-gusts-2026-12-21.json
+```
+
+- **Presets** (`presets.json`) list counties by NWS county code plus the
+  kicker. `columbia-basin` is the NWS Pendleton counties minus Deschutes,
+  Jefferson, Wasco, Sherman and Crook, plus Adams, Grant (WA), Whitman,
+  Asotin and Baker.
+- **Peak** is the larger of each station's reported gusts and the METAR
+  `PK WND` remark (the peak since the previous hourly report, which can fall
+  between the 5-minute obs).
+- **Picking** follows CLAUDE.md: one station per 10 miles; equal speeds go
+  to airports, then other government, ski areas (NWAC), utilities, other,
+  then amateur (CWOP); still tied, the station closer to KPSC.
+- **Names** come from `station_names.json` (station id -> display name),
+  otherwise the NWS name in title case. Add a name there when one reads
+  badly. The detail line is county · source · elevation · time.
+
 ## JSON
 
 ```json

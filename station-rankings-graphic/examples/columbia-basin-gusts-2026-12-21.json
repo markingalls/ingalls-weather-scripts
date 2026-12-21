@@ -1,61 +1,71 @@
 {
   "metric": "wind_gust",
   "units": "mph",
+  "kicker": "SE Washington & NE Oregon",
   "title": "Peak Wind Gusts Today",
-  "subtitle": "Strongest gusts 00:00–11:35 PST · Monday, December 21",
+  "subtitle": "Strongest gusts 00:00–12:05 PST · Monday, December 21",
   "footer": "Source: NWS",
+  "scale_note": "",
   "entries": [
     {
       "name": "Southern Wallowas",
+      "id": "F4318",
       "detail": "Baker Co., OR · CWOP · 7,470 ft · 03:00 PST",
       "value": 73
     },
     {
       "name": "Sedge Ridge",
+      "id": "PIFW1",
       "detail": "Yakima Co., WA · RAWS · 4,300 ft · 03:09 PST",
       "value": 70
     },
     {
       "name": "Pendleton Airport",
+      "id": "KPDT",
       "detail": "Umatilla Co., OR · NWS · 1,480 ft · 00:43 PST",
       "value": 68
     },
     {
       "name": "Pikes Peak (Blue Mtns)",
+      "id": "PC318",
       "detail": "Umatilla Co., OR · PacifiCorp · 3,470 ft · 02:40 PST",
       "value": 67
     },
     {
-      "name": "Alder Ridge",
-      "detail": "Garfield Co., WA · RAWS · 4,500 ft · 04:10 PST",
-      "value": 64
-    },
-    {
       "name": "White Pass Summit",
+      "id": "WPS60",
       "detail": "Yakima Co., WA · NWAC · 5,970 ft · 04:00 PST",
       "value": 64
     },
     {
       "name": "Boiling Point",
+      "id": "PC322",
       "detail": "Umatilla Co., OR · PacifiCorp · 3,530 ft · 02:00 PST",
       "value": 63
     },
     {
       "name": "Talbot",
+      "id": "PC556",
       "detail": "Columbia Co., WA · PacifiCorp · 3,260 ft · 02:30 PST",
       "value": 63
     },
     {
-      "name": "Mission Ridge Summit",
-      "detail": "Chelan Co., WA · NWAC · 6,730 ft · 03:00 PST",
-      "value": 61
-    },
-    {
       "name": "Baker City Airport",
+      "id": "KBKE",
       "detail": "Baker Co., OR · NWS · 3,360 ft · 00:50 PST",
       "value": 58
+    },
+    {
+      "name": "Adams",
+      "id": "CPC18",
+      "detail": "Umatilla Co., OR · USDA-ARS · 1,700 ft · 02:00 PST",
+      "value": 58
+    },
+    {
+      "name": "Heppner",
+      "id": "D5434",
+      "detail": "Morrow Co., OR · CWOP · 2,600 ft · 00:15 PST",
+      "value": 58
     }
-  ],
-  "kicker": "SE Washington & NE Oregon",
-  "scale_note": ""
+  ]
 }

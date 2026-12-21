@@ -76,6 +76,11 @@ points (`--show-preset <name>`), write a forecast JSON with `preset`,
 
 ## Station rankings card: picking stations
 
+Region presets live in `station-rankings-graphic/presets.json`; "Columbia
+Basin" means the `columbia-basin` preset (NWS Pendleton counties minus
+Deschutes, Jefferson, Wasco, Sherman, Crook; plus Adams, Grant WA, Whitman,
+Asotin, Baker). Peak gusts: `python fetch_gusts.py --preset <name>`.
+
 When filling `station-rankings-graphic/` with observations (peak gusts,
 temperatures, ...):
 
