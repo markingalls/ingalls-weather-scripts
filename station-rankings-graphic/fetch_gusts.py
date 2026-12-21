@@ -17,6 +17,7 @@ Station picking (CLAUDE.md, "Station rankings card: picking stations"):
 """
 import argparse
 import concurrent.futures as cf
+import csv
 import json
 import math
 import os
@@ -147,12 +148,14 @@ def main():
     ap.add_argument("--preset", default="columbia-basin")
     ap.add_argument("--date", help="local date, YYYY-MM-DD (default today); window is 00:00 to now or 24:00")
     ap.add_argument("--limit", type=int, default=10)
+    ap.add_argument("--all-csv", help="also write every station's peak, rank order and skip reason here")
     ap.add_argument("-o", "--output", help="card JSON path (default examples/<preset>-gusts-<date>.json)")
     args = ap.parse_args()
 
     presets = json.load(open(os.path.join(HERE, "presets.json")))
     preset = presets[args.preset]
-    names = json.load(open(os.path.join(HERE, "station_names.json")))
+    with open(os.path.join(HERE, "station_names.csv"), newline="") as f:
+        names = {r["id"].strip(): r["name"].strip() for r in csv.DictReader(f) if r.get("id")}
 
     now = datetime.now(TZ)
     day = datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else now.date()
@@ -176,14 +179,25 @@ def main():
 
     picked = []
     for r in rows:
+        if len(picked) == args.limit:
+            r["status"] = "below cutoff"
+            continue
         near = next((p for p in picked if miles((r["lat"], r["lon"]), (p["lat"], p["lon"])) < SPACING_MI), None)
         if near:
-            if len(picked) < args.limit:
-                print(f"  skip {r['id']:7s} {r['mph']:3d} {r['name']} ({miles((r['lat'], r['lon']), (near['lat'], near['lon'])):.1f} mi from {near['id']})")
+            d = miles((r["lat"], r["lon"]), (near["lat"], near["lon"]))
+            r["status"] = f"within {d:.1f} mi of {near['id']}"
+            print(f"  skip {r['id']:7s} {r['mph']:3d} {r['name']} ({d:.1f} mi from {near['id']})")
             continue
+        r["status"] = "listed"
         picked.append(r)
-        if len(picked) == args.limit:
-            break
+
+    if args.all_csv:
+        with open(args.all_csv, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["id", "name", "county", "source", "mph", "time", "status"])
+            for r in rows:
+                w.writerow([r["id"], r["name"], preset["counties"][r["county"]], r["source"], r["mph"],
+                            r["time"].astimezone(TZ).strftime("%H:%M"), r["status"]])
 
     entries = []
     for r in picked:

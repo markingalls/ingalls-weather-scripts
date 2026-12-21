@@ -30,16 +30,17 @@ python build_graphic.py examples/columbia-basin-gusts-2026-12-21.json
 - **Presets** (`presets.json`) list counties by NWS county code plus the
   kicker. `columbia-basin` is the NWS Pendleton counties minus Deschutes,
   Jefferson, Wasco, Sherman and Crook, plus Adams, Grant (WA), Whitman,
-  Asotin and Baker.
+  Garfield, Asotin and Baker.
 - **Peak** is the larger of each station's reported gusts and the METAR
   `PK WND` remark (the peak since the previous hourly report, which can fall
   between the 5-minute obs).
 - **Picking** follows CLAUDE.md: one station per 10 miles; equal speeds go
   to airports, then other government, ski areas (NWAC), utilities, other,
   then amateur (CWOP); still tied, the station closer to KPSC.
-- **Names** come from `station_names.json` (station id -> display name),
-  otherwise the NWS name in title case. Add a name there when one reads
-  badly. The detail line is county · source · elevation · time.
+- **Names** come from `station_names.csv` (`id,name`; permanent renames),
+  otherwise the NWS name in title case. Add a row there when one reads
+  badly. `--all-csv FILE` writes every station's peak and why it was or
+  wasn't listed. The detail line is county · source · elevation · time.
 
 ## JSON
 

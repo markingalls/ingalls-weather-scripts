@@ -1,14 +1,18 @@
 {
   "columbia-basin": {
-    "description": "NWS Pendleton counties minus Deschutes, Jefferson, Wasco, Sherman and Crook, plus Adams, Grant (WA), Whitman, Asotin and Baker",
+    "description": "NWS Pendleton counties minus Deschutes, Jefferson, Wasco, Sherman and Crook, plus Adams, Grant (WA), Whitman, Garfield, Asotin and Baker",
     "kicker": "SE Washington & NE Oregon",
-    "states": ["WA", "OR"],
+    "states": [
+      "WA",
+      "OR"
+    ],
     "counties": {
       "WAC001": "Adams Co., WA",
       "WAC003": "Asotin Co., WA",
       "WAC005": "Benton Co., WA",
       "WAC013": "Columbia Co., WA",
       "WAC021": "Franklin Co., WA",
+      "WAC023": "Garfield Co., WA",
       "WAC025": "Grant Co., WA",
       "WAC037": "Kittitas Co., WA",
       "WAC039": "Klickitat Co., WA",

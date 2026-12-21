@@ -3,12 +3,12 @@
   "units": "mph",
   "kicker": "SE Washington & NE Oregon",
   "title": "Peak Wind Gusts Today",
-  "subtitle": "Strongest gusts 00:00–12:05 PST · Monday, December 21",
+  "subtitle": "Strongest gusts 00:00–12:12 PST · Monday, December 21",
   "footer": "Source: NWS",
   "scale_note": "",
   "entries": [
     {
-      "name": "Southern Wallowas",
+      "name": "Near Granite Mtn",
       "id": "F4318",
       "detail": "Baker Co., OR · CWOP · 7,470 ft · 03:00 PST",
       "value": 73
@@ -30,6 +30,12 @@
       "id": "PC318",
       "detail": "Umatilla Co., OR · PacifiCorp · 3,470 ft · 02:40 PST",
       "value": 67
+    },
+    {
+      "name": "Alder Ridge",
+      "id": "ADFW1",
+      "detail": "Garfield Co., WA · RAWS · 4,500 ft · 04:10 PST",
+      "value": 64
     },
     {
       "name": "White Pass Summit",
@@ -59,12 +65,6 @@
       "name": "Adams",
       "id": "CPC18",
       "detail": "Umatilla Co., OR · USDA-ARS · 1,700 ft · 02:00 PST",
-      "value": 58
-    },
-    {
-      "name": "Heppner",
-      "id": "D5434",
-      "detail": "Morrow Co., OR · CWOP · 2,600 ft · 00:15 PST",
       "value": 58
     }
   ]
