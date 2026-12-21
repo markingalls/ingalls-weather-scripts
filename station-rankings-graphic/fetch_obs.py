@@ -137,6 +137,8 @@ def preset_stations(preset):
             if county not in preset["counties"]:
                 continue
             lon, lat = f["geometry"]["coordinates"]
+            if lon < preset.get("west_of_cutoff", {}).get(county, -999):
+                continue  # e.g. western Klickitat: Gorge/Cascade-side weather
             out.append(dict(id=p["stationIdentifier"], name=p["name"], lat=lat, lon=lon,
                             elev_m=(p.get("elevation") or {}).get("value"), county=county,
                             providers=p.get("dataProviders") or [p.get("provider") or ""]))

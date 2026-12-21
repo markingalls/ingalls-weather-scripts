@@ -1,6 +1,6 @@
 {
   "columbia-basin": {
-    "description": "NWS Pendleton counties minus Deschutes, Jefferson, Wasco, Sherman and Crook, plus Adams, Grant (WA), Whitman, Garfield, Asotin and Baker",
+    "description": "NWS Pendleton counties minus Deschutes, Jefferson, Wasco, Sherman and Crook, plus Adams, Grant (WA), Whitman, Garfield, Asotin and Baker; Klickitat only east of about Biggs Jct/Goldendale (120.83 W)",
     "kicker": "SE Washington & NE Oregon",
     "states": [
       "WA",
@@ -27,6 +27,9 @@
       "ORC061": "Union Co., OR",
       "ORC063": "Wallowa Co., OR",
       "ORC069": "Wheeler Co., OR"
+    },
+    "west_of_cutoff": {
+      "WAC039": -120.83
     }
   }
 }

@@ -4,7 +4,7 @@
   "order": "desc",
   "kicker": "SE Washington & NE Oregon",
   "title": "Warmest Temperatures Today",
-  "subtitle": "Highest temperatures 00:00–12:43 PST · Monday, December 21",
+  "subtitle": "Highest temperatures 00:00–13:08 PST · Monday, December 21",
   "footer": "Source: NWS + MesoWest",
   "scale_note": "",
   "entries": [
@@ -21,16 +21,16 @@
       "value": 49.0
     },
     {
+      "name": "Touchet River",
+      "id": "TRCW1",
+      "detail": "Walla Walla Co., WA · NOAA · 450 ft · 12:30 PST",
+      "value": 48.0
+    },
+    {
       "name": "Hutchens Hill Road",
       "id": "PC647",
       "detail": "Garfield Co., WA · PacifiCorp · 2,020 ft · 00:20 PST",
       "value": 48.0
-    },
-    {
-      "name": "Touchet River",
-      "id": "TRCW1",
-      "detail": "Walla Walla Co., WA · NOAA · 450 ft · 11:15 PST",
-      "value": 47.0
     },
     {
       "name": "Umatilla",
@@ -59,7 +59,7 @@
     {
       "name": "Starbuck",
       "id": "G2790",
-      "detail": "Columbia Co., WA · CWOP · 640 ft · 12:30 PST",
+      "detail": "Columbia Co., WA · CWOP · 640 ft · 12:40 PST",
       "value": 47.0
     },
     {

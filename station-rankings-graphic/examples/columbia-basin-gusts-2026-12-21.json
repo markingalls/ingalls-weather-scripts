@@ -4,7 +4,7 @@
   "order": "desc",
   "kicker": "SE Washington & NE Oregon",
   "title": "Peak Wind Gusts Today",
-  "subtitle": "Strongest gusts 00:00–12:31 PST · Monday, December 21",
+  "subtitle": "Strongest gusts 00:00–13:05 PST · Monday, December 21",
   "footer": "Source: NWS + MesoWest",
   "scale_note": "",
   "entries": [
@@ -57,16 +57,16 @@
       "value": 68.0
     },
     {
-      "name": "Grayback",
-      "id": "GRFW1",
-      "detail": "Klickitat Co., WA · RAWS · 3,800 ft · 02:09 PST",
-      "value": 65.0
-    },
-    {
       "name": "Alder Ridge",
       "id": "ADFW1",
       "detail": "Garfield Co., WA · RAWS · 4,500 ft · 04:10 PST",
       "value": 64.0
+    },
+    {
+      "name": "Adams",
+      "id": "CPC18",
+      "detail": "Umatilla Co., OR · USDA-ARS · 1,700 ft · 01:00 PST",
+      "value": 62.0
     }
   ]
 }

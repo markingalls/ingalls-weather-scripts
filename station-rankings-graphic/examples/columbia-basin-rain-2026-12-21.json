@@ -4,7 +4,7 @@
   "order": "desc",
   "kicker": "SE Washington & NE Oregon",
   "title": "Rain Totals Today",
-  "subtitle": "Precipitation 00:00–12:50 PST · Monday, December 21",
+  "subtitle": "Precipitation 00:00–13:11 PST · Monday, December 21",
   "footer": "Source: NWS + MesoWest",
   "scale_note": "",
   "entries": [
@@ -15,27 +15,15 @@
       "value": 0.69
     },
     {
-      "name": "Hood River",
-      "id": "F2362",
-      "detail": "Klickitat Co., WA · CWOP · 230 ft",
-      "value": 0.26
-    },
-    {
       "name": "Pomona Heights",
       "id": "PC551",
       "detail": "Yakima Co., WA · PacifiCorp · 1,120 ft",
-      "value": 0.25
+      "value": 0.26
     },
     {
       "name": "Sulphur Creek",
       "id": "PC553",
       "detail": "Yakima Co., WA · PacifiCorp · 700 ft",
-      "value": 0.21
-    },
-    {
-      "name": "Centerville",
-      "id": "E0859",
-      "detail": "Klickitat Co., WA · CWOP · 1,590 ft",
       "value": 0.21
     },
     {
@@ -67,6 +55,18 @@
       "id": "PC655",
       "detail": "Walla Walla Co., WA · PacifiCorp · 1,300 ft",
       "value": 0.12
+    },
+    {
+      "name": "Pasco",
+      "id": "G5454",
+      "detail": "Franklin Co., WA · CWOP · 350 ft",
+      "value": 0.09
+    },
+    {
+      "name": "Milton-Freewater",
+      "id": "G5567",
+      "detail": "Umatilla Co., OR · CWOP · 940 ft",
+      "value": 0.09
     }
   ]
 }

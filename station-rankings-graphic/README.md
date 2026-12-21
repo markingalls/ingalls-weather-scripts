@@ -38,7 +38,9 @@ JSON by hand.
 - **Presets** (`presets.json`) list counties by NWS county code plus the
   kicker. `columbia-basin` is the NWS Pendleton counties minus Deschutes,
   Jefferson, Wasco, Sherman and Crook, plus Adams, Grant (WA), Whitman,
-  Garfield, Asotin and Baker.
+  Garfield, Asotin and Baker. A preset's `west_of_cutoff` drops a county's
+  stations west of a longitude: `columbia-basin` keeps Klickitat only east of
+  about Biggs Jct/Goldendale (120.83°W).
 - **Values from api.weather.gov** use every observation in the window plus
   the METAR remarks:
 

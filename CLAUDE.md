@@ -79,7 +79,8 @@ points (`--show-preset <name>`), write a forecast JSON with `preset`,
 Region presets live in `station-rankings-graphic/presets.json`; "Columbia
 Basin" means the `columbia-basin` preset (NWS Pendleton counties minus
 Deschutes, Jefferson, Wasco, Sherman, Crook; plus Adams, Grant WA, Whitman,
-Garfield, Asotin, Baker). Fill a card with
+Garfield, Asotin, Baker; Klickitat only east of about Biggs Jct/Goldendale).
+Fill a card with
 `python fetch_obs.py --metric <wind_gust|low|high|rain|snow_depth> --preset <name>`;
 it applies the rules below. Permanent station renames go in
 `station-rankings-graphic/station_names.csv`.
