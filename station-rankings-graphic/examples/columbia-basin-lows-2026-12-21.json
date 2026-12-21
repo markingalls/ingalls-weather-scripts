@@ -1,0 +1,72 @@
+{
+  "metric": "temperature",
+  "units": "F",
+  "order": "asc",
+  "kicker": "SE Washington & NE Oregon",
+  "title": "Coldest Temperatures Today",
+  "subtitle": "Lowest temperatures 00:00–12:47 PST · Monday, December 21",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "Mt. Howard",
+      "id": "MHWO3",
+      "detail": "Wallowa Co., OR · NRCS · 7,910 ft · 07:00 PST",
+      "value": 10.0
+    },
+    {
+      "name": "Union",
+      "id": "G4524",
+      "detail": "Union Co., OR · CWOP · 7,130 ft · 09:00 PST",
+      "value": 11.0
+    },
+    {
+      "name": "Near Granite Mtn",
+      "id": "F4318",
+      "detail": "Baker Co., OR · CWOP · 7,470 ft · 11:00 PST",
+      "value": 12.0
+    },
+    {
+      "name": "Anthony Lake",
+      "id": "ANZO3",
+      "detail": "Baker Co., OR · Other · 7,160 ft · 04:00 PST",
+      "value": 13.0
+    },
+    {
+      "name": "Point Prominence",
+      "id": "PPFO3",
+      "detail": "Union Co., OR · RAWS · 6,610 ft · 07:15 PST",
+      "value": 14.0
+    },
+    {
+      "name": "Trough",
+      "id": "TRGW1",
+      "detail": "Kittitas Co., WA · NRCS · 5,480 ft · 08:00 PST",
+      "value": 15.0
+    },
+    {
+      "name": "Chinook Pass Base",
+      "id": "CHP55",
+      "detail": "Yakima Co., WA · NWAC · 5,500 ft · 03:00 PST",
+      "value": 15.0
+    },
+    {
+      "name": "Pigtail Peak",
+      "id": "PGPW1",
+      "detail": "Yakima Co., WA · Other · 5,800 ft · 02:00 PST",
+      "value": 15.0
+    },
+    {
+      "name": "Elk Creek",
+      "id": "EKCO3",
+      "detail": "Baker Co., OR · RAWS · 6,580 ft · 07:55 PST",
+      "value": 16.0
+    },
+    {
+      "name": "Signal Peak",
+      "id": "SGNW1",
+      "detail": "Yakima Co., WA · RAWS · 5,050 ft · 02:29 PST",
+      "value": 17.0
+    }
+  ]
+}

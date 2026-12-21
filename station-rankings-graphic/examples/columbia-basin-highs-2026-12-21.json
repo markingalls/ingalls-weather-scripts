@@ -1,0 +1,72 @@
+{
+  "metric": "temperature",
+  "units": "F",
+  "order": "desc",
+  "kicker": "SE Washington & NE Oregon",
+  "title": "Warmest Temperatures Today",
+  "subtitle": "Highest temperatures 00:00–12:43 PST · Monday, December 21",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "Imnaha",
+      "id": "C2049",
+      "detail": "Wallowa Co., OR · CWOP · 1,970 ft · 00:00 PST",
+      "value": 51.0
+    },
+    {
+      "name": "Hanford 100-K Area",
+      "id": "H100K",
+      "detail": "Benton Co., WA · Hanford · 450 ft · 11:30 PST",
+      "value": 49.0
+    },
+    {
+      "name": "Hutchens Hill Road",
+      "id": "PC647",
+      "detail": "Garfield Co., WA · PacifiCorp · 2,020 ft · 00:20 PST",
+      "value": 48.0
+    },
+    {
+      "name": "Touchet River",
+      "id": "TRCW1",
+      "detail": "Walla Walla Co., WA · NOAA · 450 ft · 11:15 PST",
+      "value": 47.0
+    },
+    {
+      "name": "Umatilla",
+      "id": "UMTO3",
+      "detail": "Morrow Co., OR · RAWS · 270 ft · 12:29 PST",
+      "value": 47.0
+    },
+    {
+      "name": "Pilot Rock 11E",
+      "id": "PROO3",
+      "detail": "Umatilla Co., OR · NOAA · 1,920 ft · 00:15 PST",
+      "value": 47.0
+    },
+    {
+      "name": "I-84 Farewell Bend",
+      "id": "OD143",
+      "detail": "Baker Co., OR · ODOT · 2,150 ft · 00:08 PST",
+      "value": 47.0
+    },
+    {
+      "name": "Near Halfway",
+      "id": "013ID",
+      "detail": "Baker Co., OR · Other · 2,510 ft · 00:00 PST",
+      "value": 47.0
+    },
+    {
+      "name": "Starbuck",
+      "id": "G2790",
+      "detail": "Columbia Co., WA · CWOP · 640 ft · 12:30 PST",
+      "value": 47.0
+    },
+    {
+      "name": "Island City",
+      "id": "G7363",
+      "detail": "Union Co., OR · CWOP · 2,740 ft · 00:09 PST",
+      "value": 47.0
+    }
+  ]
+}

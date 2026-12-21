@@ -1,0 +1,72 @@
+{
+  "metric": "snow_depth",
+  "units": "in",
+  "order": "desc",
+  "kicker": "SE Washington & NE Oregon",
+  "title": "Snow Depth",
+  "subtitle": "Latest snow depth reports as of 12:40 PST · Monday, December 21",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "Chinook Pass Base",
+      "id": "CHP55",
+      "detail": "Yakima Co., WA · NWAC · 5,500 ft · 12:00 PST",
+      "value": 86.0
+    },
+    {
+      "name": "Green Lake",
+      "id": "GRLW1",
+      "detail": "Yakima Co., WA · NRCS · 5,920 ft · 12:00 PST",
+      "value": 61.0
+    },
+    {
+      "name": "Potato Hill",
+      "id": "PTHW1",
+      "detail": "Yakima Co., WA · NRCS · 4,510 ft · 12:00 PST",
+      "value": 54.0
+    },
+    {
+      "name": "White Pass East",
+      "id": "WHPW1",
+      "detail": "Yakima Co., WA · NRCS · 4,440 ft · 12:00 PST",
+      "value": 43.0
+    },
+    {
+      "name": "High Ridge",
+      "id": "HIRO3",
+      "detail": "Umatilla Co., OR · NRCS · 4,920 ft · 12:00 PST",
+      "value": 42.0
+    },
+    {
+      "name": "Snoqualmie Pass East Shed",
+      "id": "ESS38",
+      "detail": "Kittitas Co., WA · NWAC · 3,770 ft · 04:00 PST",
+      "value": 39.0
+    },
+    {
+      "name": "Moss Springs",
+      "id": "MOSO3",
+      "detail": "Union Co., OR · NRCS · 5,760 ft · 12:00 PST",
+      "value": 36.0
+    },
+    {
+      "name": "Aneroid Lake #2",
+      "id": "ANRO3",
+      "detail": "Wallowa Co., OR · NRCS · 7,400 ft · 12:00 PST",
+      "value": 35.0
+    },
+    {
+      "name": "Fish Lake",
+      "id": "FISW1",
+      "detail": "Kittitas Co., WA · NRCS · 3,430 ft · 12:00 PST",
+      "value": 35.0
+    },
+    {
+      "name": "Trough",
+      "id": "TRGW1",
+      "detail": "Kittitas Co., WA · NRCS · 5,480 ft · 11:00 PST",
+      "value": 25.0
+    }
+  ]
+}
