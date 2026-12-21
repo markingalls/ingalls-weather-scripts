@@ -83,8 +83,10 @@ temperatures, ...):
   skip any station within 10 miles of one already listed.
 - **Equal values** (as shown, whole mph etc.): favor airports, then other
   government stations (RAWS, DOTs, USDA-ARS, Reclamation, ...), then ski
-  areas (incl. NWAC), then utilities, then everything else. Still tied: the
-  station closer to KPSC wins.
-- Leave out amateur/personal stations (CWOP, APRS, ham).
+  areas (incl. NWAC), then utilities, then everything else, with
+  amateur/personal stations (CWOP, APRS, ham) last. Still tied: the station
+  closer to KPSC wins. Amateur stations are allowed; they only lose ties.
+- **Temperatures: leave out railroad stations** (e.g. Union Pacific, MesoWest
+  `UPR`, IDs like `UP###`). They're notoriously bad.
 - For gusts, also read each METAR's `PK WND` remark, not just the gust
   group: it catches peaks between the 5-minute obs.

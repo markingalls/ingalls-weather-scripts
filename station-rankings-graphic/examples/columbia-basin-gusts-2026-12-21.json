@@ -3,8 +3,13 @@
   "units": "mph",
   "title": "Peak Wind Gusts Today",
   "subtitle": "Strongest gusts 00:00–11:35 PST · Monday, December 21",
-  "footer": "NWS + RAWS + USDA-ARS + NWAC + PacifiCorp via api.weather.gov",
+  "footer": "NWS + RAWS + NWAC + PacifiCorp + CWOP via api.weather.gov",
   "entries": [
+    {
+      "name": "Halfway",
+      "detail": "CWOP · 7,470 ft · 03:00 PST",
+      "value": 73
+    },
     {
       "name": "Sedge Ridge",
       "detail": "RAWS · 4,300 ft · 03:09 PST",
@@ -48,11 +53,6 @@
     {
       "name": "Baker City Airport",
       "detail": "NWS · 3,360 ft · 00:50 PST",
-      "value": 58
-    },
-    {
-      "name": "Adams",
-      "detail": "USDA-ARS · 1,700 ft · 02:00 PST",
       "value": 58
     }
   ],
