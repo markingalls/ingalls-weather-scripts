@@ -1,0 +1,72 @@
+{
+  "metric": "wind_gust",
+  "units": "mph",
+  "order": "desc",
+  "kicker": "SE Washington & NE Oregon",
+  "title": "Peak Wind Gusts Today",
+  "subtitle": "Strongest gusts 00:00–13:05 PST · Monday, December 21",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "I-84 Cabbage Hill",
+      "id": "OD184",
+      "detail": "Umatilla Co., OR · ODOT · 3,030 ft · 01:29 PST",
+      "value": 84.0
+    },
+    {
+      "name": "Pikes Peak (Blue Mtns)",
+      "id": "PC318",
+      "detail": "Umatilla Co., OR · PacifiCorp · 3,470 ft · 01:30 PST",
+      "value": 83.0
+    },
+    {
+      "name": "Near Granite Mtn",
+      "id": "F4318",
+      "detail": "Baker Co., OR · CWOP · 7,470 ft · 06:00 PST",
+      "value": 74.0
+    },
+    {
+      "name": "Turner Road",
+      "id": "PC493",
+      "detail": "Columbia Co., WA · PacifiCorp · 2,450 ft · 02:20 PST",
+      "value": 73.0
+    },
+    {
+      "name": "White Pass Summit",
+      "id": "WPS60",
+      "detail": "Yakima Co., WA · NWAC · 5,970 ft · 09:00 PST",
+      "value": 71.0
+    },
+    {
+      "name": "Sedge Ridge",
+      "id": "PIFW1",
+      "detail": "Yakima Co., WA · RAWS · 4,300 ft · 03:09 PST",
+      "value": 70.0
+    },
+    {
+      "name": "Blue Gulch",
+      "id": "PC321",
+      "detail": "Umatilla Co., OR · PacifiCorp · 3,770 ft · 01:20 PST",
+      "value": 69.0
+    },
+    {
+      "name": "Pendleton Airport",
+      "id": "KPDT",
+      "detail": "Umatilla Co., OR · NWS · 1,480 ft · 00:43 PST",
+      "value": 68.0
+    },
+    {
+      "name": "Alder Ridge",
+      "id": "ADFW1",
+      "detail": "Garfield Co., WA · RAWS · 4,500 ft · 04:10 PST",
+      "value": 64.0
+    },
+    {
+      "name": "Adams",
+      "id": "CPC18",
+      "detail": "Umatilla Co., OR · USDA-ARS · 1,700 ft · 01:00 PST",
+      "value": 62.0
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "metric": "rain",
+  "units": "in",
+  "order": "desc",
+  "kicker": "SE Washington & NE Oregon",
+  "title": "Rain Totals Today",
+  "subtitle": "Precipitation 00:00–13:11 PST · Monday, December 21",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "Prairie City",
+      "id": "E2055",
+      "detail": "Grant Co., OR · CWOP · 3,530 ft",
+      "value": 0.69
+    },
+    {
+      "name": "Pomona Heights",
+      "id": "PC551",
+      "detail": "Yakima Co., WA · PacifiCorp · 1,120 ft",
+      "value": 0.26
+    },
+    {
+      "name": "Sulphur Creek",
+      "id": "PC553",
+      "detail": "Yakima Co., WA · PacifiCorp · 700 ft",
+      "value": 0.21
+    },
+    {
+      "name": "Pomeroy",
+      "id": "PC491",
+      "detail": "Garfield Co., WA · PacifiCorp · 1,800 ft",
+      "value": 0.19
+    },
+    {
+      "name": "Dayton",
+      "id": "PC648",
+      "detail": "Columbia Co., WA · PacifiCorp · 1,680 ft",
+      "value": 0.15
+    },
+    {
+      "name": "Zillah",
+      "id": "PC646",
+      "detail": "Yakima Co., WA · PacifiCorp · 1,420 ft",
+      "value": 0.15
+    },
+    {
+      "name": "Snoqualmie Pass",
+      "id": "F6102",
+      "detail": "Kittitas Co., WA · CWOP · 2,700 ft",
+      "value": 0.13
+    },
+    {
+      "name": "Hart Road",
+      "id": "PC655",
+      "detail": "Walla Walla Co., WA · PacifiCorp · 1,300 ft",
+      "value": 0.12
+    },
+    {
+      "name": "Pasco",
+      "id": "G5454",
+      "detail": "Franklin Co., WA · CWOP · 350 ft",
+      "value": 0.09
+    },
+    {
+      "name": "Milton-Freewater",
+      "id": "G5567",
+      "detail": "Umatilla Co., OR · CWOP · 940 ft",
+      "value": 0.09
+    }
+  ]
+}

@@ -16,6 +16,67 @@ python build_graphic.py examples/sample-rain.json   # -> output/sample-rain.png
 python build_graphic.py my.json -o card.png
 ```
 
+## Fetching observations
+
+`fetch_obs.py` pulls observations from api.weather.gov (plus MesoWest for
+gaps) for a region preset and writes the card JSON for one metric:
+
+```
+python fetch_obs.py --metric wind_gust         # peak gusts, today 00:00 to now
+python fetch_obs.py --metric low               # coldest temperatures
+python fetch_obs.py --metric high              # warmest temperatures
+python fetch_obs.py --metric rain              # rain totals since 00:00
+python fetch_obs.py --metric snow_depth        # latest snow depth
+python fetch_obs.py --metric low --date 2026-12-21   # a past day runs 00:00-24:00
+python build_graphic.py examples/columbia-basin-lows-2026-12-21.json
+```
+
+Output goes to `examples/<preset>-<gusts|lows|highs|rain|snow-depth>-<date>.json`.
+Snowfall isn't automated: stations don't report it, so write that card's
+JSON by hand.
+
+- **Presets** (`presets.json`) list counties by NWS county code plus the
+  kicker. `columbia-basin` is the NWS Pendleton counties minus Deschutes,
+  Jefferson, Wasco, Sherman and Crook, plus Adams, Grant (WA), Whitman,
+  Garfield, Asotin and Baker. A preset's `west_of_cutoff` drops a county's
+  stations west of a longitude: `columbia-basin` keeps Klickitat only east of
+  about Biggs Jct/Goldendale (120.83°W).
+- **Values from api.weather.gov** use every observation in the window plus
+  the METAR remarks:
+
+  | Metric | From |
+  |---|---|
+  | `wind_gust` | largest gust, or the `PK WND` remark (the peak since the previous hourly report, which can fall between the 5-minute obs) |
+  | `high` / `low` | highest/lowest temperature, or the 6-hour max/min groups (`1snTTT` / `2snTTT`) for 6-hour periods inside the window |
+  | `rain` | sum of the hourly `Pxxxx` groups in the routine hourly METARs (airports) |
+  | `snow_depth` | latest `4/sss` group (airports) |
+
+- **Railroad stations are left out of temperatures** (Union Pacific, `UP###`
+  / `UR###`). They're notoriously bad.
+- **MesoWest fill-in (today only).** api.weather.gov drops stretches of
+  some mesonet feeds (PacifiCorp, ODOT, NWAC...) and carries no mesonet rain
+  or snow depth. For today, every non-airport station near the cutoff
+  (within 15 mph, 8°F or 0.5") or with no value is also checked against its
+  MesoWest station table (`meso_table_mesodyn.cgi`): the "Max/Min Since 0:00"
+  gust or temperature, "Precipitation since local midnight", or the latest
+  "Snow depth" (snow networks only: SNOTEL, NWAC). The more extreme value
+  wins. A past `--date` can't use this and runs on api.weather.gov alone.
+  The footer reads `Source: NWS + MesoWest` when a listed value came from
+  MesoWest; `--all-csv` has a `via` column.
+- **Neighbor check (temperature, rain).** A value is dropped as a bad sensor
+  when it's more than 12°F past the median of stations within 25 miles (50 where
+  stations are sparse) and 1,500 ft of elevation, or for rain, more than 3 × the neighbors' median
+  + 0.5". It needs at least 3 neighbors. Gusts aren't checked. Drops are
+  printed and land in `--all-csv` with the reason.
+- **Picking** follows CLAUDE.md: one station per 10 miles; equal values go
+  to airports, then other government, ski areas (NWAC), utilities, other,
+  then amateur (CWOP); still tied, the station closer to KPSC.
+- **Names** come from `station_names.csv` (`id,name`; permanent renames),
+  otherwise the NWS name in title case. Add a row there when one reads
+  badly. `--all-csv FILE` writes every station's value and why it was or
+  wasn't listed. The detail line is county · source · elevation · time
+  (no time for rain totals).
+
 ## JSON
 
 ```json

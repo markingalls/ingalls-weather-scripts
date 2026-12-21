@@ -73,3 +73,34 @@ points (`--show-preset <name>`), write a forecast JSON with `preset`,
   the request says otherwise.
 - Missing highway shields: grab them from Wikipedia/Commons with
   `python fetch_shield.py <shield>`.
+
+## Station rankings card: picking stations
+
+Region presets live in `station-rankings-graphic/presets.json`; "Columbia
+Basin" means the `columbia-basin` preset (NWS Pendleton counties minus
+Deschutes, Jefferson, Wasco, Sherman, Crook; plus Adams, Grant WA, Whitman,
+Garfield, Asotin, Baker; Klickitat only east of about Biggs Jct/Goldendale).
+Fill a card with
+`python fetch_obs.py --metric <wind_gust|low|high|rain|snow_depth> --preset <name>`;
+it applies the rules below. Permanent station renames go in
+`station-rankings-graphic/station_names.csv`.
+
+When filling `station-rankings-graphic/` with observations (peak gusts,
+temperatures, ...):
+
+- **One station per 10 miles.** Walk the list from most to least extreme and
+  skip any station within 10 miles of one already listed.
+- **Equal values** (as shown, whole mph etc.): favor airports, then other
+  government stations (RAWS, DOTs, USDA-ARS, Reclamation, ...), then ski
+  areas (incl. NWAC), then utilities, then everything else, with
+  amateur/personal stations (CWOP, APRS, ham) last. Still tied: the station
+  closer to KPSC wins. Amateur stations are allowed; they only lose ties.
+- **Temperatures and rain: drop bad sensors** that are far off nearby
+  stations (`fetch_obs.py`'s neighbor check). Gusts aren't checked: keep
+  spiky ridge readings unless asked.
+- **Temperatures: leave out railroad stations** (e.g. Union Pacific, MesoWest
+  `UPR`, IDs like `UP###`). They're notoriously bad.
+- For gusts, also read each METAR's `PK WND` remark, not just the gust
+  group: it catches peaks between the 5-minute obs. For today, also check
+  MesoWest's station table (`fetch_obs.py` does both, for every metric):
+  api.weather.gov has gaps in mesonet feeds.
