@@ -1,0 +1,72 @@
+{
+  "metric": "temperature",
+  "units": "F",
+  "order": "asc",
+  "kicker": "SE Washington & NE Oregon",
+  "title": "Coldest Temperatures Today",
+  "subtitle": "Lowest temperatures 00:00–08:01 PST · Tuesday, December 22",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "Mt. Howard",
+      "id": "MHWO3",
+      "detail": "Wallowa Co., OR · NRCS · 7,910 ft · 01:00 PST",
+      "value": 2.0
+    },
+    {
+      "name": "Teanaway River",
+      "id": "TNRW1",
+      "detail": "Kittitas Co., WA · NOAA · 1,960 ft · 06:25 PST",
+      "value": 4.0
+    },
+    {
+      "name": "Schneider Meadows",
+      "id": "SCHO3",
+      "detail": "Baker Co., OR · NRCS · 5,400 ft · 05:00 PST",
+      "value": 5.0
+    },
+    {
+      "name": "Anthony Lakes",
+      "id": "AU300",
+      "detail": "Baker Co., OR · CWOP · 7,920 ft · 07:30 PST",
+      "value": 6.0
+    },
+    {
+      "name": "Yakima Airport",
+      "id": "KYKM",
+      "detail": "Yakima Co., WA · NWS · 1,040 ft · 07:50 PST",
+      "value": 7.0
+    },
+    {
+      "name": "Ellensburg",
+      "id": "AS198",
+      "detail": "Kittitas Co., WA · CWOP · 1,600 ft · 06:38 PST",
+      "value": 7.0
+    },
+    {
+      "name": "Union",
+      "id": "G4524",
+      "detail": "Union Co., OR · CWOP · 7,130 ft · 04:00 PST",
+      "value": 7.0
+    },
+    {
+      "name": "George",
+      "id": "GERW",
+      "detail": "Grant Co., WA · USBR · 1,150 ft · 06:00 PST",
+      "value": 8.0
+    },
+    {
+      "name": "Elk Creek",
+      "id": "EKCO3",
+      "detail": "Baker Co., OR · RAWS · 6,580 ft · 07:55 PST",
+      "value": 8.0
+    },
+    {
+      "name": "Morse Lake",
+      "id": "MRSW1",
+      "detail": "Yakima Co., WA · NRCS · 5,410 ft · 05:00 PST",
+      "value": 8.0
+    }
+  ]
+}
