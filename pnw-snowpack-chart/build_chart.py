@@ -59,7 +59,14 @@ def parse_args():
                     help="Exact output size for a slide (e.g. 1236); type and lines scale to fit. "
                          "Default: the standard 12x8.3 in Instagram chart.")
     ap.add_argument("--height-px", type=int, default=None)
-    return ap.parse_args()
+    ap.add_argument("--square", action="store_true",
+                    help="2160x2160 square for social posts, with larger type.")
+    args = ap.parse_args()
+    if args.square:
+        if args.width_px or args.height_px:
+            ap.error("--square can't be combined with --width-px/--height-px")
+        args.width_px = args.height_px = 2160
+    return args
 
 
 def main():
@@ -97,12 +104,13 @@ def main():
         fig_w_in = args.width_px / 200
         fig_h_in = (args.height_px or round(args.width_px * 8.3 / 12)) / 200
         # Type scales less than the canvas so it stays readable on a slide.
-        FS = max(0.62, (fig_w_in / 12) ** 0.55)
+        FS = 1.2 if args.square else max(0.62, (fig_w_in / 12) ** 0.55)
     else:
         fig_w_in, fig_h_in, FS = 12, 8.3, 1.0
     fig = plt.figure(figsize=(fig_w_in, fig_h_in), dpi=200)
     fig.patch.set_facecolor(BG)
-    ax = fig.add_axes([0.10, 0.10, 0.86, 0.64] if sized else [0.075, 0.10, 0.87, 0.65])
+    ax = fig.add_axes([0.095, 0.085, 0.865, 0.765] if args.square else
+                      [0.10, 0.10, 0.86, 0.64] if sized else [0.075, 0.10, 0.87, 0.65])
     ax.set_facecolor("white")
 
     median_label = f"Median ({data['normals_period']})"
@@ -227,8 +235,8 @@ def main():
         print(f"NOTE: no logo found at {LOGO_PATH} -- skipping logo placement.")
 
     # ---------- title / subtitle ----------
-    subtitle_y = top_y + (0.088 if sized else 0.058)
-    title_y = subtitle_y + (0.05 if sized else 0.035)
+    subtitle_y = top_y + (0.064 if args.square else 0.088 if sized else 0.058)
+    title_y = subtitle_y + (0.034 if args.square else 0.05 if sized else 0.035)
     title = f"{data['label']} Snowpack — Water Year {wy}"
     fig.text(left_x, title_y, title, fontproperties=f_bold, fontsize=22 * FS, color=INK)
     states = data.get("states", [])

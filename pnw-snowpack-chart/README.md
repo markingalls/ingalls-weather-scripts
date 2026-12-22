@@ -30,6 +30,14 @@ than bottom-right, since that's empty space on a snowpack curve.
 - `requirements.txt` / `setup.sh` -- Python dependencies, plus the Poppins
   font (not packaged for apt).
 
+## Square (social posts)
+
+`--square` renders a 2160×2160 px version with larger type:
+
+```bash
+python3 build_chart.py --square --output pnw_snowpack_chart_square.png
+```
+
 ## Slide size
 
 `--width-px`/`--height-px` render the chart at an exact pixel size (no
