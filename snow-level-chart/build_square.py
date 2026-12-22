@@ -67,7 +67,7 @@ def main():
     # ---------- figure: 2160x2160 square ----------
     fig = plt.figure(figsize=(10.8, 10.8), dpi=200)
     fig.patch.set_facecolor(BG)
-    ax = fig.add_axes([0.09, 0.125, 0.86, 0.665])
+    ax = fig.add_axes([0.09, 0.125, 0.86, 0.735])
     ax.set_facecolor("white")
     ref_max = max((r["elev_ft"] for r in site["refs"]), default=0)
     y_top = np.ceil((max(ref_max, frz[keep].max()) + 700) / 1000) * 1000
@@ -149,17 +149,11 @@ def main():
     else:
         print(f"NOTE: no logo found at {logo_path} -- skipping logo placement.")
 
-    # ---------- title / subtitle / attribution ----------
+    # ---------- title / attribution ----------
     init = parse_time(fdata["initialization_time"])
-    span = args.start.strftime("%b %-d")
-    if n_days > 1:
-        span += "–" + args.end.strftime("%-d" if args.end.month == args.start.month else "%b %-d")
     lat, lon = fdata["lat"], fdata["lon"]
-    fig.text(0.09, 0.915, f"{site['title']} Snow & Freezing Levels", fontproperties=f_bold,
+    fig.text(0.09, 0.92, f"{site['title']} Snow & Freezing Levels", fontproperties=f_bold,
              fontsize=27, color=INK)
-    fig.text(0.09, 0.875, f"{span}, {args.end.year} • Every 3 hours, Pacific time • "
-             "Shading: cold enough for snow",
-             fontproperties=f_reg, fontsize=13.5, color=INK_SECONDARY)
     fig.text(0.52, 0.03, f"WindBorne WeatherMesh-6 Init {init:%Y-%m-%d %H}z • "
              f"{abs(lat):.2f}°{'N' if lat >= 0 else 'S'}, {abs(lon):.2f}°{'E' if lon >= 0 else 'W'}"
              " — Ingalls Weather",
