@@ -329,6 +329,8 @@ TEMP_LABELS = [
     ("Pullman", -117.1817, 46.7298, 0, None),
     ("Packwood", -121.6733, 46.6088, 0, None),
     ("Yakima", -120.5059, 46.6021, 0, None),
+    ("Othello", -119.1717, 46.8273, -2, None),
+    ("Sunnyside", -120.0087, 46.3237, 0, None),
     ("Tri-Cities", -119.1741, 46.2455, 0, TRI_CITIES),
     ("Walla Walla", -118.3430, 46.0646, 0, None),
     ("Hermiston", -119.2895, 45.8404, 6, None),
