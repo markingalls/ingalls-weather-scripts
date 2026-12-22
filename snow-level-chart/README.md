@@ -4,12 +4,13 @@ Generates a styled 5-day snow level chart for a mountain pass or ski area,
 for Ingalls Weather's Instagram. Same canvas footprint, fonts, and logo
 placement as the [850/700 mb temp chart](../droplet/850-700-temp-chart/).
 
-Two sites are built in (see `sites.py`):
+Three sites are built in (see `sites.py`):
 
 - **`snoqualmie`** — Snoqualmie Pass, with a dotted line at pass level
   (3,022 ft).
 - **`hood`** — Mount Hood, with dotted lines at Government Camp (3,980 ft),
   Mt. Hood Meadows base (4,523 ft), and Timberline Lodge (5,960 ft).
+- **`ashford`** — Ashford, WA, with a dotted line at town level (1,760 ft).
 
 Each chart shows the WindBorne WeatherMesh-6 snow level (solid blue), with
 the area above it tinted as "snow".
@@ -27,6 +28,9 @@ the area above it tinted as "snow".
   (https://app.windbornesystems.com/api_tokens).
 - `build_chart.py` — derives the snow level from the profile and renders
   `snow_level_<site>.png`.
+- `build_square.py` — square (2160x2160) version for a date range, plotting
+  both the snow level and the 0 °C freezing level with every 3-hourly value
+  labelled (rounded to 100 ft). Renders `snow_level_<site>_square.png`.
 - `requirements.txt` / `setup.sh` — Python dependencies. Poppins needs
   installing too (see `../droplet/columbia-basin-alerts-map/setup.sh`).
 
@@ -41,6 +45,11 @@ python3 build_chart.py --site snoqualmie
 
 python3 fetch_forecast.py --site hood
 python3 build_chart.py --site hood
+
+# Square snow level + freezing level chart for given local dates. The fetch
+# has to reach local midnight at the end of the last day (--max-hour).
+python3 fetch_forecast.py --site ashford --max-hour 135
+python3 build_square.py --site ashford --start 2026-12-25 --end 2026-12-26
 
 # Options
 python3 build_chart.py --site hood --days 3    # shorter window

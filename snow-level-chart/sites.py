@@ -35,4 +35,12 @@ SITES = {
             {"label": "Timberline Lodge", "elev_ft": 5960},
         ],
     },
+    "ashford": {
+        "title": "Ashford",
+        "lat": 46.7584,
+        "lon": -122.0304,
+        "refs": [
+            {"label": "Ashford", "elev_ft": 1760},
+        ],
+    },
 }
