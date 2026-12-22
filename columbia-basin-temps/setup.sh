@@ -9,3 +9,12 @@ apt-get update
 apt-get install -y gdal-bin libeccodes0 libeccodes-dev
 
 pip install -r requirements.txt
+
+# Poppins isn't packaged for apt -- pull it from Google's font repo.
+mkdir -p /usr/share/fonts/truetype/google-fonts
+for f in Poppins-Regular Poppins-Medium Poppins-SemiBold Poppins-Bold; do
+  if [ ! -f "/usr/share/fonts/truetype/google-fonts/${f}.ttf" ]; then
+    curl -fsSL -o "/usr/share/fonts/truetype/google-fonts/${f}.ttf" \
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/${f}.ttf"
+  fi
+done

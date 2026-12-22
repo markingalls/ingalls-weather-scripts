@@ -151,6 +151,8 @@ TRUNK_COLOR = "#F2B880"     # pastel orange
 
 POPPINS_REG_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf"
 POPPINS_MED_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf"
+POPPINS_SEMIBOLD_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-SemiBold.ttf"
+POPPINS_BOLD_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf"
 
 # ---------------------------------------------------------------------------
 # Data sources
@@ -158,11 +160,12 @@ POPPINS_MED_PATH = "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf"
 WB_BASE = "https://api.windbornesystems.com/forecasts/v1/wm-6-3km"
 SOURCE_LABELS = {
     "wm6-3km": "WeatherMesh-6 3 km",
+    "rtma": "NOAA RTMA 2.5 km analysis",
     "hrrr": "NOAA HRRR 3 km",
     "ecmwf-ifs": "ECMWF IFS 0.25°",
     "ecmwf-aifs": "ECMWF AIFS 0.25°",
 }
-SOURCES = ["wm6-3km", "hrrr", "ecmwf-ifs", "ecmwf-aifs"]
+SOURCES = ["wm6-3km", "hrrr", "ecmwf-ifs", "ecmwf-aifs", "rtma"]
 METRICS = ["high", "low", "time", "fire", "min_rh"]
 
 LOCAL_TZ = ZoneInfo("America/Los_Angeles")
@@ -310,6 +313,36 @@ CITIES = [
     ("Enterprise", -117.2782, 45.4271, "right"),
 ]
 
+# Labels on the temperature maps (high/low/time/rtma), in the repo's default
+# style (CLAUDE.md, "Default map labeling"): (name, lon, lat, nudge in points,
+# sample points). None samples at the label point. A shorter list than CITIES
+# because these labels are bigger.
+TRI_CITIES = [(-119.1372, 46.2112), (-119.1006, 46.2396), (-119.2845, 46.2857)]
+TEMP_LABELS = [
+    ("Spokane", -117.4260, 47.6588, 0, None),
+    ("Seattle", -122.3321, 47.6062, 0, None),
+    ("Wenatchee", -120.3103, 47.4235, 0, None),
+    ("Moses Lake", -119.2781, 47.1301, 0, None),
+    ("Ritzville", -118.3766, 47.1289, 0, None),
+    ("Olympia", -122.9007, 47.0379, 0, None),
+    ("Ellensburg", -120.5478, 46.9965, 0, None),
+    ("Pullman", -117.1817, 46.7298, 0, None),
+    ("Packwood", -121.6733, 46.6088, 0, None),
+    ("Yakima", -120.5059, 46.6021, 0, None),
+    ("Tri-Cities", -119.1741, 46.2455, 0, TRI_CITIES),
+    ("Walla Walla", -118.3430, 46.0646, 0, None),
+    ("Hermiston", -119.2895, 45.8404, 6, None),
+    ("Pendleton", -118.7879, 45.6721, -10, None),
+    ("The Dalles", -121.1787, 45.5946, 0, None),
+    ("Portland", -122.6784, 45.5152, 0, None),
+    ("Enterprise", -117.2782, 45.4271, 0, None),
+    ("La Grande", -118.0877, 45.3246, 0, None),
+    ("Condon", -120.1837, 45.2373, 0, None),
+    ("Salem", -123.0351, 44.9429, 0, None),
+    ("Baker City", -117.8344, 44.7749, 0, None),
+    ("Madras", -121.1290, 44.6338, 0, None),
+]
+
 # ---------------------------------------------------------------------------
 # Temperature color table -- a fixed Kelvin-to-RGB enhancement curve (not
 # rescaled per map) so the same color always means the same absolute
@@ -410,6 +443,12 @@ def resample_to_regular_grid(lat, lon, values, method="linear"):
         regridded[nan_mask] = griddata(points, np.ravel(values),
                                         (reg_lon_grid[nan_mask], reg_lat_grid[nan_mask]), method="nearest")
     return regridded
+
+
+def sample_native(lat, lon, values, lon_pt, lat_pt):
+    """Nearest native grid point to a place -- no interpolation."""
+    d = (lat - lat_pt) ** 2 + ((lon - lon_pt) * np.cos(np.radians(lat_pt))) ** 2
+    return values[np.unravel_index(d.argmin(), d.shape)]
 
 
 def sample_grid_value(value_grid, lon_pt, lat_pt):
@@ -745,7 +784,33 @@ def fetch_ecmwf(source, date, metric, hour):
                                        "display_hour": display_hour}
 
 
+def fetch_rtma():
+    """Newest RTMA (hourly) or RTMA-RU (15-minute) 2m temperature analysis,
+    cropped to the map bbox. Same selection as ../blue-mountains-downslope-map."""
+    now = datetime.now(timezone.utc).replace(second=0, microsecond=0, tzinfo=None)
+    newest = now.replace(minute=now.minute // 15 * 15)
+    for step in range(16):
+        valid = newest - timedelta(minutes=15 * step)
+        for model in (["rtma", "rtma_ru"] if valid.minute == 0 else ["rtma_ru"]):
+            h = Herbie(valid, model=model, product="anl", verbose=False)
+            if h.grib is None:
+                continue
+            print(f"Fetching {model} {valid:%Y-%m-%d %H%M}z ...")
+            ds = h.xarray(":TMP:2 m above ground")
+            lat = ds.latitude.values
+            lon = np.where(ds.longitude.values > 180, ds.longitude.values - 360, ds.longitude.values)
+            mask = ((lon >= LON_MIN - FETCH_PAD_DEG) & (lon <= LON_MAX + FETCH_PAD_DEG) &
+                    (lat >= LAT_MIN - FETCH_PAD_DEG) & (lat <= LAT_MAX + FETCH_PAD_DEG))
+            rows, cols = np.where(mask.any(axis=1))[0], np.where(mask.any(axis=0))[0]
+            sl = (slice(rows.min(), rows.max() + 1), slice(cols.min(), cols.max() + 1))
+            return lat[sl], lon[sl], ds["t2m"].values[sl], {
+                "kind": "valid", "value": valid.strftime("%Y-%m-%dT%H:%M:00Z")}
+    sys.exit("Could not find a recent RTMA analysis on AWS.")
+
+
 def fetch_grid(source, date, metric, hour, api_key=None):
+    if source == "rtma":
+        return fetch_rtma()
     if source == "hrrr":
         return fetch_hrrr(date, metric, hour)
     if source in ECMWF_MODEL_NAMES:
@@ -980,9 +1045,7 @@ def metric_title(metric, hour):
         return "Peak Fire Weather"
     if metric == "min_rh":
         return "Lowest Relative Humidity"
-    h12 = hour % 12 or 12
-    ampm = "am" if hour < 12 else "pm"
-    return f"{h12}{ampm} Temperatures"
+    return f"{hour:02d}:00 Temperatures"
 
 
 def metric_tag(metric, hour):
@@ -1010,6 +1073,13 @@ def build_map(source, metric, hour, date, output_path, override_path=None):
     else:
         api_key = os.environ.get("WB_API_KEY")
         lat, lon, temp_k, meta = fetch_grid(source, date, metric, hour, api_key)
+
+    # Label values come from the nearest native grid point, not the resampled raster.
+    label_f = {}
+    for name, lon_c, lat_c, _, samples in TEMP_LABELS:
+        label_f[name] = np.mean([k_to_f(sample_native(lat, lon, temp_k, x, y))
+                                 for x, y in samples or [(lon_c, lat_c)]])
+        print(f"  {name:12s} {label_f[name]:.1f}F")
 
     print("Resampling onto a regular grid...")
     temp_k = resample_to_regular_grid(lat, lon, temp_k)
@@ -1048,14 +1118,21 @@ def build_map(source, metric, hour, date, output_path, override_path=None):
     ax.imshow(overlay_img, origin="upper", extent=overlay_native_extent,
               transform=proj, zorder=1.6)
 
-    # City labels -- name plus that spot's forecast value, sampled from the
-    # resampled regular grid.
+    # Labels -- repo default style, copied from ../blue-mountains-downslope-map.
     geodetic_transform = pc._as_mpl_transform(ax)
-    stroke = [pe.withStroke(linewidth=1.5, foreground=(0, 0, 0, 0.8))]
-    for name, lon_c, lat_c, pos in CITIES:
-        city_f = sample_grid_value(temp_f, lon_c, lat_c)
-        draw_city_dot_and_label(ax, fig, pc, geodetic_transform, poppins_semibold, stroke,
-                                 name, lon_c, lat_c, pos, f"{city_f:.0f}°F")
+    label_semibold = fm.FontProperties(fname=POPPINS_SEMIBOLD_PATH)
+    label_bold = fm.FontProperties(fname=POPPINS_BOLD_PATH)
+    for name, lon_c, lat_c, dy, _ in TEMP_LABELS:
+        t = ax.text(lon_c, lat_c, f" {name} ", fontsize=12.5, fontproperties=label_semibold,
+                    color="white", ha="center", va="center", zorder=101,
+                    transform=offset_copy(geodetic_transform, fig=fig, y=dy, units="points"),
+                    bbox=dict(boxstyle="round,pad=0.04,rounding_size=0.25", facecolor="black",
+                              alpha=0.50, edgecolor="none"))
+        t.set_path_effects([pe.withStroke(linewidth=0.9, foreground=(0, 0, 0, 0.85))])
+        v = ax.text(lon_c, lat_c, f"{label_f[name]:.0f}°", fontsize=20, fontproperties=label_bold,
+                    color="white", ha="center", va="bottom", zorder=102,
+                    transform=offset_copy(geodetic_transform, fig=fig, y=dy + 7.0, units="points"))
+        v.set_path_effects([pe.withStroke(linewidth=2.2, foreground=(0, 0, 0, 0.9))])
 
     ax.spines['geo'].set_edgecolor('black')
     ax.spines['geo'].set_linewidth(1.6)
@@ -1114,7 +1191,12 @@ def build_map(source, metric, hour, date, output_path, override_path=None):
     else:
         run_str = "unknown"
     display_hour = meta.get("display_hour", hour) if meta else hour
-    fig.text(0.03, 0.975, f"{date.strftime('%A')} {metric_title(metric, display_hour)}", fontsize=22,
+    title = f"{date.strftime('%A')} {metric_title(metric, display_hour)}"
+    if meta and meta["kind"] == "valid":
+        valid = datetime.fromisoformat(meta["value"].replace("Z", "+00:00")).astimezone(LOCAL_TZ)
+        title = "Current Temperatures"
+        run_str = f"{valid:%A, %B} {valid.day}, {valid:%H:%M %Z}"
+    fig.text(0.03, 0.975, title, fontsize=22,
               fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
     fig.text(0.03, 0.935, f"{SOURCE_LABELS[source]} • {run_str}",
               fontsize=12, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
@@ -1365,7 +1447,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Build an Ingalls Weather Columbia Basin temperature map.")
     parser.add_argument("--source", choices=SOURCES, default="wm6-3km",
-                         help="Forecast source (default: wm6-3km).")
+                         help="Data source (default: wm6-3km). rtma = current temperatures, "
+                              "from the newest NOAA analysis.")
     parser.add_argument("--metric", choices=METRICS, default="high",
                          help="high, low, time, fire (SPC-style peak fire weather risk, "
                               "wm6-3km only), or min_rh (lowest relative humidity, "
@@ -1381,6 +1464,12 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=None,
                          help="Output PNG path (default: output/columbia_basin_<source>_<metric>_<date>.png).")
     args = parser.parse_args()
+
+    if args.source == "rtma":  # always the newest analysis
+        if args.date or args.hour is not None:
+            parser.error("--source rtma always maps the newest analysis; leave out --date and --hour.")
+        now_local = datetime.now(LOCAL_TZ)
+        args.metric, args.hour, args.date = "time", now_local.hour, now_local.strftime("%Y-%m-%d")
 
     if args.metric == "time" and args.hour is None:
         parser.error("--metric time requires --hour H (0-23).")

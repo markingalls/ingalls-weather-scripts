@@ -6,13 +6,14 @@ North Bend, WA down to the Baker City, OR corridor). Supersedes the old
 `columbia-basin-wm6-temps/` (WM-6 3km-only, high-only) — everything that
 could do is one mode of this script.
 
-Supports four forecast sources, all at full native resolution, and five
+Supports four forecast sources plus a current-conditions analysis, all at full native resolution, and five
 metrics:
 
 | `--source`     | Model                          | Native resolution | Via |
 |----------------|---------------------------------|--------------------|-----|
 | `wm6-3km` (default) | WindBorne WeatherMesh-6     | 3 km               | WindBorne API (needs `WB_API_KEY`) |
 | `hrrr`         | NOAA HRRR CONUS                 | 3 km               | Herbie, from AWS Open Data / NOMADS |
+| `rtma`         | NOAA RTMA / RTMA-RU analysis     | 2.5 km, every 15 min | Herbie, from AWS Open Data. Current temperatures: always the newest analysis, no `--date`/`--hour` |
 | `ecmwf-ifs`    | ECMWF IFS                       | 0.25°, 3-hourly steps | Herbie, from ECMWF Open Data |
 | `ecmwf-aifs`   | ECMWF AIFS                      | 0.25°, 6-hourly steps | Herbie, from ECMWF Open Data |
 
@@ -30,6 +31,7 @@ metrics:
 bash setup.sh                                              # first time / fresh environment only
 export WB_API_KEY=...                                       # only needed for --source wm6-3km
 python build_map.py                                         # WM-6 3km high, coming Sunday
+python build_map.py --source rtma                          # current temperatures
 python build_map.py --source hrrr --metric low --date 2026-07-12
 python build_map.py --source ecmwf-ifs --metric time --hour 17 --date 2026-07-12
 python build_map.py --source ecmwf-aifs --date 2026-07-12
@@ -164,9 +166,10 @@ Notes. The Ingalls Weather logo lives in
   on the bottom edge and Celsius ticks on the top edge (both are the same
   underlying Kelvin scale, via `secondary_xaxis`) and only draws the slice
   of the table actually visible that day.
-- City labels show that spot's forecast value on a second line, sampled
-  from the resampled grid, tucked in tight below the name via points-based
-  offsets (constant regardless of map scale) rather than degrees.
+- Labels on the temperature maps (`TEMP_LABELS`) use the repo's default
+  style (CLAUDE.md): no dot, value above the name, sampled from the nearest
+  native grid point, with one Tri-Cities label averaging Kennewick, Pasco and
+  Richland. `fire` and `min_rh` still use the longer `CITIES` list with dots.
 - Borders are drawn from dedicated boundary-*line* datasets
   (`admin1_boundary_lines.json` / `admin0_boundary_lines.json`), not from
   state/country polygon outlines -- polygon-outline datasets simplify each
