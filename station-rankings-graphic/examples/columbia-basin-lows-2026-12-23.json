@@ -9,10 +9,28 @@
   "scale_note": "",
   "entries": [
     {
-      "name": "Hurricane",
+      "name": "Anthony Lake",
+      "id": "ANZO3",
+      "detail": "Baker Co., OR · 7,160 ft · 02:00 PST",
+      "value": -13.0
+    },
+    {
+      "name": "Enterprise",
       "id": "PC557",
       "detail": "Wallowa Co., OR · PacifiCorp · 3,740 ft · 02:20 PST",
       "value": -6.0
+    },
+    {
+      "name": "Aneroid Lake",
+      "id": "ANRO3",
+      "detail": "Wallowa Co., OR · NRCS · 7,400 ft · 01:00 PST",
+      "value": -6.0
+    },
+    {
+      "name": "Crane Prairie",
+      "id": "CPFO3",
+      "detail": "Grant Co., OR · RAWS · 5,500 ft · 02:29 PST",
+      "value": -5.0
     },
     {
       "name": "Moss Springs",
@@ -21,10 +39,10 @@
       "value": -4.0
     },
     {
-      "name": "Mt. Howard",
-      "id": "MHWO3",
-      "detail": "Wallowa Co., OR · NRCS · 7,910 ft · 01:00 PST",
-      "value": -3.0
+      "name": "Schneider Meadows",
+      "id": "SCHO3",
+      "detail": "Baker Co., OR · NRCS · 5,400 ft · 02:00 PST",
+      "value": -4.0
     },
     {
       "name": "OR-7 at Sumpter",
@@ -39,12 +57,6 @@
       "value": 0.0
     },
     {
-      "name": "Eilertson Meadows",
-      "id": "EIMO3",
-      "detail": "Baker Co., OR · NRCS · 5,510 ft · 04:00 PST",
-      "value": 0.0
-    },
-    {
       "name": "I-84 at Clover Creek",
       "id": "OD134",
       "detail": "Union Co., OR · ODOT · 3,350 ft · 03:47 PST",
@@ -55,18 +67,6 @@
       "id": "TUNIN",
       "detail": "Whitman Co., WA · WSDOT · 2,680 ft · 01:29 PST",
       "value": 2.0
-    },
-    {
-      "name": "US-26 at Unity",
-      "id": "OD137",
-      "detail": "Baker Co., OR · ODOT · 4,010 ft · 01:08 PST",
-      "value": 2.0
-    },
-    {
-      "name": "Meacham",
-      "id": "KMEH",
-      "detail": "Umatilla Co., OR · NWS · 3,730 ft · 00:44 PST",
-      "value": 3.0
     }
   ]
 }
