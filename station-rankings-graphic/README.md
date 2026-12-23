@@ -56,7 +56,7 @@ JSON by hand.
 - **MesoWest fill-in (today only).** api.weather.gov drops stretches of
   some mesonet feeds (PacifiCorp, ODOT, NWAC...) and carries no mesonet rain
   or snow depth. For today, every non-airport station near the cutoff
-  (within 15 mph, 8°F or 0.5") or with no value is also checked against its
+  (within 15 mph, 12°F or 0.5") or with no value is also checked against its
   MesoWest station table (`meso_table_mesodyn.cgi`): the "Max/Min Since 0:00"
   gust or temperature, "Precipitation since local midnight", or the latest
   "Snow depth" (snow networks only: SNOTEL, NWAC). The more extreme value

@@ -1,0 +1,72 @@
+{
+  "metric": "temperature",
+  "units": "F",
+  "order": "asc",
+  "kicker": "Oregon",
+  "title": "Coldest Temperatures Today",
+  "subtitle": "Lowest temperatures 00:00–09:08 PST · Wednesday, December 23",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "Anthony Lake",
+      "id": "ANZO3",
+      "detail": "Baker Co., OR · 7,160 ft · 02:00 PST",
+      "value": -13.0
+    },
+    {
+      "name": "Aneroid Lake",
+      "id": "ANRO3",
+      "detail": "Wallowa Co., OR · NRCS · 7,400 ft · 01:00 PST",
+      "value": -6.0
+    },
+    {
+      "name": "Enterprise",
+      "id": "PC557",
+      "detail": "Wallowa Co., OR · PacifiCorp · 3,740 ft · 02:20 PST",
+      "value": -6.0
+    },
+    {
+      "name": "Finley Corrals",
+      "id": "FNZO3",
+      "detail": "Lake Co., OR · 5,950 ft · 00:00 PST",
+      "value": -6.0
+    },
+    {
+      "name": "Crane Prairie",
+      "id": "CPFO3",
+      "detail": "Grant Co., OR · RAWS · 5,500 ft · 02:29 PST",
+      "value": -5.0
+    },
+    {
+      "name": "Moss Springs",
+      "id": "MOSO3",
+      "detail": "Union Co., OR · NRCS · 5,760 ft · 01:00 PST",
+      "value": -4.0
+    },
+    {
+      "name": "Schneider Meadows",
+      "id": "SCHO3",
+      "detail": "Baker Co., OR · NRCS · 5,400 ft · 02:00 PST",
+      "value": -4.0
+    },
+    {
+      "name": "OR-7 at Sumpter",
+      "id": "OD128",
+      "detail": "Baker Co., OR · ODOT · 4,250 ft · 01:28 PST",
+      "value": -3.0
+    },
+    {
+      "name": "Crazyman Flat",
+      "id": "CZFO3",
+      "detail": "Klamath Co., OR · NRCS · 6,180 ft · 02:00 PST",
+      "value": -2.0
+    },
+    {
+      "name": "Cox Flat",
+      "id": "CXZO3",
+      "detail": "Lake Co., OR · 5,710 ft · 04:00 PST",
+      "value": -2.0
+    }
+  ]
+}

@@ -55,9 +55,9 @@ AIRPORT_ID = re.compile(r"K[A-Z0-9]{3}")
 METRICS = {
     "wind_gust": dict(card="wind_gust", units="mph", sign=1, decimals=0, margin=15, file="gusts",
                       title="Peak Wind Gusts", what="Strongest gusts", fmt="{:.0f} mph"),
-    "high": dict(card="temperature", units="F", sign=1, decimals=0, margin=8, file="highs",
+    "high": dict(card="temperature", units="F", sign=1, decimals=0, margin=12, file="highs",
                  title="Warmest Temperatures", what="Highest temperatures", fmt="{:.0f}°F"),
-    "low": dict(card="temperature", units="F", sign=-1, decimals=0, margin=8, file="lows",
+    "low": dict(card="temperature", units="F", sign=-1, decimals=0, margin=12, file="lows",
                 title="Coldest Temperatures", what="Lowest temperatures", fmt="{:.0f}°F"),
     "rain": dict(card="rain", units="in", sign=1, decimals=2, margin=0.5, file="rain",
                  title="Rain Totals", what="Precipitation", fmt='{:.2f}"'),
