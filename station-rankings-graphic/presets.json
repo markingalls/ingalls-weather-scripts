@@ -31,5 +31,50 @@
     "west_of_cutoff": {
       "WAC039": -120.83
     }
+  },
+  "oregon": {
+    "description": "All 36 Oregon counties",
+    "kicker": "Oregon",
+    "states": [
+      "OR"
+    ],
+    "counties": {
+      "ORC001": "Baker Co., OR",
+      "ORC003": "Benton Co., OR",
+      "ORC005": "Clackamas Co., OR",
+      "ORC007": "Clatsop Co., OR",
+      "ORC009": "Columbia Co., OR",
+      "ORC011": "Coos Co., OR",
+      "ORC013": "Crook Co., OR",
+      "ORC015": "Curry Co., OR",
+      "ORC017": "Deschutes Co., OR",
+      "ORC019": "Douglas Co., OR",
+      "ORC021": "Gilliam Co., OR",
+      "ORC023": "Grant Co., OR",
+      "ORC025": "Harney Co., OR",
+      "ORC027": "Hood River Co., OR",
+      "ORC029": "Jackson Co., OR",
+      "ORC031": "Jefferson Co., OR",
+      "ORC033": "Josephine Co., OR",
+      "ORC035": "Klamath Co., OR",
+      "ORC037": "Lake Co., OR",
+      "ORC039": "Lane Co., OR",
+      "ORC041": "Lincoln Co., OR",
+      "ORC043": "Linn Co., OR",
+      "ORC045": "Malheur Co., OR",
+      "ORC047": "Marion Co., OR",
+      "ORC049": "Morrow Co., OR",
+      "ORC051": "Multnomah Co., OR",
+      "ORC053": "Polk Co., OR",
+      "ORC055": "Sherman Co., OR",
+      "ORC057": "Tillamook Co., OR",
+      "ORC059": "Umatilla Co., OR",
+      "ORC061": "Union Co., OR",
+      "ORC063": "Wallowa Co., OR",
+      "ORC065": "Wasco Co., OR",
+      "ORC067": "Washington Co., OR",
+      "ORC069": "Wheeler Co., OR",
+      "ORC071": "Yamhill Co., OR"
+    }
   }
 }
