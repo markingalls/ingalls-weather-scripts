@@ -1,0 +1,72 @@
+{
+  "metric": "temperature",
+  "units": "F",
+  "order": "asc",
+  "kicker": "SE Washington & NE Oregon",
+  "title": "Coldest Temperatures Today",
+  "subtitle": "Lowest temperatures 00:00–07:54 PST · Wednesday, December 23",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "Anthony Lake",
+      "id": "ANZO3",
+      "detail": "Baker Co., OR · 7,160 ft · 02:00 PST",
+      "value": -13.0
+    },
+    {
+      "name": "Hurricane",
+      "id": "PC557",
+      "detail": "Wallowa Co., OR · PacifiCorp · 3,740 ft · 02:20 PST",
+      "value": -6.0
+    },
+    {
+      "name": "Aneroid Lake",
+      "id": "ANRO3",
+      "detail": "Wallowa Co., OR · NRCS · 7,400 ft · 01:00 PST",
+      "value": -6.0
+    },
+    {
+      "name": "Crane Prairie",
+      "id": "CPFO3",
+      "detail": "Grant Co., OR · RAWS · 5,500 ft · 02:29 PST",
+      "value": -5.0
+    },
+    {
+      "name": "Moss Springs",
+      "id": "MOSO3",
+      "detail": "Union Co., OR · NRCS · 5,760 ft · 01:00 PST",
+      "value": -4.0
+    },
+    {
+      "name": "Schneider Meadows",
+      "id": "SCHO3",
+      "detail": "Baker Co., OR · NRCS · 5,400 ft · 02:00 PST",
+      "value": -4.0
+    },
+    {
+      "name": "OR-7 at Sumpter",
+      "id": "OD128",
+      "detail": "Baker Co., OR · ODOT · 4,250 ft · 01:28 PST",
+      "value": -3.0
+    },
+    {
+      "name": "OR-82 at Bramlet Road",
+      "id": "OD201",
+      "detail": "Wallowa Co., OR · ODOT · 2,760 ft · 03:08 PST",
+      "value": 0.0
+    },
+    {
+      "name": "I-84 at Clover Creek",
+      "id": "OD134",
+      "detail": "Union Co., OR · ODOT · 3,350 ft · 03:47 PST",
+      "value": 2.0
+    },
+    {
+      "name": "Uniontown",
+      "id": "TUNIN",
+      "detail": "Whitman Co., WA · WSDOT · 2,680 ft · 01:29 PST",
+      "value": 2.0
+    }
+  ]
+}
