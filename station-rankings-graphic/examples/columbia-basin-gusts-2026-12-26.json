@@ -1,0 +1,72 @@
+{
+  "metric": "wind_gust",
+  "units": "mph",
+  "order": "desc",
+  "kicker": "SE Washington & NE Oregon",
+  "title": "Peak Wind Gusts Today",
+  "subtitle": "Strongest gusts 00:00–10:35 PST · Saturday, December 26",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "I-84 Cabbage Hill",
+      "id": "OD184",
+      "detail": "Umatilla Co., OR · ODOT · 3,030 ft · 01:44 PST",
+      "value": 96.0
+    },
+    {
+      "name": "Pikes Peak (Blue Mtns)",
+      "id": "PC318",
+      "detail": "Umatilla Co., OR · PacifiCorp · 3,470 ft · 09:00 PST",
+      "value": 87.0
+    },
+    {
+      "name": "Blue Gulch",
+      "id": "PC321",
+      "detail": "Umatilla Co., OR · PacifiCorp · 3,770 ft · 05:10 PST",
+      "value": 87.0
+    },
+    {
+      "name": "Mount Howard",
+      "id": "AT690",
+      "detail": "Wallowa Co., OR · CWOP · 8,130 ft · 09:57 PST",
+      "value": 71.0
+    },
+    {
+      "name": "Turner Road",
+      "id": "PC493",
+      "detail": "Columbia Co., WA · PacifiCorp · 2,450 ft · 10:00 PST",
+      "value": 70.0
+    },
+    {
+      "name": "Shaw Rd",
+      "id": "PC651",
+      "detail": "Umatilla Co., OR · PacifiCorp · 1,830 ft · 09:30 PST",
+      "value": 68.0
+    },
+    {
+      "name": "Harl Butte",
+      "id": "HRLO3",
+      "detail": "Wallowa Co., OR · RAWS · 6,070 ft · 09:55 PST",
+      "value": 67.0
+    },
+    {
+      "name": "La Grande Airport",
+      "id": "KLGD",
+      "detail": "Union Co., OR · NWS · 2,710 ft · 07:48 PST",
+      "value": 66.0
+    },
+    {
+      "name": "Weston East",
+      "id": "PC652",
+      "detail": "Umatilla Co., OR · PacifiCorp · 2,220 ft · 08:20 PST",
+      "value": 63.0
+    },
+    {
+      "name": "Point Prominence",
+      "id": "PPFO3",
+      "detail": "Union Co., OR · RAWS · 6,610 ft · 09:15 PST",
+      "value": 62.0
+    }
+  ]
+}
