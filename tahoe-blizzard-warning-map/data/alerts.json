@@ -1,0 +1,44 @@
+[
+ {
+  "id": "urn:oid:2.49.0.1.840.0.a0fb8cf837a9290dcbbe50cd77709c09503c7227.001.2",
+  "event": "Blizzard Warning",
+  "senderName": "NWS Sacramento CA",
+  "areaDesc": "Sierra Nevada of Sierra-Nevada-Placer Counties Above 5000 ft Including Interstate 80; Sierra Nevada of El Dorado-Amador-Northern Alpine Counties Above 5000 ft Including Highway 50; Sierra Nevada of Calaveras-Tuolumne-Southern Alpine Counties Above 5000 ft",
+  "sent": "2026-12-28T10:21:00-08:00",
+  "onset": "2026-12-29T04:00:00-08:00",
+  "ends": "2027-01-02T04:00:00-08:00",
+  "description": "* WHAT...For the Winter Weather Advisory, snow expected. Total snow\naccumulations up to 12 inches. Winds gusting as high as 45 mph. For\nthe Blizzard Warning, heavy snow expected with near zero\nvisibility. Total snow accumulations 2 to 5 feet between 5000 to\n7000 feet, 6 to 9 feet above 7000 feet. Locally 10 to 11 feet of\nsnow along the Sierra Crest at the highest peaks. Accumulations up\nto 8 inches down to 4000 feet. Wind gusts as high as 75 mph.\n\n* WHERE...Northern Sierra above 5000 feet\n\n* WHEN...For the Winter Weather Advisory, until 4 AM PST Tuesday. For\nthe Blizzard Warning, from 4 AM Tuesday to 4 AM PST Saturday.\n\n* IMPACTS...Travel could be very difficult today into Tuesday\nmorning, with extremely difficult to impossible travel Tuesday\nthrough Saturday morning. Very strong winds combined with high\nsnowfall rates create significant reductions to visibility to near\nzero.\n\n\n* ADDITIONAL DETAILS...A weak system will bring moderate mountain\nsnowfall today through tonight. Significant mountain snow is\nexpected from Tuesday through Saturday morning. Snow levels above\n4000-5000 feet Tuesday, rising to above 5000 feet Tuesday\nnight/Wednesday morning. Periods of snowfall rates 1 to 2 inches\nper hour, with locally higher rates. Strongest winds expected on\nTuesday afternoon through Wednesday afternoon. Strong winds\ncombined with falling snow and high snowfall rates creates near\nzero visibility and dangerous travel conditions. Travel is highly\ndiscouraged during this time.",
+  "zones": [
+   "CAZ133",
+   "CAZ136",
+   "CAZ139"
+  ]
+ },
+ {
+  "id": "urn:oid:2.49.0.1.840.0.f80cafeec675eab07d6c3ecb97c8b3fcb2750af4.002.2",
+  "event": "Blizzard Warning",
+  "senderName": "NWS Reno NV",
+  "areaDesc": "Mono",
+  "sent": "2026-12-28T10:13:00-08:00",
+  "onset": "2026-12-29T10:00:00-08:00",
+  "ends": "2027-01-02T04:00:00-08:00",
+  "description": "...A VERY IMPACTFUL SERIES OF ATMOSPHERIC RIVERS WILL BRING\nWIDESPREAD IMPACTS DUE TO HEAVY, WET SNOW AND STRONG WINDS...\n\n* WHAT...Blizzard conditions with heavy, wet snow. Snow accumulations\nof 2 to 4 feet along US-395, locally up to 6 feet between June Lake\nand Mammoth Lakes. Snow accumulations of 6 to 9 feet above 8000 ft,\nlocally up to 11 feet along the highest peaks. Winds gusting 45 to\n55 mph with ridgetop gusts over 100 mph. Wind prone locations along\nUS-395 may gust up to 65 mph. Visibilities will be near zero at\ntimes.\n\n* WHERE...Mono County.\n\n* WHEN...From 10 AM Tuesday to 4 AM PST Saturday.\n\n* IMPACTS...Travel will be very difficult, if not impossible. The\nhazardous conditions will impact AM and PM commutes as well as\nholiday travel. Prepare to remain where you are for several days.\nVery strong winds could cause extensive damage to trees and power\nlines, and produce whiteout conditions with visibilities near zero\nat times.\n\n* ADDITIONAL DETAILS...Heaviest snowfall expected Wednesday, with\nsnowfall rates of 3 to 4 inches per hour at times. Thundersnow may\nproduce locally higher snowfall rates and very low visibilities.\nWhere you are by Tuesday evening is where you will stay for the new\nyear. Stock up on food and water, and gather layers in case of\npower outages due to snow-loaded powerlines.",
+  "zones": [
+   "CAZ073"
+  ]
+ },
+ {
+  "id": "urn:oid:2.49.0.1.840.0.f80cafeec675eab07d6c3ecb97c8b3fcb2750af4.001.2",
+  "event": "Blizzard Warning",
+  "senderName": "NWS Reno NV",
+  "areaDesc": "Greater Lake Tahoe Area; Greater Lake Tahoe Area",
+  "sent": "2026-12-28T10:13:00-08:00",
+  "onset": "2026-12-29T10:00:00-08:00",
+  "ends": "2027-01-02T04:00:00-08:00",
+  "description": "...A VERY IMPACTFUL SERIES OF ATMOSPHERIC RIVERS WILL BRING\nWIDESPREAD IMPACTS DUE TO HEAVY, WET SNOW AND STRONG WINDS...\n\n* CHANGES...Winter Storm Watch upgraded to a Blizzard Warning. Winter\nWeather Advisory snowfall amounts have decreased.\n\n* WHAT...For the Winter Weather Advisory, snow. Snow accumulations up\nto 3 inches below 7000 ft, with 4 to 6 inches above 7000 ft.\nSouthwest winds gusting 30 to 40 mph with ridgetop gusts over 70\nmph. Wave heights of 2 to 4 feet on Lake Tahoe. For the Blizzard\nWarning, blizzard conditions with heavy, wet snow. Snow\naccumulations of 2 to 5 feet below 7000 ft, with 6 to 9 feet above\n7000 ft, locally up to 10 feet along the highest peaks. Winds\ngusting 45 to 55 mph with ridgetop gusts over 100 mph. Wave heights\nof 3 to 5 feet on Lake Tahoe. Visibilities will be near zero at\ntimes.\n\n* WHERE...Greater Lake Tahoe Area.\n\n* WHEN...For the Winter Weather Advisory, from 4 PM this afternoon to\n4 AM PST Tuesday. For the Blizzard Warning, from 10 AM Tuesday to 4\nAM PST Saturday.\n\n* IMPACTS...Travel will be very difficult, if not impossible. The\nhazardous conditions will impact AM and PM commutes as well as\nholiday travel. Prepare to remain where you are for several days.\nVery strong winds could cause extensive damage to trees and power\nlines, and produce whiteout conditions with visibilities near zero\nat times.\n\n* ADDITIONAL DETAILS...Heaviest snowfall expected Wednesday, with\nsnowfall rates of 3 to 4 inches per hour at times. Thundersnow may\nproduce locally higher snowfall rates and very low visibilities.\nWhere you are by Tuesday evening is where you will stay for the new\nyear. Stock up on food and water, and gather layers in case of\npower outages due to snow-loaded powerlines.",
+  "zones": [
+   "CAZ072",
+   "NVZ002"
+  ]
+ }
+]

@@ -387,3 +387,11 @@ model-quad-square/input/*.png
 model-quad-square/output/*.png
 # station-rankings-graphic: rendered cards are outputs, not source.
 station-rankings-graphic/output/
+
+# --- tahoe-blizzard-warning-map ---
+# Basemap downloads and rendered PNGs are regenerable. The saved warning
+# (alerts.json, zones.json) is tracked: NWS drops it once it expires.
+tahoe-blizzard-warning-map/data/terrain.npz
+tahoe-blizzard-warning-map/data/roads.json
+tahoe-blizzard-warning-map/data/lakes.json
+tahoe-blizzard-warning-map/output/
