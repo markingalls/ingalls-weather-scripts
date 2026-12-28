@@ -87,6 +87,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   for a pass or ski area.
 - [`i84-snow-depth-map/`](i84-snow-depth-map/) — Northeast Oregon snow
   depth along I-84 from SNODAS plus station reports.
+- [`tahoe-blizzard-warning-map/`](tahoe-blizzard-warning-map/) — Lake Tahoe
+  Blizzard Warning map with a highlighted quote from the warning text.
 - [`pnw-snowpack-chart/`](pnw-snowpack-chart/) — water-year SWE against the
   median, plus a Washington + North Idaho percent-of-median station map.
 
