@@ -2,10 +2,10 @@
 Tahoe Blizzard Warning Map
 Ingalls Weather
 
-Portrait (4:5 Instagram) map of the Greater Lake Tahoe Area Blizzard
-Warning, over a window quoting the warning's ADDITIONAL DETAILS section
-word for word, styled like the text box on NWS alert pages, with one
-sentence highlighted.
+Square map of the Greater Lake Tahoe Area Blizzard Warning and every other
+Blizzard Warning in the frame. A window in the top right corner quotes the
+Tahoe warning's ADDITIONAL DETAILS section word for word, styled like the
+text box on NWS alert pages, with one sentence highlighted.
 
 USAGE
 -----
@@ -18,6 +18,7 @@ import argparse
 import json
 import math
 import re
+import textwrap
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -64,12 +65,14 @@ MAIN_ZONES = {"CAZ072", "NVZ002"}  # Greater Lake Tahoe Area, CA and NV sides
 HIGHLIGHT = "Where you are by Tuesday evening is where you will stay for the new year."
 
 # ---------------------------------------------------------------------------
-# Layout (inches on a 10 x 12.5 page) and map domain
+# Layout (inches on a 10 x 10 page) and map domain
 # ---------------------------------------------------------------------------
-FIG_W, FIG_H, FIG_DPI = 10, 12.5, 200
+FIG_W, FIG_H, FIG_DPI = 10, 10, 200
 MARGIN = 0.3
-WINDOW_BOTTOM, WINDOW_H = 0.42, 2.75
-MAP_BOTTOM, MAP_TOP = 3.36, 11.45
+MAP_BOTTOM, MAP_TOP = 0.56, 8.65
+# Text window, inset in the map's top right corner. Its left edge stays clear
+# of the Carson City label; its height follows the text.
+WINDOW_W, WINDOW_INSET, WINDOW_FONTSIZE = 3.02, 0.11, 12.5
 
 CENTER_LON, CENTER_LAT = -119.97, 38.97
 LAT_SPAN = 1.42
@@ -80,6 +83,7 @@ GRID_PAD, GRID_D = 0.12, 0.0012
 LAND_COLOR = "#e3e1da"
 WATER_COLOR = "#9cc3dd"
 WARNING_COLOR = "#FF4500"  # official NWS Blizzard Warning color
+WARNING_ALPHA = 0.60
 FREEWAY_COLOR, HIGHWAY_COLOR = "#8FB8E0", "#F2B880"
 
 # Name-only labels (no value to show), repo default style from CLAUDE.md.
@@ -116,12 +120,15 @@ def hillshade(dem, azimuth=315, altitude=45):
     return np.clip(np.sin(alt) * np.cos(slope) + np.cos(alt) * np.sin(slope) * np.cos(az - aspect), 0, 1)
 
 
-def details_lines(alert):
-    """The ADDITIONAL DETAILS bullet with NWS's own line breaks."""
+def details_lines(alert, width):
+    """The ADDITIONAL DETAILS bullet, word for word, re-wrapped to width characters."""
     m = re.search(r"^\* ADDITIONAL DETAILS\.\.\..*?(?=\n\s*\n|\n\* |\Z)", alert["description"], re.S | re.M)
     if not m:
         raise SystemExit("This warning has no ADDITIONAL DETAILS section.")
-    return [line.rstrip() for line in m.group(0).splitlines()]
+    text = re.sub(r"(\* ADDITIONAL DETAILS\.\.\.)", r"\1 ", " ".join(m.group(0).split()))
+    lines = textwrap.wrap(text, width, break_on_hyphens=False)
+    # The space only lets the line break after the bullet's "..."; drop it if unused.
+    return [line.replace("DETAILS... ", "DETAILS...") for line in lines]
 
 
 def highlight_spans(lines, phrase):
@@ -139,7 +146,7 @@ def highlight_spans(lines, phrase):
     return spans
 
 
-def draw_map(fig, main_geom, other_geom):
+def draw_map(fig, warned):
     pc = ccrs.PlateCarree()
     proj = ccrs.NearsidePerspective(central_longitude=CENTER_LON, central_latitude=CENTER_LAT,
                                     satellite_height=4_000_000)
@@ -163,8 +170,7 @@ def draw_map(fig, main_geom, other_geom):
     def add(geoms, z, **kw):
         ax.add_geometries(geoms, crs=pc, zorder=z, **{"facecolor": "none", **kw})
 
-    add([other_geom], 2, facecolor=(*to_rgb(WARNING_COLOR), 0.30))
-    add([main_geom], 2.1, facecolor=(*to_rgb(WARNING_COLOR), 0.66))
+    add([warned], 2, facecolor=(*to_rgb(WARNING_COLOR), WARNING_ALPHA))
     lakes = unary_union([shape(f["geometry"]).buffer(0) for f in load_json("lakes.json")])
     add([lakes], 2.3, facecolor=WATER_COLOR, edgecolor="#5f8fae", linewidth=0.5)
     with open(ADMIN1_LINES_FILE) as f:
@@ -179,8 +185,7 @@ def draw_map(fig, main_geom, other_geom):
     add(major, 2.7, edgecolor=(0.08, 0.1, 0.14, 0.75), linewidth=2.9)
     add(major, 2.8, edgecolor=FREEWAY_COLOR, linewidth=1.7)
 
-    add([other_geom], 3, edgecolor="#a32c00", linewidth=0.9)
-    add([main_geom], 3.1, edgecolor="#7a2100", linewidth=2.6)
+    add([warned], 3, edgecolor="#7a2100", linewidth=1.8)
 
     for name, x, y in SHIELDS:
         img = Image.open(SHIELD_DIR / f"{name}.png").convert("RGBA")
@@ -196,15 +201,11 @@ def draw_map(fig, main_geom, other_geom):
                               alpha=0.50, edgecolor="none"))
         t.set_path_effects([pe.withStroke(linewidth=0.9, foreground=(0, 0, 0, 0.85))])
 
-    # Swatches show each fill as it looks over the land color.
-    def over_land(alpha):
-        return tuple(alpha * np.array(to_rgb(WARNING_COLOR)) + (1 - alpha) * np.array(to_rgb(LAND_COLOR)))
-    leg = ax.legend(handles=[
-        Patch(facecolor=over_land(0.66), edgecolor="#7a2100", linewidth=1.8, label="Greater Lake Tahoe Area"),
-        Patch(facecolor=over_land(0.30), edgecolor="#a32c00", linewidth=0.9, label="Neighboring areas"),
-    ], title="Blizzard Warning", loc="upper left", prop=fm.FontProperties(fname=F_REG.get_file(), size=11),
-        title_fontproperties=fm.FontProperties(fname=F_SEMI.get_file(), size=12),
-        facecolor="#f7f6f2", edgecolor="#8a887e", framealpha=0.94, alignment="left", borderpad=0.7)
+    # The swatch shows the fill as it looks over the land color.
+    fill = WARNING_ALPHA * np.array(to_rgb(WARNING_COLOR)) + (1 - WARNING_ALPHA) * np.array(to_rgb(LAND_COLOR))
+    leg = ax.legend(handles=[Patch(facecolor=tuple(fill), edgecolor="#7a2100", linewidth=1.5, label="Blizzard Warning")],
+                    loc="upper left", prop=fm.FontProperties(fname=F_SEMI.get_file(), size=12),
+                    facecolor="#f7f6f2", edgecolor="#8a887e", framealpha=0.94, borderpad=0.6)
     leg.set_zorder(110)
 
     logo = Image.open(LOGO_FILE).convert("RGB")
@@ -220,10 +221,16 @@ def draw_map(fig, main_geom, other_geom):
 def draw_window(fig, alert, phrase):
     """The alert text box: weather.gov's <pre> style (#f5f5f5 fill, #ccc
     border, #333 text), under a header strip."""
-    lines = details_lines(alert)
+    pad, size = 0.15, WINDOW_FONTSIZE
+    adv = size * 0.60205 / 72  # DejaVu Sans Mono advances 0.602 em per character
+    step = size * 1.38 / 72
+    head_h = 0.68
+    W = WINDOW_W
+    lines = details_lines(alert, int((W - 2 * pad) / adv))
     spans = highlight_spans(lines, phrase)
-    W, H = FIG_W - 2 * MARGIN, WINDOW_H
-    ax = fig.add_axes([MARGIN / FIG_W, WINDOW_BOTTOM / FIG_H, W / FIG_W, H / FIG_H])
+    H = head_h + len(lines) * step + 0.24
+    ax = fig.add_axes([(FIG_W - MARGIN - WINDOW_INSET - W) / FIG_W, (MAP_TOP - WINDOW_INSET - H) / FIG_H,
+                       W / FIG_W, H / FIG_H], zorder=6)
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
     ax.set_axis_off()
@@ -231,25 +238,18 @@ def draw_window(fig, alert, phrase):
     box = FancyBboxPatch((0.02, 0.02), W - 0.04, H - 0.04, boxstyle="round,pad=0,rounding_size=0.08",
                          facecolor="#f5f5f5", edgecolor="none", zorder=1)
     ax.add_patch(box)
-    head_h = 0.5
     head = Rectangle((0, H - head_h), W, head_h, facecolor=WARNING_COLOR, edgecolor="none", zorder=2)
     ax.add_patch(head)
     head.set_clip_path(box)
     ax.add_patch(FancyBboxPatch((0.02, 0.02), W - 0.04, H - 0.04, boxstyle="round,pad=0,rounding_size=0.08",
                                 facecolor="none", edgecolor="#8a887e", linewidth=1.2, zorder=6))
     issued = datetime.fromisoformat(alert["sent"]).astimezone(LOCAL_TZ)
-    hy = H - 0.02 - (head_h - 0.02) / 2
-    ax.text(0.2, hy, alert["event"], fontproperties=F_SEMI, fontsize=15, color="#1d1005", va="center_baseline", zorder=3)
-    ax.text(W - 0.2, hy, f"{alert['senderName']} • issued {issued:%a %d %b %H:%M %Z}", fontproperties=F_REG,
-            fontsize=11.5, color="#1d1005", ha="right", va="center_baseline", zorder=3)
+    ax.text(pad, H - 0.24, alert["event"], fontproperties=F_SEMI, fontsize=14, color="#1d1005",
+            va="center_baseline", zorder=3)
+    ax.text(pad, H - 0.50, f"{alert['senderName']} • {issued:%a %d %b %H:%M %Z}", fontproperties=F_REG,
+            fontsize=10, color="#1d1005", va="center_baseline", zorder=3)
 
-    # Monospace: DejaVu Sans Mono advances 0.602 em per character.
-    pad = 0.22
-    size = min(16.0, (W - 2 * pad) * 72 / (max(map(len, lines)) * 0.60205))
-    adv = size * 0.60205 / 72
-    body = H - head_h
-    step = min(size * 1.43 / 72, (body - 0.24) / len(lines))
-    top = body / 2 + step * len(lines) / 2
+    top = H - head_h - 0.12
     base = lambda i: top - step * (i + 0.5) - size * 0.26 / 72
     for i, a, b in spans:
         ax.add_patch(Rectangle((pad + a * adv - 0.03, top - step * (i + 1)), (b - a) * adv + 0.06, step,
@@ -273,20 +273,19 @@ def build_map(title, phrase, out):
         raise SystemExit("No Blizzard Warning for the Greater Lake Tahoe Area.")
     # The tiny buffer closes hairline gaps where zones meet at the state line.
     merge = lambda ids: unary_union([zones[z].buffer(0.0008) for z in ids]).buffer(-0.0008)
-    main_geom = merge(main["zones"])
-    other_geom = merge([z for a in alerts for z in a["zones"] if z not in main["zones"]]).difference(main_geom)
+    warned = merge(zones)
     for a in alerts:
         print(f"{a['senderName']}: {a['areaDesc']}\n    {a['onset']} to {a['ends']}")
 
     fig = plt.figure(figsize=(FIG_W, FIG_H), dpi=FIG_DPI, facecolor="#f7f6f2")
     onset, ends = (datetime.fromisoformat(main[k]).astimezone(LOCAL_TZ) for k in ("onset", "ends"))
-    fig.text(MARGIN / FIG_W, 12.25 / FIG_H, title, fontsize=24, fontproperties=F_REG, color="#2b2a26", va="top")
-    fig.text(MARGIN / FIG_W, 11.77 / FIG_H,
-             f"In effect {onset:%H:%M %A} to {ends:%H:%M %A} {ends:%Z} ({onset:%d %b %Y} – {ends:%d %b %Y})",
+    fig.text(MARGIN / FIG_W, 9.72 / FIG_H, title, fontsize=24, fontproperties=F_REG, color="#2b2a26", va="top")
+    fig.text(MARGIN / FIG_W, 9.17 / FIG_H,
+             f"In effect for the Tahoe area {onset:%H:%M %A} to {ends:%H:%M %A} {ends:%Z} ({onset:%d %b %Y} – {ends:%d %b %Y})",
              fontsize=13, fontproperties=F_REG, color="#5a584f", va="top")
-    draw_map(fig, main_geom, other_geom)
+    draw_map(fig, warned)
     draw_window(fig, main, phrase)
-    fig.text(0.5, 0.2 / FIG_H, "National Weather Service warning text and areas — Ingalls Weather",
+    fig.text(0.5, 0.27 / FIG_H, "National Weather Service warning text and areas — Ingalls Weather",
              fontsize=9, fontproperties=F_REG, color="#8a887e", ha="center", va="center")
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, facecolor=fig.get_facecolor())
