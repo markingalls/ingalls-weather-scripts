@@ -1,0 +1,55 @@
+[
+ {
+  "id": "urn:oid:2.49.0.1.840.0.8ac54fc832025b96d9987dd020ee587f540a1cf9.004.1",
+  "event": "Wind Advisory",
+  "senderName": "NWS Pendleton OR",
+  "areaDesc": "Central Oregon",
+  "sent": "2026-12-29T05:54:00-08:00",
+  "onset": "2026-12-29T10:00:00-08:00",
+  "ends": "2026-12-29T22:00:00-08:00",
+  "description": "* WHAT...South winds 20 to 30 mph with gusts of 45 to 55 mph\nexpected.\n\n* WHERE...Central Oregon.\n\n* WHEN...From 10 AM this morning to 10 PM PST this evening.\n\n* IMPACTS...Gusty winds will blow around unsecured objects. Tree\nlimbs could be blown down and a few power outages may result.",
+  "zones": [
+   "ORZ511"
+  ]
+ },
+ {
+  "id": "urn:oid:2.49.0.1.840.0.8ac54fc832025b96d9987dd020ee587f540a1cf9.003.1",
+  "event": "Wind Advisory",
+  "senderName": "NWS Pendleton OR",
+  "areaDesc": "Foothills of the Southern Blue Mountains of Oregon; Foothills of the Blue Mountains of Washington",
+  "sent": "2026-12-29T05:54:00-08:00",
+  "onset": "2026-12-29T05:54:00-08:00",
+  "ends": "2026-12-30T04:00:00-08:00",
+  "description": "* WHAT...South winds 15 to 25 mph with gusts of 45 to 55 mph.\n\n* WHERE...In Oregon, Foothills of the Southern Blue Mountains of\nOregon. In Washington, Foothills of the Blue Mountains of\nWashington.\n\n* WHEN...Until 4 AM PST Wednesday.\n\n* IMPACTS...Gusty winds will blow around unsecured objects. Tree\nlimbs could be blown down and a few power outages may result.\n\n* ADDITIONAL DETAILS...Strongest winds are expected along the slopes\nand base of the Blue Mountains.",
+  "zones": [
+   "ORZ508",
+   "WAZ029"
+  ]
+ },
+ {
+  "id": "urn:oid:2.49.0.1.840.0.8ac54fc832025b96d9987dd020ee587f540a1cf9.001.1",
+  "event": "Wind Advisory",
+  "senderName": "NWS Pendleton OR",
+  "areaDesc": "Grande Ronde Valley",
+  "sent": "2026-12-29T05:54:00-08:00",
+  "onset": "2026-12-29T05:54:00-08:00",
+  "ends": "2026-12-30T04:00:00-08:00",
+  "description": "* WHAT...South winds 25 to 35 mph with gusts of 45 to 55 mph\nexpected.\n\n* WHERE...Grande Ronde Valley.\n\n* WHEN...Until 4 AM PST Wednesday.\n\n* IMPACTS...Gusty winds will blow around unsecured objects. Tree\nlimbs could be blown down and a few power outages may result.",
+  "zones": [
+   "ORZ049"
+  ]
+ },
+ {
+  "id": "urn:oid:2.49.0.1.840.0.8ac54fc832025b96d9987dd020ee587f540a1cf9.002.1",
+  "event": "Wind Advisory",
+  "senderName": "NWS Pendleton OR",
+  "areaDesc": "Foothills of the Northern Blue Mountains of Oregon",
+  "sent": "2026-12-29T05:54:00-08:00",
+  "onset": "2026-12-29T05:54:00-08:00",
+  "ends": "2026-12-30T04:00:00-08:00",
+  "description": "* WHAT...Southeast winds 20 to 30 mph with gusts up to 50 mph\nexpected.\n\n* WHERE...Foothills of the Northern Blue Mountains of Oregon.\n\n* WHEN...Until 4 AM PST Wednesday.\n\n* IMPACTS...Gusty winds will blow around unsecured objects. Tree\nlimbs could be blown down and a few power outages may result.",
+  "zones": [
+   "ORZ507"
+  ]
+ }
+]

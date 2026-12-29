@@ -395,3 +395,10 @@ tahoe-blizzard-warning-map/data/terrain.npz
 tahoe-blizzard-warning-map/data/roads.json
 tahoe-blizzard-warning-map/data/lakes.json
 tahoe-blizzard-warning-map/output/
+
+# --- blue-mountains-wind-advisory-map ---
+# Same as tahoe-blizzard-warning-map: only the saved advisories are tracked.
+blue-mountains-wind-advisory-map/data/terrain.npz
+blue-mountains-wind-advisory-map/data/roads.json
+blue-mountains-wind-advisory-map/data/lakes.json
+blue-mountains-wind-advisory-map/output/

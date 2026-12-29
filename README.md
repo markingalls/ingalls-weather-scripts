@@ -74,6 +74,9 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
 
 - [`blue-mountains-downslope-map/`](blue-mountains-downslope-map/) — RTMA
   temperature with wind streamlines showing downslope flow off the Blues.
+- [`blue-mountains-wind-advisory-map/`](blue-mountains-wind-advisory-map/) —
+  Blue Mountains foothills Wind Advisory map quoting the advisory's WHAT and
+  WHEN, with winds and gusts highlighted.
 - [`rrfs-wind-cross-section/`](rrfs-wind-cross-section/) — RRFS wind cross
   section between two points (default Irrigon to Tollgate).
 - [`hermiston-geocolor-map/`](hermiston-geocolor-map/) — GOES-18 GeoColor
