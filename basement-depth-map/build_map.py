@@ -238,10 +238,10 @@ def build_map(title, out):
     def text(x, y, s, size, color, **kw):
         fig.text(x, y, s, fontsize=size, color=color, fontproperties=POPPINS, **kw)
 
-    text(0.03, 0.977, title, 24, "#2b2a26", va="top")
+    text(0.03, 0.975, title, 22.5, "#2b2a26", va="top")
     text(0.03, 0.927, "Depth from the ground surface down to Precambrian basement rock, in feet", 13, "#5a584f", va="top")
     centered = dict(ha="center", va="center")
-    text(0.5, 0.0435, "Depth below ground (feet)  •  uneven color steps  •  fault dashed where less certain",
+    text(0.5, 0.0435, "Depth below ground (feet)  •  fault dashed where less certain",
          10.5, "#2b2a26", **centered)
     text(0.5, 0.02, "Data: USGS 3-layer geologic model (2024); crest depth: Kansas Geological Survey; "
          "fault traced from basement drop-off — Ingalls Weather", 8.5, "#8a887e", **centered)
@@ -252,7 +252,7 @@ def build_map(title, out):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Precambrian basement depth map of the Nemaha Ridge.")
-    ap.add_argument("--title", default="The Nemaha Ridge: Buried Precambrian Bedrock")
+    ap.add_argument("--title", default="The Nemaha Ridge: Buried Mountain Range Under the Plains")
     ap.add_argument("--out", type=Path, default=OUTPUT_DIR / "nemaha_ridge.png")
     args = ap.parse_args()
     build_map(args.title, args.out)
