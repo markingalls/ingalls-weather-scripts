@@ -78,6 +78,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   section between two points (default Irrigon to Tollgate).
 - [`hermiston-geocolor-map/`](hermiston-geocolor-map/) — GOES-18 GeoColor
   satellite image of the Hermiston area at full resolution.
+- [`seattle-tide-chart/`](seattle-tide-chart/) — observed vs. forecast
+  tide for one day at a NOAA tide gauge, with NWS flood stages.
 
 ### Snow
 
