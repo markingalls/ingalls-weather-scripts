@@ -49,10 +49,11 @@ def _advance(text, prop):
     return end(text + "|") - end("|") if text else 0.0
 
 
-def curved_text(ax, text, path, size, tracking=0.12, font="bold", light=False, offset=0.0, zorder=60):
+def curved_text(ax, text, path, size, tracking=0.12, font="bold", light=False, offset=0.0, color=None,
+                zorder=60):
     """Center text on a smooth curve through path. tracking (letterspacing)
     and offset (a parallel shift, + is above the text) are in ems. light=True is pale
-    lettering for dark areas. Raises ValueError if the text is longer than
+    lettering for dark areas; color overrides the letter color. Raises ValueError if the text is longer than
     its path or any letter would leave the map frame."""
     prop, mpp = FONTS[font], meters_per_point(ax)
     pts = to_map(ax, path)
@@ -75,6 +76,7 @@ def curved_text(ax, text, path, size, tracking=0.12, font="bold", light=False, o
     y0, y1 = ax.get_ylim()
     pad = EDGE_PAD_PT * mpp
     fill, halo = (PAPER, DEEP) if light else (INK, PAPER)
+    fill = color or fill
     for i, ch in enumerate(text):
         if ch == " ":
             continue
