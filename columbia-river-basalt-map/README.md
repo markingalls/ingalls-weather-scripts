@@ -27,6 +27,9 @@ No API keys. The first run downloads about 100 MB into `data/`.
   there), and the hatching is extended up to 14 km to meet the model's edge.
 - **Gray** has no Columbia River Basalt mapped. Other, younger basalts (e.g. in
   the Cascades) aren't shown.
-- **Basemap:** AWS Terrain Tiles hillshade and Natural Earth rivers.
+- **Basemap:** AWS Terrain Tiles hillshade, USGS National Hydrography Dataset
+  rivers (1:100,000) and Census Bureau state lines (1:500,000). Where a border
+  follows the Columbia or Snake it is moved onto the river's centerline, so it
+  is for looks there, not the exact legal line.
 - **Labels** use `../maps/curved_labels.py` and are placed by hand at
   approximate positions, not from mapped boundaries.
