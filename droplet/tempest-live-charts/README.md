@@ -277,11 +277,12 @@ Without both, the day response has no `aqi_available` and the Lightning
 tile doesn't flip. PurpleAir is asked only while someone has the AQI
 side on screen: the page then calls `/api/tempest/aqi` (and again with
 its refreshes while that side stays up), which nginx and the server cache
-for 2 minutes, so every viewer shares one PurpleAir request per 2
-minutes at most, and none at all while nobody is looking at AQI. Each
+for 15 minutes (`AQI_CACHE_SECONDS` in `server.py`), so every viewer
+shares one PurpleAir refresh per 15 minutes at most, and none at all while nobody is looking at AQI. Each
 request gets the 10-minute history since the last one, so the day's max
-and min still cover the hours nobody was looking. It uses few API points. If PurpleAir doesn't answer, the
-last good reading is kept. `journalctl -u tempest-live-charts` shows
+and min still cover the hours nobody was looking. If PurpleAir doesn't answer
+(or the account is out of API points), today's last good reading is kept
+and the server waits 5 minutes before trying again. `journalctl -u tempest-live-charts` shows
 "air quality: PurpleAir sensor ..." at startup when it's on.
 
 ## Updating later
