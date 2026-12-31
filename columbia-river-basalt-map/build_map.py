@@ -94,22 +94,24 @@ CALLOUT_CENTER = (-120.96, 44.75)
 # Yakima, southeast to the Horse Heaven Hills, then east to Milton-Freewater
 FOLD_BELT = [(-120.56, 46.60), (-120.12, 46.33), (-119.6, 46.18), (-119.0, 46.10), (-118.36, 46.03)]
 PASCO = [(-119.21, 46.68), (-118.861, 46.68), (-118.51, 46.68)]  # centered on Connell
-TO_PORTLAND = [(-122.19, 45.43), (-121.78, 45.45), (-121.34, 45.45)]
-TO_SE_OREGON = [(-117.27, 44.7), (-116.86, 44.71), (-116.4, 44.69)]
-NOTE = dict(tracking=0.02, font="italic")
+TO_PORTLAND = [(-122.2, 45.47), (-121.78, 45.48), (-121.3, 45.48)]
+TO_SE_OREGON = [(-117.32, 44.87), (-116.85, 44.87), (-116.37, 44.85)]
+NOTE = dict(tracking=0.02, font="italic", strong=True)
 LABELS = [
     ("YAKIMA FOLD BELT", 15, FOLD_BELT, dict(tracking=0.28, light=True)),
     ("PALOUSE SLOPE", 16, [(-118.85, 47.5), (-118.2, 47.28), (-117.65, 46.98), (-117.2, 46.55)], dict(tracking=0.2)),
-    ("BLUE MOUNTAINS", 16, [(-119.15, 44.95), (-118.6, 45.27), (-118.1, 45.65), (-117.68, 46.17)], dict(tracking=0.2)),
+    ("BLUE MOUNTAINS", 17, [(-119.15, 44.95), (-118.6, 45.27), (-118.1, 45.65), (-117.68, 46.17)], dict(tracking=0.18, strong=True)),
     ("PASCO", 11.5, PASCO, dict(tracking=0.14, light=True)),
     ("BASIN", 11.5, PASCO, dict(tracking=0.14, light=True, offset=-1.35)),
     ("QUINCY BASIN", 11.5, [(-120.05, 47.2), (-119.45, 47.23), (-118.8, 47.2)], dict(tracking=0.16)),
     ("UMATILLA BASIN", 12, [(-119.84, 45.63), (-119.17, 45.67), (-118.47, 45.75)], dict(tracking=0.16)),
-    ("Basalt continues", 10.5, TO_PORTLAND, NOTE),
-    ("to Portland", 10.5, TO_PORTLAND, NOTE | dict(offset=-1.3)),
-    ("Basalt continues", 10.5, TO_SE_OREGON, NOTE),
-    ("to SE Oregon", 10.5, TO_SE_OREGON, NOTE | dict(offset=-1.3)),
-    ("CASCADE RANGE", 15, [(-121.75, 45.55), (-121.62, 46.2), (-121.4, 46.95), (-121.05, 47.65)], dict(tracking=0.42)),
+    ("Basalt", 12.5, TO_PORTLAND, NOTE),
+    ("continues", 12.5, TO_PORTLAND, NOTE | dict(offset=-1.25)),
+    ("to Portland", 12.5, TO_PORTLAND, NOTE | dict(offset=-2.5)),
+    ("Basalt", 12.5, TO_SE_OREGON, NOTE),
+    ("continues", 12.5, TO_SE_OREGON, NOTE | dict(offset=-1.25)),
+    ("to SE Oregon", 12.5, TO_SE_OREGON, NOTE | dict(offset=-2.5)),
+    ("CASCADE RANGE", 17, [(-121.75, 45.55), (-121.62, 46.2), (-121.4, 46.95), (-121.05, 47.65)], dict(tracking=0.32, strong=True)),
     ("Columbia River", 10.5, [(-122.18, 45.65), (-121.85, 45.77), (-121.36, 45.77)],
      dict(tracking=0.05, font="italic", color=WATER)),
     ("Snake River", 10.5, [(-118.51, 46.47), (-118.09, 46.49), (-117.6, 46.61)],

@@ -50,10 +50,11 @@ def _advance(text, prop):
 
 
 def curved_text(ax, text, path, size, tracking=0.12, font="bold", light=False, offset=0.0, color=None,
-                zorder=60):
+                strong=False, zorder=60):
     """Center text on a smooth curve through path. tracking (letterspacing)
     and offset (a parallel shift, + is above the text) are in ems. light=True is pale
-    lettering for dark areas; color overrides the letter color. Raises ValueError if the text is longer than
+    lettering for dark areas; color overrides the letter color;
+    strong=True thickens the outline, for labels over busy relief, hatching or saturated color. Raises ValueError if the text is longer than
     its path or any letter would leave the map frame."""
     prop, mpp = FONTS[font], meters_per_point(ax)
     pts = to_map(ax, path)
@@ -77,6 +78,7 @@ def curved_text(ax, text, path, size, tracking=0.12, font="bold", light=False, o
     pad = EDGE_PAD_PT * mpp
     fill, halo = (PAPER, DEEP) if light else (INK, PAPER)
     fill = color or fill
+    halo_style = dict(lw=5.5, alpha=0.92) if strong else dict(lw=2.6, alpha=0.62)
     for i, ch in enumerate(text):
         if ch == " ":
             continue
@@ -89,7 +91,7 @@ def curved_text(ax, text, path, size, tracking=0.12, font="bold", light=False, o
         box = glyph.get_extents()
         if box.x0 < x0 + pad or box.x1 > x1 - pad or box.y0 < y0 + pad or box.y1 > y1 - pad:
             raise ValueError(f"{text!r} runs off the map at {ch!r}")
-        ax.add_patch(PathPatch(glyph, fc="none", ec=halo, lw=2.6, alpha=0.62, joinstyle="round", zorder=zorder))
+        ax.add_patch(PathPatch(glyph, fc="none", ec=halo, joinstyle="round", zorder=zorder, **halo_style))
         ax.add_patch(PathPatch(glyph, fc=fill, ec="none", zorder=zorder + 1))
 
 
