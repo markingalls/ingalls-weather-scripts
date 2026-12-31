@@ -130,6 +130,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   Washington or Oregon county, using the shared geology colors.
 - [`basement-depth-map/`](basement-depth-map/) — depth to Precambrian
   basement rock around the Nemaha Ridge, with curved geologic-map labels.
+- [`columbia-river-basalt-map/`](columbia-river-basalt-map/) — depth to the
+  bottom of the Columbia River Basalt across the Columbia Basin.
 - [`wallowa-earthquakes-map/`](wallowa-earthquakes-map/) — every M3.0+
   earthquake on record in and around Wallowa County.
 

@@ -401,3 +401,9 @@ tahoe-blizzard-warning-map/output/
 # are outputs -- neither is source.
 basement-depth-map/data/
 basement-depth-map/output/
+
+# --- columbia-river-basalt-map ---
+# data/ holds downloaded grids, rivers and terrain, and the rendered PNGs are
+# outputs -- neither is source.
+columbia-river-basalt-map/data/
+columbia-river-basalt-map/output/
