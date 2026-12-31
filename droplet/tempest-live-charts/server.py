@@ -84,7 +84,8 @@ from zoneinfo import ZoneInfo
 TEMPEST_BASE_URL = os.environ.get("TEMPEST_BASE_URL", "https://swd.weatherflow.com/swd/rest")
 NWS_BASE_URL = os.environ.get("NWS_BASE_URL", "https://api.weather.gov")
 PURPLEAIR_BASE_URL = os.environ.get("PURPLEAIR_BASE_URL", "https://api.purpleair.com/v1")
-AQI_CACHE_SECONDS = 120
+AQI_CACHE_SECONDS = 15 * 60  # PurpleAir bills points per request and row
+AQI_RETRY_SECONDS = 5 * 60   # after a failure (e.g. out of points) or no data
 NWS_HEADERS = {"User-Agent": "(ingallswx.com, contact@ingallswx.com)",
                "Accept": "application/geo+json"}
 
@@ -463,7 +464,7 @@ class AirQuality:
         self._day = None
         self._hist = {}  # epoch -> aqi (10-minute averages, today)
         self._cur = None  # (aqi, pm, epoch)
-        self._at = 0.0
+        self._next = 0.0  # monotonic time of the next allowed PurpleAir request
         self._last = None
 
     def _params(self, extra):
@@ -478,15 +479,15 @@ class AirQuality:
 
     def remaining(self):
         """Seconds the latest result may still be served from cache."""
-        return max(1.0, AQI_CACHE_SECONDS - (time.monotonic() - self._at))
+        return max(1.0, self._next - time.monotonic())
 
     def get(self, day, day_start):
         with self._lock:
-            if self._last is not None and time.monotonic() - self._at < AQI_CACHE_SECONDS and self._day == day:
+            if time.monotonic() < self._next and self._day == day:
                 return self._last
             try:
                 if self._day != day:
-                    self._day, self._hist, self._cur = day, {}, None
+                    self._day, self._hist, self._cur, self._last = day, {}, None, None
                 now = int(time.time())
                 since = max(day_start, max(self._hist) if self._hist else day_start)
                 hist = http_get_json(f"{PURPLEAIR_BASE_URL}/sensors/{self.sensor}/history",
@@ -507,7 +508,7 @@ class AirQuality:
                     self._cur = (pm25_to_aqi(pm), round(pm, 1), int(seen))
             except UpstreamError as e:
                 log(f"air quality unavailable: {e}")
-                self._at = time.monotonic() - AQI_CACHE_SECONDS + 60  # try again in a minute
+                self._next = time.monotonic() + AQI_RETRY_SECONDS
                 return self._last
 
             points = sorted(self._hist.items())
@@ -521,7 +522,8 @@ class AirQuality:
                 cur = self._cur or (points[-1][1], None, points[-1][0])
                 out = {"aqi": cur[0], "pm25": cur[1], "epoch": cur[2],
                        "max": hi[1], "max_epoch": hi[0], "min": lo[1], "min_epoch": lo[0]}
-            self._last, self._at = out, time.monotonic()
+            self._last = out
+            self._next = time.monotonic() + (AQI_CACHE_SECONDS if out else AQI_RETRY_SECONDS)
             return out
 
 
@@ -1029,7 +1031,10 @@ def make_handler(cache):
                 log(f"aqi unexpected error: {type(e).__name__}: {e}")
                 return self._send(500, {"error": "internal error"})
             payload = {"aqi": aqi, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-            return self._send(200, payload, max_age=cache.air.remaining() if aqi else 60)
+            # never cached past midnight, when the day's max and min start over
+            midnight = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tz)
+            left = max(1.0, midnight.timestamp() - time.time())
+            return self._send(200, payload, max_age=min(cache.air.remaining(), left))
 
         do_HEAD = do_GET
 
