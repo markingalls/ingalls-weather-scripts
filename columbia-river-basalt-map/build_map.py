@@ -91,14 +91,14 @@ CALLOUT_CENTER = (-120.96, 44.75)
 
 # (text, size, path, curved_text options). Placed by hand: approximate
 # positions, not mapped boundaries.
-FOLD_BELT = [(-121.29, 46.37), (-120.73, 46.46), (-120.12, 46.41)]
-PASCO = [(-119.92, 46.5), (-119.58, 46.51), (-119.23, 46.5)]
+# Yakima, southeast to the Horse Heaven Hills, then east to Milton-Freewater
+FOLD_BELT = [(-120.56, 46.60), (-120.12, 46.33), (-119.6, 46.18), (-119.0, 46.10), (-118.36, 46.03)]
+PASCO = [(-119.21, 46.68), (-118.861, 46.68), (-118.51, 46.68)]  # centered on Connell
 TO_PORTLAND = [(-122.19, 45.43), (-121.78, 45.45), (-121.34, 45.45)]
 TO_SE_OREGON = [(-117.27, 44.7), (-116.86, 44.71), (-116.4, 44.69)]
 NOTE = dict(tracking=0.02, font="italic")
 LABELS = [
-    ("YAKIMA", 14, FOLD_BELT, dict(tracking=0.2)),
-    ("FOLD BELT", 14, FOLD_BELT, dict(tracking=0.2, offset=-1.4)),
+    ("YAKIMA FOLD BELT", 15, FOLD_BELT, dict(tracking=0.28, light=True)),
     ("PALOUSE SLOPE", 16, [(-118.85, 47.5), (-118.2, 47.28), (-117.65, 46.98), (-117.2, 46.55)], dict(tracking=0.2)),
     ("BLUE MOUNTAINS", 16, [(-119.15, 44.95), (-118.6, 45.27), (-118.1, 45.65), (-117.68, 46.17)], dict(tracking=0.2)),
     ("PASCO", 11.5, PASCO, dict(tracking=0.14, light=True)),
