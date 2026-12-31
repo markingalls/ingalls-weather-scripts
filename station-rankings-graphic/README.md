@@ -40,7 +40,11 @@ JSON by hand.
   Jefferson, Wasco, Sherman and Crook, plus Adams, Grant (WA), Whitman,
   Garfield, Asotin and Baker. A preset's `west_of_cutoff` drops a county's
   stations west of a longitude: `columbia-basin` keeps Klickitat only east of
-  about Biggs Jct/Goldendale (120.83°W).
+  about Biggs Jct/Goldendale (120.83°W). `lake-tahoe` is the NWS Greater
+  Lake Tahoe Area (forecast zones CAZ072 and NVZ002) plus the Sierra crest
+  above it: zone CAZ133 east of 120.35°W, which has the Palisades Tahoe,
+  Ward Mountain and Donner Summit stations. `zones` limits a preset to
+  forecast zones, and `zone_west_of_cutoff` trims one by longitude.
 - **Values from api.weather.gov** use every observation in the window plus
   the METAR remarks:
 
@@ -53,14 +57,16 @@ JSON by hand.
 
 - **Railroad stations are left out of temperatures** (Union Pacific, `UP###`
   / `UR###`). They're notoriously bad.
-- **MesoWest fill-in (today only).** api.weather.gov drops stretches of
+- **MesoWest fill-in.** api.weather.gov drops stretches of
   some mesonet feeds (PacifiCorp, ODOT, NWAC...) and carries no mesonet rain
   or snow depth. For today, every non-airport station near the cutoff
   (within 15 mph, 8°F or 0.5") or with no value is also checked against its
   MesoWest station table (`meso_table_mesodyn.cgi`): the "Max/Min Since 0:00"
   gust or temperature, "Precipitation since local midnight", or the latest
   "Snow depth" (snow networks only: SNOTEL, NWAC). The more extreme value
-  wins. A past `--date` can't use this and runs on api.weather.gov alone.
+  wins. A past `--date` gets the same check for gusts and temperatures (the
+  table's 24-hour max/min ending 00:00 the next day); past rain and snow
+  depth run on api.weather.gov alone.
   The footer reads `Source: NWS + MesoWest` when a listed value came from
   MesoWest; `--all-csv` has a `via` column.
 - **Neighbor check (temperature, rain).** A value is dropped as a bad sensor

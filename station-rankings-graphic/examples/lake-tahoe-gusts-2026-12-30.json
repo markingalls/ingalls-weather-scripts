@@ -1,0 +1,54 @@
+{
+  "metric": "wind_gust",
+  "units": "mph",
+  "order": "desc",
+  "kicker": "Lake Tahoe Area",
+  "title": "Peak Wind Gusts",
+  "subtitle": "Strongest gusts 00:00–24:00 PST · Wednesday, December 30",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "Ward Mountain Summit",
+      "id": "SUMAM",
+      "detail": "Placer Co., CA · Palisades Tahoe · 8,640 ft · 09:45 PST",
+      "value": 184.0
+    },
+    {
+      "name": "Tahoe Donner",
+      "id": "TADC1",
+      "detail": "Nevada Co., CA · RAWS · 7,400 ft · 08:33 PST",
+      "value": 78.0
+    },
+    {
+      "name": "Meyers",
+      "id": "LIB11",
+      "detail": "El Dorado Co., CA · Liberty Utilities · 6,960 ft · 10:00 PST",
+      "value": 78.0
+    },
+    {
+      "name": "Little Valley",
+      "id": "LVYN2",
+      "detail": "Washoe Co., NV · RAWS · 6,310 ft · 02:38 PST",
+      "value": 66.0
+    },
+    {
+      "name": "Floriston",
+      "id": "LIB21",
+      "detail": "Nevada Co., CA · Liberty Utilities · 5,240 ft · 09:30 PST",
+      "value": 54.0
+    },
+    {
+      "name": "Skyland",
+      "id": "SKYN2",
+      "detail": "Douglas Co., NV · RAWS · 6,600 ft · 11:14 PST",
+      "value": 53.0
+    },
+    {
+      "name": "Emigrant Trail (near Woodfords)",
+      "id": "LIB25",
+      "detail": "Alpine Co., CA · Liberty Utilities · 5,010 ft · 08:30 PST",
+      "value": 52.0
+    }
+  ]
+}

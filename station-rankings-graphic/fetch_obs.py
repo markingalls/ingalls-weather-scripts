@@ -17,7 +17,7 @@ Station picking (CLAUDE.md, "Station rankings card: picking stations"):
 - api.weather.gov values come from every observation in the window, plus
   the METAR remarks: "PK WND" for gusts, the 6-hour max/min groups for
   temperatures, the hourly "P" groups for airport rain, "4/sss" for snow depth;
-- for today, stations that could make the card (or that api.weather.gov had
+- for today (and past days for gusts and temperatures), stations that could make the card (or that api.weather.gov had
   no value for) are also checked against MesoWest's station table, which
   fills the gaps api.weather.gov has in some mesonet feeds; the more
   extreme value wins;
@@ -77,10 +77,16 @@ CLASSES = [
     (1, "Hanford", ["HMMN"]),
     (1, "NRCS", ["SNOTEL", "SCAN"]),
     (1, "NOAA", ["CRN", "HADS", "NOS", "WFO"]),
+    (1, "Caltrans", ["CALTRANS"]),
+    (1, "NASA/JPL", ["JPLNASA"]),
+    (2, "Palisades Tahoe", ["MESOWEST:TAHOE"]),
     (2, "NWAC", ["NWAVAL", "AVALANCHE"]),
     (3, "PacifiCorp", ["PACIFICORP"]),
     (3, "Avista", ["AVISTA"]),
     (3, "PGE", ["PGN"]),
+    (3, "PG&E", ["MESOWEST:PGE"]),
+    (3, "Liberty Utilities", ["LIBERTY"]),
+    (3, "NV Energy", ["NV-ENERGY"]),
     (4, "Union Pacific", ["UPR"]),
     (5, "CWOP", ["APRSWXNET"]),
 ]
@@ -134,9 +140,14 @@ def preset_stations(preset):
         for f in j["features"]:
             p = f["properties"]
             county = (p.get("county") or "").rsplit("/", 1)[-1]
+            zone = (p.get("forecast") or "").rsplit("/", 1)[-1]
             if county not in preset["counties"]:
                 continue
+            if "zones" in preset and zone not in preset["zones"]:
+                continue
             lon, lat = f["geometry"]["coordinates"]
+            if lon < preset.get("zone_west_of_cutoff", {}).get(zone, -999):
+                continue  # e.g. the Sierra west slope below the Tahoe crest
             if lon < preset.get("west_of_cutoff", {}).get(county, -999):
                 continue  # e.g. western Klickitat: Gorge/Cascade-side weather
             out.append(dict(id=p["stationIdentifier"], name=p["name"], lat=lat, lon=lon,
@@ -307,6 +318,47 @@ def mesowest_today(metric, sid, day):
     return None
 
 
+MW_PAST = re.compile(r"\nWeather Conditions at: (\d{2})/(\d{2})/(\d{4}) (\d{1,2}):(\d{2})")
+
+
+def mesowest_past(metric, sid, day):
+    """(value, local datetime) for a past day, or None: the 24-hour max/min
+    columns of the table ending 00:00 the next day. Gusts and temperatures only."""
+    if metric not in MW_SUMMARY:
+        return None
+    nxt = day + timedelta(days=1)
+    try:
+        r = requests.get(MESOWEST, params=dict(stn=sid, unit=0, time="LOCAL", year1=nxt.year, month1=nxt.month,
+                                               day1=nxt.day, hour1=0, hours=24, past=1, order=1),
+                         headers={"User-Agent": HEADERS["User-Agent"]}, timeout=60)
+    except requests.RequestException:
+        return None
+    if r.status_code != 200 or "24 Hour Maximum" not in r.text:
+        return None
+    text = html.unescape(re.sub(r"<[^>]+>", "\n", r.text))
+    text = "\n" + "\n".join(l.strip() for l in text.splitlines() if l.strip()) + "\n"
+    d = MW_PAST.search(text)
+    if not d:
+        return None
+    mo, dd, yy, hh, mm = map(int, d.groups())
+    latest = datetime(yy, mo, dd, hh, mm, tzinfo=TZ)
+    day_start = datetime(day.year, day.month, day.day, tzinfo=TZ)
+    if not day_start <= latest <= day_start + timedelta(days=1):
+        return None
+    label, col = MW_SUMMARY[metric]
+    summary = text[:text.find("Tabular Listing")]
+    # rows: current, max since 0:00, min since 0:00, 24 h max, 24 h min ("-" when empty)
+    m = re.search(rf"\n{label}\n[^\n]*\n[^\n]*\n[^\n]*\n(-?[\d.]+) at (\d+):(\d+)\n(-?[\d.]+) at (\d+):(\d+)\n",
+                  summary)
+    if not m:
+        return None
+    v, h, mi = float(m.group(1 + 3 * col)), int(m.group(2 + 3 * col)), int(m.group(3 + 3 * col))
+    t = day_start.replace(hour=h, minute=mi)
+    if t > latest:  # the station went quiet and this reading is from the day before
+        return None
+    return v, t
+
+
 # ---------- neighbor check (temperature, rain) ----------
 NEIGHBOR_MI = 25
 NEIGHBOR_MIN = 3
@@ -383,7 +435,8 @@ def main():
     with cf.ThreadPoolExecutor(8) as ex:
         vals = list(ex.map(lambda s: api_value(metric, s, start, end), stations))
 
-    if today:
+    if today or metric in MW_SUMMARY:
+        mesowest = mesowest_today if today else mesowest_past
         known = sorted((v[0] for v in vals if v), key=lambda x: -sign * x)
         cutoff = known[args.limit - 1] if len(known) >= args.limit else (0 if sign > 0 else 200)
         floor = cutoff - sign * M["margin"]
@@ -398,7 +451,7 @@ def main():
         check = [i for i, (s, v) in enumerate(zip(stations, vals)) if worth_checking(s, v)]
         print(f"checking {len(check)} stations against MesoWest (near the {M['fmt'].format(cutoff)} cutoff, or no value)")
         with cf.ThreadPoolExecutor(4) as ex:
-            mw = list(ex.map(lambda i: mesowest_today(metric, stations[i]["id"], day), check))
+            mw = list(ex.map(lambda i: mesowest(metric, stations[i]["id"], day), check))
         tol = 0.005 if metric == "rain" else 0.5
         for i, m in zip(check, mw):
             if m and (vals[i] is None or sign * (m[0] - vals[i][0]) > tol):
@@ -407,7 +460,7 @@ def main():
                           f" (api.weather.gov: {M['fmt'].format(vals[i][0])})")
                 vals[i] = (m[0], m[1], "MesoWest")
     else:
-        print("past date: MesoWest's table only covers today, so it isn't checked")
+        print(f"past date: MesoWest isn't checked for {metric}")
 
     rows = []
     for s, v in zip(stations, vals):
