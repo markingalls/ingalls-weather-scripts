@@ -1,0 +1,72 @@
+{
+  "metric": "wind_gust",
+  "units": "mph",
+  "order": "desc",
+  "kicker": "SE Washington & NE Oregon",
+  "title": "Peak Wind Gusts",
+  "subtitle": "Monday, December 28",
+  "footer": "Source: NWS",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "I-84 Cabbage Hill",
+      "id": "OD184",
+      "detail": "Umatilla Co., OR · ODOT · 3,030 ft · 11:54 PST",
+      "value": 77.0
+    },
+    {
+      "name": "Pikes Peak (Blue Mtns)",
+      "id": "PC318",
+      "detail": "Umatilla Co., OR · PacifiCorp · 3,470 ft · 11:50 PST",
+      "value": 70.0
+    },
+    {
+      "name": "Blue Gulch",
+      "id": "PC321",
+      "detail": "Umatilla Co., OR · PacifiCorp · 3,770 ft · 03:30 PST",
+      "value": 68.0
+    },
+    {
+      "name": "I-84 Charles Reynolds Rest Area",
+      "id": "ODT18",
+      "detail": "Union Co., OR · ODOT · 2,870 ft · 01:48 PST",
+      "value": 54.0
+    },
+    {
+      "name": "Point Prominence",
+      "id": "PPFO3",
+      "detail": "Union Co., OR · RAWS · 6,610 ft · 12:15 PST",
+      "value": 52.0
+    },
+    {
+      "name": "Harl Butte",
+      "id": "HRLO3",
+      "detail": "Wallowa Co., OR · RAWS · 6,070 ft · 19:55 PST",
+      "value": 51.0
+    },
+    {
+      "name": "Near Granite Mtn",
+      "id": "F4318",
+      "detail": "Baker Co., OR · CWOP · 7,470 ft · 12:00 PST",
+      "value": 51.0
+    },
+    {
+      "name": "Shaw Rd",
+      "id": "PC651",
+      "detail": "Umatilla Co., OR · PacifiCorp · 1,830 ft · 10:40 PST",
+      "value": 50.0
+    },
+    {
+      "name": "Mt. Howard",
+      "id": "AT690",
+      "detail": "Wallowa Co., OR · CWOP · 8,130 ft · 14:07 PST",
+      "value": 50.0
+    },
+    {
+      "name": "Weston East",
+      "id": "PC652",
+      "detail": "Umatilla Co., OR · PacifiCorp · 2,220 ft · 05:00 PST",
+      "value": 49.0
+    }
+  ]
+}

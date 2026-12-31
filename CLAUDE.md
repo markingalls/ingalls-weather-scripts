@@ -110,6 +110,8 @@ it applies the rules below. Permanent station renames go in
 When filling `station-rankings-graphic/` with observations (peak gusts,
 temperatures, ...):
 
+- **Subtitle:** once the full day is complete, show just the date
+  (`Monday, December 28`), no time range. Partial days keep the range.
 - **One station per 10 miles.** Walk the list from most to least extreme and
   skip any station within 10 miles of one already listed. Exception: the
   `lake-tahoe` and `tahoe-mammoth` presets use 2 miles (`spacing_mi`), and

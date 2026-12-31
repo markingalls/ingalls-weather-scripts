@@ -27,7 +27,7 @@ python fetch_obs.py --metric low               # coldest temperatures
 python fetch_obs.py --metric high              # warmest temperatures
 python fetch_obs.py --metric rain              # rain totals since 00:00
 python fetch_obs.py --metric snow_depth        # latest snow depth
-python fetch_obs.py --metric low --date 2026-12-21   # a past day runs 00:00-24:00
+python fetch_obs.py --metric low --date 2026-12-21   # a past day runs 00:00-24:00; the card shows just the date
 python build_graphic.py examples/columbia-basin-lows-2026-12-21.json
 ```
 

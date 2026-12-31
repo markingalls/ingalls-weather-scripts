@@ -524,9 +524,11 @@ def main():
                         "value": r["value"]})
         print(f"{r['id']:7s} {M['fmt'].format(r['value']):>7s}  {t:%H:%M}  {r['source']:10s} {name}")
 
-    end_txt = "24:00" if end_l == start_l + timedelta(days=1) else f"{end_l:%H:%M}"
+    end_txt = f"{end_l:%H:%M}"
     date_txt = f"{start_l:%A, %B} {start_l.day}"
-    if metric == "snow_depth":
+    if end_l == start_l + timedelta(days=1):  # full day: the date says it all
+        subtitle = date_txt
+    elif metric == "snow_depth":
         subtitle = f"{M['what']} as of {end_txt} {end_l:%Z} · {date_txt}"
     else:
         subtitle = f"{M['what']} 00:00\u2013{end_txt} {end_l:%Z} · {date_txt}"
