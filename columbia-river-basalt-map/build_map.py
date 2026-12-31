@@ -25,16 +25,18 @@ matplotlib.use("Agg")
 import matplotlib.font_manager as fm
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, to_rgb
+from matplotlib.patches import Rectangle
 import cartopy.crs as ccrs
 import geopandas as gpd
 import numpy as np
 import rasterio
 import requests
 from PIL import Image
+from rasterio.features import rasterize
 from rasterio.transform import from_bounds
 from rasterio.warp import Resampling, reproject
 from rasterio.warp import transform as warp_points
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from shapely.geometry import shape
 
 THIS_DIR = Path(__file__).resolve().parent
@@ -78,17 +80,35 @@ COLORS = ["#7a1f12", "#a93519", "#cf5524", "#e67e32", "#f2a64b", "#f8ca72", "#f6
 CONTOURS = [2000, 4000, 6000, 8000, 10000, 12000, 14000, 16000]
 LAND, WATER = "#d9d6cd", "#1d4e79"
 
-CALLOUT_CENTER = (-121.27, 45.34)
+# Basalt beyond the USGS model (west to Portland, south to SE Oregon): the
+# published extent plus mapped outcrops, with no thickness data. See README.
+EXTENT_FILE = THIS_DIR / "basalt_extent.geojson"
+UNMODELED, HATCH = "#c99b72", "#6b4325"
+MODEL_AREA = "pmtop_f"  # valid everywhere the model looked for basalt
+BRIDGE_KM = 14  # the model area runs ~10 km past its basalt; fill that gap
+
+CALLOUT_CENTER = (-120.96, 44.75)
 
 # (text, size, path, curved_text options). Placed by hand: approximate
 # positions, not mapped boundaries.
+FOLD_BELT = [(-121.29, 46.37), (-120.73, 46.46), (-120.12, 46.41)]
+PASCO = [(-119.92, 46.5), (-119.58, 46.51), (-119.23, 46.5)]
+TO_PORTLAND = [(-122.19, 45.43), (-121.78, 45.45), (-121.34, 45.45)]
+TO_SE_OREGON = [(-117.27, 44.7), (-116.86, 44.71), (-116.4, 44.69)]
+NOTE = dict(tracking=0.02, font="italic")
 LABELS = [
-    ("YAKIMA FOLD BELT", 13, [(-121.38, 46.71), (-120.78, 46.81), (-119.93, 46.8)], dict(tracking=0.1)),
+    ("YAKIMA", 14, FOLD_BELT, dict(tracking=0.2)),
+    ("FOLD BELT", 14, FOLD_BELT, dict(tracking=0.2, offset=-1.4)),
     ("PALOUSE SLOPE", 16, [(-118.85, 47.5), (-118.2, 47.28), (-117.65, 46.98), (-117.2, 46.55)], dict(tracking=0.2)),
     ("BLUE MOUNTAINS", 16, [(-119.15, 44.95), (-118.6, 45.27), (-118.1, 45.65), (-117.68, 46.17)], dict(tracking=0.2)),
-    ("PASCO BASIN", 11.5, [(-119.81, 46.44), (-119.34, 46.45), (-118.83, 46.44)], dict(tracking=0.14, light=True)),
+    ("PASCO", 11.5, PASCO, dict(tracking=0.14, light=True)),
+    ("BASIN", 11.5, PASCO, dict(tracking=0.14, light=True, offset=-1.35)),
     ("QUINCY BASIN", 11.5, [(-120.05, 47.2), (-119.45, 47.23), (-118.8, 47.2)], dict(tracking=0.16)),
-    ("UMATILLA BASIN", 12, [(-120.15, 45.62), (-119.4, 45.66), (-118.55, 45.75)], dict(tracking=0.16)),
+    ("UMATILLA BASIN", 12, [(-119.84, 45.63), (-119.17, 45.67), (-118.47, 45.75)], dict(tracking=0.16)),
+    ("Basalt continues", 10.5, TO_PORTLAND, NOTE),
+    ("to Portland", 10.5, TO_PORTLAND, NOTE | dict(offset=-1.3)),
+    ("Basalt continues", 10.5, TO_SE_OREGON, NOTE),
+    ("to SE Oregon", 10.5, TO_SE_OREGON, NOTE | dict(offset=-1.3)),
     ("CASCADE RANGE", 15, [(-121.75, 45.55), (-121.62, 46.2), (-121.4, 46.95), (-121.05, 47.65)], dict(tracking=0.42)),
     ("Columbia River", 10.5, [(-122.18, 45.65), (-121.85, 45.77), (-121.36, 45.77)],
      dict(tracking=0.05, font="italic", color=WATER)),
@@ -114,22 +134,36 @@ def fetch_data():
 
 def load_depth():
     """Depth (ft) to the bottom of the basalt on a regular lat/lon grid (NaN
-    where there is no basalt), plus the deepest (value, lon, lat)."""
+    where there is no basalt), the deepest (value, lon, lat), and a mask of
+    basalt that lies beyond the model."""
     layers = {}
-    for n in [OVERBURDEN] + BASALT:
+    for n in [OVERBURDEN, MODEL_AREA] + BASALT:
         with rasterio.open(f"zip://{DATA_DIR / 'geomodel.zip'}!ColumbiaRiverPlateauGeomodel/{n}/hdr.adf") as src:
             a = src.read(1)
-            layers[n] = np.where(a == src.nodata, 0, a).astype(np.float32)
+            layers[n] = (a != src.nodata if n == MODEL_AREA else np.where(a == src.nodata, 0, a)).astype(np.float32)
             transform, crs = src.transform, src.crs
     basalt = sum(layers[n] for n in BASALT)
     depth = np.where(basalt > 0, basalt + layers[OVERBURDEN], np.nan).astype(np.float32)
     row, col = np.unravel_index(np.nanargmax(depth), depth.shape)
     (lon,), (lat,) = warp_points(crs, "EPSG:4326", *([v] for v in rasterio.transform.xy(transform, row, col)))
-    out = np.full((GRID_SIZE, GRID_SIZE), np.nan, dtype=np.float32)
-    reproject(depth, out, src_transform=transform, src_crs=crs, dst_crs="EPSG:4326",
-              dst_transform=from_bounds(GRID_W, GRID_S, GRID_E, GRID_N, GRID_SIZE, GRID_SIZE),
-              resampling=Resampling.bilinear, src_nodata=np.nan, dst_nodata=np.nan)
-    return out[::-1], (float(depth[row, col]), lon, lat)
+    grid = from_bounds(GRID_W, GRID_S, GRID_E, GRID_N, GRID_SIZE, GRID_SIZE)
+
+    def regrid(a, fill, method):
+        out = np.full((GRID_SIZE, GRID_SIZE), fill, dtype=np.float32)
+        reproject(a, out, src_transform=transform, src_crs=crs, dst_transform=grid, dst_crs="EPSG:4326",
+                  resampling=method, src_nodata=np.nan, dst_nodata=fill)
+        return out[::-1]
+
+    out = regrid(depth, np.nan, Resampling.bilinear)
+    modeled = regrid(layers[MODEL_AREA], 0, Resampling.nearest) > 0.5
+    with open(EXTENT_FILE) as f:
+        geoms = [shape(x["geometry"]) for x in json.load(f)["features"]]
+    extent = rasterize(geoms, (GRID_SIZE, GRID_SIZE), transform=grid)[::-1] > 0
+    beyond = extent & ~modeled
+    cell_km = (np.array([GRID_N - GRID_S, (GRID_E - GRID_W) * math.cos(math.radians(CENTER_LAT))])
+               * 111.32 / GRID_SIZE)
+    near = distance_transform_edt(~beyond, sampling=cell_km) < BRIDGE_KM
+    return out, (float(depth[row, col]), lon, lat), extent & near & np.isnan(out)
 
 
 def tile_xy(lon, lat):
@@ -164,9 +198,10 @@ def load_terrain(lon, lat):
     return dem
 
 
-def shaded_colors(depth, dem, cmap):
+def shaded_colors(depth, unmodeled, dem, cmap):
     rgb = cmap(np.interp(depth, LEVELS, np.linspace(0, 1, len(LEVELS))))[..., :3]
     rgb[np.isnan(depth)] = to_rgb(LAND)
+    rgb[unmodeled] = to_rgb(UNMODELED)
     dy = (GRID_N - GRID_S) / GRID_SIZE * 111_320
     dx = (GRID_E - GRID_W) / GRID_SIZE * 111_320 * math.cos(math.radians(CENTER_LAT))
     gy, gx = np.gradient(gaussian_filter(dem, 1), dy, dx)
@@ -187,10 +222,11 @@ def load_rivers():
 def build_map(title, out):
     fetch_data()
     lon, lat = np.linspace(GRID_W, GRID_E, GRID_SIZE), np.linspace(GRID_S, GRID_N, GRID_SIZE)
-    depth, (deepest, deep_lon, deep_lat) = load_depth()
+    depth, (deepest, deep_lon, deep_lat), unmodeled = load_depth()
     print(f"Deepest: {deepest:,.0f} ft at {deep_lat:.2f}, {deep_lon:.2f}")
     cmap = LinearSegmentedColormap.from_list("basalt_depth", COLORS, N=512)
     pc = ccrs.PlateCarree()
+    plt.rcParams.update({"hatch.color": HATCH, "hatch.linewidth": 0.5})
     proj = ccrs.NearsidePerspective(central_longitude=CENTER_LON, central_latitude=CENTER_LAT,
                                     satellite_height=4_000_000)
     fig = plt.figure(figsize=(FIG_IN, FIG_IN), dpi=FIG_DPI, facecolor="#f7f6f2")
@@ -203,9 +239,11 @@ def build_map(title, out):
         ax.set_ylim(y0, y1)
 
     set_limits()
-    ax.imshow(shaded_colors(depth, load_terrain(lon, lat), cmap), transform=pc, origin="lower",
+    ax.imshow(shaded_colors(depth, unmodeled, load_terrain(lon, lat), cmap), transform=pc, origin="lower",
               interpolation="bilinear", extent=[GRID_W, GRID_E, GRID_S, GRID_N], regrid_shape=2000, zorder=1)
     set_limits()
+    ax.contourf(lon[::3], lat[::3], unmodeled[::3, ::3].astype(float), levels=[0.5, 1.5], colors="none",
+                hatches=["////"], transform=pc, zorder=1.4)
     # Smooth the contours without letting the no-basalt area pull them down.
     ok = np.isfinite(depth)
     weight = gaussian_filter(ok.astype(float), 8)
@@ -251,9 +289,17 @@ def build_map(title, out):
     text(0.03, 0.977, title, 24, "#2b2a26", va="top")
     text(0.03, 0.927, "Depth from the ground surface to the bottom of the lava flows, in feet", 13, "#5a584f", va="top")
     centered = dict(ha="center", va="center")
-    text(0.5, 0.0435, "Depth below ground (feet)  •  gray: no basalt in the USGS model", 10.5, "#2b2a26", **centered)
-    text(0.5, 0.02, "Data: USGS Columbia Plateau geologic model (Burns and others, 2011); depths are modeled estimates "
-         "— Ingalls Weather", 8.5, "#8a887e", **centered)
+    # Key: one line of text with swatches for the hatched and gray areas.
+    for x, color, hatch, label in ((0.08, None, None, "Depth below ground (feet)"),
+                                   (0.315, UNMODELED, "//////", "Basalt present, thickness not modeled"),
+                                   (0.692, LAND, None, "No Columbia River Basalt")):
+        if color:
+            fig.add_artist(Rectangle((x, 0.0365), 0.026, 0.014, facecolor=color, edgecolor=HATCH if hatch else "#8a887e",
+                                     hatch=hatch, linewidth=0.6))
+            x += 0.033
+        text(x, 0.0435, label, 10.5, "#2b2a26", va="center")
+    text(0.5, 0.02, "Data: USGS geologic model (Burns and others, 2011), depths are modeled estimates; wider extent: "
+         "Morriss and others (2020), Macrostrat — Ingalls Weather", 8, "#8a887e", **centered)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, facecolor=fig.get_facecolor())
     print(f"Saved {out}")
