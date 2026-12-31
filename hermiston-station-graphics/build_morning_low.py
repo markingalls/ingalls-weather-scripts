@@ -221,8 +221,8 @@ def main():
     if yesterday is not None:
         diff = round(low - yesterday, 1)
         if diff:
-            word = "colder" if diff < 0 else "warmer"
-            ax.text(cx, 0.478, f"{abs(diff):.1f}° {word} than yesterday morning",
+            word = "below" if diff < 0 else "above"
+            ax.text(cx, 0.478, f"{abs(diff):.1f}° {word} yesterday",
                     ha="center", va="center", fontproperties=f_reg, fontsize=11.5,
                     color=INK_SECONDARY, zorder=3)
 

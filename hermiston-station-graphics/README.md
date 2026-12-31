@@ -108,7 +108,7 @@ Output: `hermiston_morning_low.png`.
   began (seasons run Jul 1-Jun 30, `season_start()`), it reads "Coldest
   morning so far this season (Winter 2026-27)"; otherwise "Coldest morning
   since <date>"; if yesterday was as cold or colder, no pill is drawn.
-- "N.N° colder/warmer than yesterday morning" is hidden when the two lows
+- "N.N° below/above yesterday" is hidden when the two lows
   are equal.
 - The 7-morning strip's bars start from a floor below the coldest value so
   the coldest bar still has visible height — bar heights show relative
