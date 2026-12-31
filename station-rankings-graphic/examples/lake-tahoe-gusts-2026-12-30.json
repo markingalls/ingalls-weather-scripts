@@ -27,28 +27,46 @@
       "value": 78.0
     },
     {
+      "name": "Belmont (Palisades Tahoe)",
+      "id": "BMTSV",
+      "detail": "Placer Co., CA · Palisades Tahoe · 8,000 ft · 08:45 PST",
+      "value": 74.0
+    },
+    {
+      "name": "Donner Pass Road",
+      "id": "PG959",
+      "detail": "Nevada Co., CA · PG&E · 7,640 ft · 09:10 PST",
+      "value": 70.0
+    },
+    {
       "name": "Little Valley",
       "id": "LVYN2",
       "detail": "Washoe Co., NV · RAWS · 6,310 ft · 02:38 PST",
       "value": 66.0
     },
     {
-      "name": "Floriston",
-      "id": "LIB21",
-      "detail": "Nevada Co., CA · Liberty Utilities · 5,240 ft · 09:30 PST",
-      "value": 54.0
+      "name": "Galena",
+      "id": "GALN2",
+      "detail": "Washoe Co., NV · RAWS · 5,610 ft · 09:50 PST",
+      "value": 60.0
     },
     {
-      "name": "Skyland",
-      "id": "SKYN2",
-      "detail": "Douglas Co., NV · RAWS · 6,600 ft · 11:14 PST",
-      "value": 53.0
+      "name": "Homewood",
+      "id": "HMDC1",
+      "detail": "Placer Co., CA · RAWS · 7,120 ft · 08:19 PST",
+      "value": 60.0
     },
     {
-      "name": "Emigrant Trail (near Woodfords)",
-      "id": "LIB25",
-      "detail": "Alpine Co., CA · Liberty Utilities · 5,010 ft · 08:30 PST",
-      "value": 52.0
+      "name": "Northstar Golf Course",
+      "id": "LIB30",
+      "detail": "Placer Co., CA · Liberty Utilities · 5,850 ft · 09:50 PST",
+      "value": 58.0
+    },
+    {
+      "name": "Near Echo Summit",
+      "id": "646PG",
+      "detail": "El Dorado Co., CA · PG&E · 7,430 ft · 08:10 PST",
+      "value": 56.0
     }
   ]
 }

@@ -35,6 +35,7 @@
   "lake-tahoe": {
     "description": "NWS Greater Lake Tahoe Area zones (CAZ072, NVZ002; also the blizzard map's area) plus the Sierra crest above the lake: zone CAZ133 only east of 120.35 W (Palisades Tahoe, Ward Mountain, Donner Summit)",
     "kicker": "Lake Tahoe Area",
+    "spacing_mi": 3,
     "states": [
       "CA",
       "NV"

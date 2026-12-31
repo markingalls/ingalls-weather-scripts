@@ -111,7 +111,8 @@ When filling `station-rankings-graphic/` with observations (peak gusts,
 temperatures, ...):
 
 - **One station per 10 miles.** Walk the list from most to least extreme and
-  skip any station within 10 miles of one already listed.
+  skip any station within 10 miles of one already listed. Exception: the
+  `lake-tahoe` preset uses 3 miles (`spacing_mi`).
 - **Equal values** (as shown, whole mph etc.): favor airports, then other
   government stations (RAWS, DOTs, USDA-ARS, Reclamation, ...), then ski
   areas (incl. NWAC), then utilities, then everything else, with
@@ -125,4 +126,5 @@ temperatures, ...):
 - For gusts, also read each METAR's `PK WND` remark, not just the gust
   group: it catches peaks between the 5-minute obs. Also check
   MesoWest's station table (`fetch_obs.py` does both, for every metric):
-  api.weather.gov has gaps in mesonet feeds.
+  api.weather.gov has gaps in mesonet feeds. MesoWest's sunset date is
+  2026-12-31; after that, say when a card ran on api.weather.gov alone.

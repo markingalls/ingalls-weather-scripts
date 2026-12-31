@@ -57,6 +57,12 @@ JSON by hand.
 
 - **Railroad stations are left out of temperatures** (Union Pacific, `UP###`
   / `UR###`). They're notoriously bad.
+- **MesoWest is shutting down:** current data ends before 16:00 PST on
+  December 31, 2026 (<https://mesowest.utah.edu/notice.html>), and it points
+  users to Synoptic Data. After that `fetch_obs.py` prints a warning and runs
+  on api.weather.gov alone, which can miss peaks (it had 171 mph for Ward
+  Mountain on 2026-12-30; MesoWest had 184), and has no mesonet rain or snow
+  depth. A replacement source is still needed.
 - **MesoWest fill-in.** api.weather.gov drops stretches of
   some mesonet feeds (PacifiCorp, ODOT, NWAC...) and carries no mesonet rain
   or snow depth. For today, every non-airport station near the cutoff
@@ -74,7 +80,8 @@ JSON by hand.
   stations are sparse) and 1,500 ft of elevation, or for rain, more than 3 × the neighbors' median
   + 0.5". It needs at least 3 neighbors. Gusts aren't checked. Drops are
   printed and land in `--all-csv` with the reason.
-- **Picking** follows CLAUDE.md: one station per 10 miles; equal values go
+- **Picking** follows CLAUDE.md: one station per 10 miles (a preset's
+  `spacing_mi` or `--spacing` changes it; `lake-tahoe` uses 3); equal values go
   to airports, then other government, ski areas (NWAC), utilities, other,
   then amateur (CWOP); still tied, the station closer to KPSC.
 - **Names** come from `station_names.csv` (`id,name`; permanent renames),

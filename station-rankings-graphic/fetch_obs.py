@@ -23,8 +23,9 @@ Station picking (CLAUDE.md, "Station rankings card: picking stations"):
   extreme value wins;
 - temperature and rain values far off their neighbors' median are dropped as
   bad sensors (neighbor_check); gusts are not checked;
-- one station per 10 miles: walking from most to least extreme, a station
-  within 10 miles of one already listed is skipped;
+- one station per 10 miles (or the preset's spacing_mi, or --spacing): walking
+  from most to least extreme, a station closer than that to one already
+  listed is skipped;
 - equal values (as shown on the card): airports, then other government,
   then ski areas, then utilities, then other, then amateur (CWOP/APRS);
   still tied, the station closer to KPSC wins.
@@ -47,7 +48,7 @@ API = "https://api.weather.gov"
 HEADERS = {"User-Agent": "(ingallswx.com, contact@ingallswx.com)", "Accept": "application/geo+json"}
 TZ = ZoneInfo("America/Los_Angeles")
 KPSC = (46.2647, -119.1190)
-SPACING_MI = 10.0
+SPACING_MI = 10.0  # default; a preset's spacing_mi or --spacing overrides it
 AIRPORT_ID = re.compile(r"K[A-Z0-9]{3}")
 
 # sign: +1 ranks highest first, -1 lowest first. margin: how close to the
@@ -408,6 +409,7 @@ def main():
     ap.add_argument("--preset", default="columbia-basin")
     ap.add_argument("--date", help="local date, YYYY-MM-DD (default today); window is 00:00 to now or 24:00")
     ap.add_argument("--limit", type=int, default=10)
+    ap.add_argument("--spacing", type=float, help="miles between listed stations (default: the preset's spacing_mi, or 10)")
     ap.add_argument("--all-csv", help="also write every station's value, rank order and skip reason here")
     ap.add_argument("-o", "--output", help="card JSON path (default examples/<preset>-<metric>-<date>.json)")
     args = ap.parse_args()
@@ -416,6 +418,7 @@ def main():
 
     presets = json.load(open(os.path.join(HERE, "presets.json")))
     preset = presets[args.preset]
+    spacing = args.spacing if args.spacing is not None else preset.get("spacing_mi", SPACING_MI)
     with open(os.path.join(HERE, "station_names.csv"), newline="") as f:
         names = {r["id"].strip(): r["name"].strip() for r in csv.DictReader(f) if r.get("id")}
 
@@ -452,6 +455,9 @@ def main():
         print(f"checking {len(check)} stations against MesoWest (near the {M['fmt'].format(cutoff)} cutoff, or no value)")
         with cf.ThreadPoolExecutor(4) as ex:
             mw = list(ex.map(lambda i: mesowest(metric, stations[i]["id"], day), check))
+        if check and not any(mw):
+            print("WARNING: no usable MesoWest data (its sunset date was 2026-12-31); this card is api.weather.gov"
+                  " alone and can miss peaks from mesonet stations")
         tol = 0.005 if metric == "rain" else 0.5
         for i, m in zip(check, mw):
             if m and (vals[i] is None or sign * (m[0] - vals[i][0]) > tol):
@@ -485,7 +491,7 @@ def main():
         if len(picked) == args.limit:
             r["status"] = "below cutoff"
             continue
-        near = next((p for p in picked if miles((r["lat"], r["lon"]), (p["lat"], p["lon"])) < SPACING_MI), None)
+        near = next((p for p in picked if miles((r["lat"], r["lon"]), (p["lat"], p["lon"])) < spacing), None)
         if near:
             d = miles((r["lat"], r["lon"]), (near["lat"], near["lon"]))
             r["status"] = f"within {d:.1f} mi of {near['id']}"
