@@ -128,6 +128,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
 
 - [`county-geology-map/`](county-geology-map/) — geologic map for any
   Washington or Oregon county, using the shared geology colors.
+- [`basement-depth-map/`](basement-depth-map/) — depth to Precambrian
+  basement rock around the Nemaha Ridge, with curved geologic-map labels.
 - [`wallowa-earthquakes-map/`](wallowa-earthquakes-map/) — every M3.0+
   earthquake on record in and around Wallowa County.
 
@@ -157,7 +159,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   (`geology_ogdc.py`); every geology map uses these, so rock classes keep
   the same colors across counties and states. Run
   `python3 geology_classes_preview.py` inside `maps/` to render a swatch
-  sheet of the whole table.
+  sheet of the whole table. `curved_labels.py` is the shared curved lettering
+  and callout style for regional geologic maps.
 - [`assets/`](assets/) — shared brand assets (logo, etc.).
 
 ## Deployment (DigitalOcean droplet)

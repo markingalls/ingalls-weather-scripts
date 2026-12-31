@@ -24,6 +24,28 @@ paths are `/opt/ingalls-weather-scripts/droplet/<project>/...`.
 - If an existing root-level project gets deployed, move it into `droplet/`
   and update the droplet's crontab/nginx/systemd paths when it ships.
 
+## Geologic map labeling
+
+Geologic maps (bedrock, basement, faults, basins, uplifts) don't use the
+weather-map label style below. Use `maps/curved_labels.py` (`curved_text`,
+`callout`); the reference map is `basement-depth-map/build_map.py`. This is for
+regional structure maps: `county-geology-map/` keeps its own look unless asked.
+
+- **Regions and structures:** PT Serif Bold, letterspaced capitals, dark ink
+  with a soft pale outline; pale lettering (`light=True`) over dark areas.
+  Bigger features get bigger type and wider spacing.
+- **Follow the feature:** run the name along the ridge, basin or uplift it
+  describes, curved where the feature curves. Two-line names use the same path
+  with `offset=-1.4`.
+- **Faults:** italic, upper and lower case, parallel to the fault line, not on
+  top of it. Black line with a white casing, dashed where less certain.
+- **No city labels** unless asked.
+- **Callouts:** two lines on a semi-transparent panel, with an outlined arrow
+  to a ringed point.
+- **Nothing off the map:** the module stops with an error if a label would
+  leave the frame or is too long for its path.
+- Title, subtitle, legend and footer stay in Poppins.
+
 ## Default map labeling: a value at a location
 
 Whenever a map shows a value at a named place (temperature, snowfall,
