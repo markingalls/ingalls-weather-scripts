@@ -14,6 +14,7 @@ Lettering comes from ../maps/curved_labels.py. No API keys.
 
 import argparse
 import io
+import itertools
 import json
 import math
 import sys
@@ -37,7 +38,10 @@ from rasterio.transform import from_bounds
 from rasterio.warp import Resampling, reproject
 from rasterio.warp import transform as warp_points
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
-from shapely.geometry import shape
+from shapely import line_merge
+from shapely.affinity import affine_transform
+from shapely.geometry import LineString, Point, shape
+from shapely.ops import nearest_points, unary_union
 
 THIS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = THIS_DIR.parent
@@ -46,20 +50,24 @@ from curved_labels import callout, curved_text  # noqa: E402
 
 DATA_DIR = THIS_DIR / "data"
 OUTPUT_DIR = THIS_DIR / "output"
-ADMIN1_LINES_FILE = REPO_ROOT / "maps" / "admin1_boundary_lines.json"
 LOGO_FILE = REPO_ROOT / "assets" / "ingalls_weather_logo.png"
 POPPINS = fm.FontProperties(fname="/usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf")
 
-NATURAL_EARTH = "https://naciscdn.org/naturalearth/10m/physical/ne_10m_"
 DOWNLOADS = {
     # Burns and others (2011), USGS SIR 2010-5246
     "geomodel.zip": "https://water.usgs.gov/GIS/dsdl/ColumbiaRiverPlateauGeomodel.zip",
-    "rivers_lake_centerlines.zip": NATURAL_EARTH + "rivers_lake_centerlines.zip",
-    "rivers_north_america.zip": NATURAL_EARTH + "rivers_north_america.zip",
+    "states.zip": "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_state_500k.zip",
 }
+# USGS National Hydrography Dataset, 1:100,000 flowlines
+NHD_URL = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/4/query"
+RIVERS_FILE = DATA_DIR / "rivers.geojson"
 TERRAIN_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 TERRAIN_ZOOM = 9
 RIVERS = {"Columbia", "Snake", "Yakima", "Clearwater", "Deschutes", "John Day", "Grande Ronde", "Palouse", "Salmon"}
+
+MAJOR_RIVERS = ("Columbia", "Snake")
+BORDER_SNAP_KM = 3  # a state line this close to a major river is drawn on it,
+BORDER_TOUCH_KM = 0.6  # from where it first comes this close
 
 # Layer thickness grids (ft), top to bottom.
 OVERBURDEN = "obthk_f"
@@ -125,8 +133,28 @@ def download(name):
     (DATA_DIR / name).write_bytes(r.content)
 
 
+def download_rivers():
+    names = ", ".join(f"'{n} River'" for n in sorted(RIVERS))
+    params = {"where": f"gnis_name IN ({names})", "geometry": f"{GRID_W},{GRID_S},{GRID_E},{GRID_N}",
+              "geometryType": "esriGeometryEnvelope", "inSR": 4326, "outSR": 4326, "outFields": "gnis_name,gnis_id",
+              "maxAllowableOffset": 0.0005, "geometryPrecision": 5, "orderByFields": "objectid",
+              "resultRecordCount": 1000, "f": "geojson"}
+    features = []
+    while True:
+        r = requests.get(NHD_URL, params=params | {"resultOffset": len(features)}, timeout=120)
+        r.raise_for_status()
+        page = r.json()["features"]  # KeyError here means the service returned an error
+        features += page
+        if len(page) < 1000:
+            break
+    RIVERS_FILE.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
+
+
 def fetch_data():
     DATA_DIR.mkdir(exist_ok=True)
+    if not RIVERS_FILE.exists():
+        print("Downloading rivers...")
+        download_rivers()
     missing = [n for n in DOWNLOADS if not (DATA_DIR / n).exists()]
     if missing:
         print(f"Downloading {', '.join(missing)}...")
@@ -214,11 +242,47 @@ def shaded_colors(depth, unmodeled, dem, cmap):
 
 
 def load_rivers():
-    keep = []
-    for name in ("rivers_lake_centerlines.zip", "rivers_north_america.zip"):
-        d = gpd.read_file(f"zip://{DATA_DIR / name}").cx[GRID_W:GRID_E, GRID_S:GRID_N]
-        keep += [(n, g) for n, g in zip(d["name"], d.geometry) if n in RIVERS]
-    return keep
+    """{name: merged centerline}, without same-named smaller rivers elsewhere."""
+    d = gpd.read_file(RIVERS_FILE).rename(columns=str.lower)
+    rivers = {}
+    for name in sorted(RIVERS):
+        same = d[d["gnis_name"] == f"{name} River"].dissolve("gnis_id")
+        line = line_merge(max(same.geometry, key=lambda g: g.length))
+        # Thin lines blur where they show every meander
+        rivers[name] = line if name in MAJOR_RIVERS else line.simplify(0.004)
+    return rivers
+
+
+def load_state_lines(rivers):
+    """Borders between states. Where one follows a major river it is moved onto
+    the river's centerline, so the two are drawn as one line."""
+    states = gpd.read_file(f"zip://{DATA_DIR / 'states.zip'}").cx[GRID_W:GRID_E, GRID_S:GRID_N]
+    shapes = list(states.to_crs(4326).geometry)
+    k = math.cos(math.radians(CENTER_LAT))  # equal x and y scale for distances
+    flat = lambda g, f: affine_transform(g, [f, 0, 0, 1, 0, 0])
+    river = flat(unary_union([rivers[n] for n in MAJOR_RIVERS]), k)
+    lines = []
+    for a, b in itertools.combinations(shapes, 2):
+        shared = a.boundary.intersection(b.boundary)
+        if shared.length == 0:
+            continue
+        shared = line_merge(unary_union([g for g in getattr(shared, "geoms", [shared]) if g.length]))
+        for part in getattr(shared, "geoms", [shared]):
+            xy = [Point(c) for c in flat(part, k).segmentize(0.003).coords]
+            km = np.array([river.distance(p) for p in xy]) * 111.32
+            snap = np.zeros(len(xy), bool)
+            # Snap each stretch that stays near the river, starting where it
+            # first reaches the river, so a border arriving from the side
+            # runs straight into it.
+            for near, run in itertools.groupby(range(len(xy)), key=lambda n: km[n] < BORDER_SNAP_KM):
+                run = list(run)
+                touching = [n for n in run if km[n] < BORDER_TOUCH_KM]
+                if near and touching:
+                    snap[touching[0]:touching[-1] + 1] = True
+            pts = [nearest_points(river, p)[0] if on else p for p, on in zip(xy, snap)]
+            pts = [(p.x / k, p.y) for p in pts]
+            lines.append(LineString(pts))
+    return lines
 
 
 def build_map(title, out):
@@ -252,13 +316,13 @@ def build_map(title, out):
     smooth = np.where(ok, gaussian_filter(np.where(ok, depth, 0).astype(float), 8) / np.maximum(weight, 1e-6), np.nan)
     ax.contour(lon[::3], lat[::3], smooth[::3, ::3], levels=CONTOURS, transform=pc,
                colors=[(0.1, 0.08, 0.06, 0.5)], linewidths=0.6, zorder=1.5)
-    for name, geom in load_rivers():
-        major = name in ("Columbia", "Snake")
-        for color, width in (("#eaf4fb", 2.8 if major else 1.7), (WATER, 1.7 if major else 0.8)):
-            ax.add_geometries([geom], crs=pc, facecolor="none", edgecolor=color, linewidth=width, zorder=1.8)
-    with open(ADMIN1_LINES_FILE) as f:
-        ax.add_geometries([shape(x["geometry"]) for x in json.load(f)["features"]], crs=pc,
-                          facecolor="none", edgecolor="#2e2318", linewidth=1.3, zorder=2)
+    rivers = load_rivers()
+    for color, extra in (("#eaf4fb", 1.0), (WATER, 0)):
+        for name, geom in rivers.items():
+            ax.add_geometries([geom], crs=pc, facecolor="none", edgecolor=color, zorder=1.8 if extra else 1.9,
+                              linewidth=(2.2 if name in MAJOR_RIVERS else 0.9) + extra)
+    ax.add_geometries(load_state_lines(rivers), crs=pc, facecolor="none", edgecolor="#1a140e",
+                      linewidth=0.75, zorder=2)
     set_limits()
 
     for text, size, path, options in LABELS:
