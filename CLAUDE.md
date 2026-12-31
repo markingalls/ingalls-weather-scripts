@@ -112,7 +112,9 @@ temperatures, ...):
 
 - **One station per 10 miles.** Walk the list from most to least extreme and
   skip any station within 10 miles of one already listed. Exception: the
-  `lake-tahoe` preset uses 3 miles (`spacing_mi`).
+  `lake-tahoe` and `tahoe-mammoth` presets use 2 miles (`spacing_mi`), and
+  Ward Peak, Siberia, Mammoth Chair 1 and Mammoth Mountain Summit are always
+  allowed on the latter (`spacing_exempt`).
 - **Equal values** (as shown, whole mph etc.): favor airports, then other
   government stations (RAWS, DOTs, USDA-ARS, Reclamation, ...), then ski
   areas (incl. NWAC), then utilities, then everything else, with
@@ -127,4 +129,4 @@ temperatures, ...):
   group: it catches peaks between the 5-minute obs. Also check
   MesoWest's station table (`fetch_obs.py` does both, for every metric):
   api.weather.gov has gaps in mesonet feeds. MesoWest's sunset date is
-  2026-12-31; after that, say when a card ran on api.weather.gov alone.
+  2026-12-31, and Synoptic isn't wanted as a replacement; after that, say when a card ran on api.weather.gov alone.

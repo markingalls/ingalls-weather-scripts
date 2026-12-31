@@ -35,7 +35,7 @@
   "lake-tahoe": {
     "description": "NWS Greater Lake Tahoe Area zones (CAZ072, NVZ002; also the blizzard map's area) plus the Sierra crest above the lake: zone CAZ133 only east of 120.35 W (Palisades Tahoe, Ward Mountain, Donner Summit)",
     "kicker": "Lake Tahoe Area",
-    "spacing_mi": 3,
+    "spacing_mi": 2,
     "states": [
       "CA",
       "NV"
@@ -57,5 +57,39 @@
     "zone_west_of_cutoff": {
       "CAZ133": -120.35
     }
+  },
+  "tahoe-mammoth": {
+    "description": "lake-tahoe plus Mono County (zone CAZ073: Bridgeport, Lee Vining, June Lake, Mammoth)",
+    "kicker": "Lake Tahoe to Mammoth",
+    "spacing_mi": 2,
+    "states": [
+      "CA",
+      "NV"
+    ],
+    "counties": {
+      "CAC003": "Alpine Co., CA",
+      "CAC017": "El Dorado Co., CA",
+      "CAC057": "Nevada Co., CA",
+      "CAC061": "Placer Co., CA",
+      "NVC005": "Douglas Co., NV",
+      "NVC031": "Washoe Co., NV",
+      "NVC510": "Carson City, NV",
+      "CAC051": "Mono Co., CA"
+    },
+    "zones": [
+      "CAZ072",
+      "NVZ002",
+      "CAZ133",
+      "CAZ073"
+    ],
+    "zone_west_of_cutoff": {
+      "CAZ133": -120.35
+    },
+    "spacing_exempt": [
+      "SUMAM",
+      "SIBSV",
+      "MTH01",
+      "MTH03"
+    ]
   }
 }

@@ -45,6 +45,7 @@ JSON by hand.
   above it: zone CAZ133 east of 120.35°W, which has the Palisades Tahoe,
   Ward Mountain and Donner Summit stations. `zones` limits a preset to
   forecast zones, and `zone_west_of_cutoff` trims one by longitude.
+  `tahoe-mammoth` adds Mono County (zone CAZ073) to it.
 - **Values from api.weather.gov** use every observation in the window plus
   the METAR remarks:
 
@@ -58,11 +59,11 @@ JSON by hand.
 - **Railroad stations are left out of temperatures** (Union Pacific, `UP###`
   / `UR###`). They're notoriously bad.
 - **MesoWest is shutting down:** current data ends before 16:00 PST on
-  December 31, 2026 (<https://mesowest.utah.edu/notice.html>), and it points
-  users to Synoptic Data. After that `fetch_obs.py` prints a warning and runs
-  on api.weather.gov alone, which can miss peaks (it had 171 mph for Ward
-  Mountain on 2026-12-30; MesoWest had 184), and has no mesonet rain or snow
-  depth. A replacement source is still needed.
+  December 31, 2026 (<https://mesowest.utah.edu/notice.html>), and
+  Synoptic Data, its suggested successor, isn't being used. After that
+  `fetch_obs.py` prints a warning and runs on api.weather.gov alone, which can
+  miss peaks (it had 171 mph for Ward Peak on 2026-12-30; MesoWest had 184)
+  and has no mesonet rain or snow depth.
 - **MesoWest fill-in.** api.weather.gov drops stretches of
   some mesonet feeds (PacifiCorp, ODOT, NWAC...) and carries no mesonet rain
   or snow depth. For today, every non-airport station near the cutoff
@@ -81,10 +82,12 @@ JSON by hand.
   + 0.5". It needs at least 3 neighbors. Gusts aren't checked. Drops are
   printed and land in `--all-csv` with the reason.
 - **Picking** follows CLAUDE.md: one station per 10 miles (a preset's
-  `spacing_mi` or `--spacing` changes it; `lake-tahoe` uses 3); equal values go
+  `spacing_mi` or `--spacing` changes it; the Tahoe presets use 2, and
+  stations in a preset's `spacing_exempt` are never skipped); equal values go
   to airports, then other government, ski areas (NWAC), utilities, other,
   then amateur (CWOP); still tied, the station closer to KPSC.
-- **Names** come from `station_names.csv` (`id,name`; permanent renames),
+- **Names** come from `station_names.csv` (`id,name,elev_ft`; permanent renames,
+  plus an elevation when the NWS one is wrong),
   otherwise the NWS name in title case. Add a row there when one reads
   badly. `--all-csv FILE` writes every station's value and why it was or
   wasn't listed. The detail line is county · source · elevation · time

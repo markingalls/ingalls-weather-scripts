@@ -1,0 +1,72 @@
+{
+  "metric": "wind_gust",
+  "units": "mph",
+  "order": "desc",
+  "kicker": "Lake Tahoe to Mammoth",
+  "title": "Peak Wind Gusts",
+  "subtitle": "Strongest gusts 00:00–24:00 PST · Wednesday, December 30",
+  "footer": "Source: NWS + MesoWest",
+  "scale_note": "",
+  "entries": [
+    {
+      "name": "Ward Peak",
+      "id": "SUMAM",
+      "detail": "Placer Co., CA · Palisades Tahoe · 8,640 ft · 09:45 PST",
+      "value": 184.0
+    },
+    {
+      "name": "Siberia",
+      "id": "SIBSV",
+      "detail": "Placer Co., CA · Palisades Tahoe · 8,700 ft · 10:00 PST",
+      "value": 177.0
+    },
+    {
+      "name": "Mammoth Chair 1",
+      "id": "MTH01",
+      "detail": "Mono Co., CA · Mammoth Mountain · 9,910 ft · 14:00 PST",
+      "value": 165.0
+    },
+    {
+      "name": "Mammoth Mountain Summit",
+      "id": "MTH03",
+      "detail": "Mono Co., CA · Mammoth Mountain · 11,030 ft · 17:00 PST",
+      "value": 160.0
+    },
+    {
+      "name": "Robinson Creek",
+      "id": "565SE",
+      "detail": "Mono Co., CA · SCE · 7,240 ft · 12:10 PST",
+      "value": 85.0
+    },
+    {
+      "name": "Mill Canyon",
+      "id": "XMLC1",
+      "detail": "Mono Co., CA · RAWS · 7,580 ft · 12:27 PST",
+      "value": 84.0
+    },
+    {
+      "name": "Mean Peak",
+      "id": "XMPC1",
+      "detail": "Mono Co., CA · RAWS · 9,870 ft · 13:25 PST",
+      "value": 84.0
+    },
+    {
+      "name": "Mono Village",
+      "id": "SE410",
+      "detail": "Mono Co., CA · SCE · 7,220 ft · 12:20 PST",
+      "value": 83.0
+    },
+    {
+      "name": "Tahoe Donner",
+      "id": "TADC1",
+      "detail": "Nevada Co., CA · RAWS · 7,400 ft · 08:33 PST",
+      "value": 78.0
+    },
+    {
+      "name": "Meyers",
+      "id": "LIB11",
+      "detail": "El Dorado Co., CA · Liberty Utilities · 6,960 ft · 10:00 PST",
+      "value": 78.0
+    }
+  ]
+}

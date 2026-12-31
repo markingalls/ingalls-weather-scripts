@@ -25,7 +25,7 @@ Station picking (CLAUDE.md, "Station rankings card: picking stations"):
   bad sensors (neighbor_check); gusts are not checked;
 - one station per 10 miles (or the preset's spacing_mi, or --spacing): walking
   from most to least extreme, a station closer than that to one already
-  listed is skipped;
+  listed is skipped (stations in the preset's spacing_exempt never are);
 - equal values (as shown on the card): airports, then other government,
   then ski areas, then utilities, then other, then amateur (CWOP/APRS);
   still tied, the station closer to KPSC wins.
@@ -81,6 +81,7 @@ CLASSES = [
     (1, "Caltrans", ["CALTRANS"]),
     (1, "NASA/JPL", ["JPLNASA"]),
     (2, "Palisades Tahoe", ["MESOWEST:TAHOE"]),
+    (2, "Mammoth Mountain", ["MESOWEST:MAMMOTH"]),
     (2, "NWAC", ["NWAVAL", "AVALANCHE"]),
     (3, "PacifiCorp", ["PACIFICORP"]),
     (3, "Avista", ["AVISTA"]),
@@ -88,6 +89,7 @@ CLASSES = [
     (3, "PG&E", ["MESOWEST:PGE"]),
     (3, "Liberty Utilities", ["LIBERTY"]),
     (3, "NV Energy", ["NV-ENERGY"]),
+    (3, "SCE", ["SC-EDISON"]),
     (4, "Union Pacific", ["UPR"]),
     (5, "CWOP", ["APRSWXNET"]),
 ]
@@ -420,7 +422,9 @@ def main():
     preset = presets[args.preset]
     spacing = args.spacing if args.spacing is not None else preset.get("spacing_mi", SPACING_MI)
     with open(os.path.join(HERE, "station_names.csv"), newline="") as f:
-        names = {r["id"].strip(): r["name"].strip() for r in csv.DictReader(f) if r.get("id")}
+        renames = [r for r in csv.DictReader(f) if r.get("id")]
+    names = {r["id"].strip(): r["name"].strip() for r in renames}
+    elevs = {r["id"].strip(): float(r["elev_ft"]) for r in renames if r.get("elev_ft")}  # corrections
 
     now = datetime.now(TZ)
     day = datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else now.date()
@@ -492,7 +496,7 @@ def main():
             r["status"] = "below cutoff"
             continue
         near = next((p for p in picked if miles((r["lat"], r["lon"]), (p["lat"], p["lon"])) < spacing), None)
-        if near:
+        if near and r["id"] not in preset.get("spacing_exempt", []):
             d = miles((r["lat"], r["lon"]), (near["lat"], near["lon"]))
             r["status"] = f"within {d:.1f} mi of {near['id']}"
             print(f"  skip {r['id']:7s} {M['fmt'].format(r['value']):>7s} {r['name']} ({d:.1f} mi from {near['id']})")
@@ -511,7 +515,8 @@ def main():
     entries = []
     for r in picked:
         name = names.get(r["id"]) or re.sub(r"^[A-Z]{1,2}\d{4} ", "", r["name"]).title()  # drop CWOP "DW5434 " prefix
-        ft = f" · {round(r['elev_m'] * 3.28084 / 10) * 10:,} ft" if r["elev_m"] is not None else ""
+        elev = elevs.get(r["id"]) or (r["elev_m"] * 3.28084 if r["elev_m"] is not None else None)
+        ft = f" · {round(elev / 10) * 10:,} ft" if elev is not None else ""
         t = r["time"].astimezone(TZ)
         when = "" if metric == "rain" else f" · {t:%H:%M %Z}"  # a rain total has no single time
         entries.append({"name": name, "id": r["id"],
