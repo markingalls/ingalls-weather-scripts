@@ -83,6 +83,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
 
 - [`pass-snow-graphic/`](pass-snow-graphic/) — mountain pass snow card
   (Cascades, Blue Mountains, Oregon Cascades presets) from a small JSON file.
+- [`snow-chance-table/`](snow-chance-table/) — NWS snow chance every 3 hours
+  for a list of cities (default: six in southern Idaho).
 - [`snow-level-chart/`](snow-level-chart/) — 5-day WM-6 snow level chart
   for a pass or ski area.
 - [`i84-snow-depth-map/`](i84-snow-depth-map/) — Northeast Oregon snow

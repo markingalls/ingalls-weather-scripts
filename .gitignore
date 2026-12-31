@@ -407,3 +407,7 @@ basement-depth-map/output/
 # outputs -- neither is source.
 columbia-river-basalt-map/data/
 columbia-river-basalt-map/output/
+
+# --- snow-chance-table ---
+# rendered PNGs are outputs, not source.
+snow-chance-table/output/
