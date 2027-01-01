@@ -1,0 +1,26 @@
+{
+  "state": "53",
+  "title": "Washington's 2026 Extremes",
+  "subtitle": "The hottest, coldest, wettest, snowiest and driest spots",
+  "tiles": [
+    {"kind": "hottest", "value": "106°", "place": "3-way tie", "detail": ["Hatton, Chelan and", "Priest Rapids Dam"]},
+    {"kind": "coldest", "value": "−9°", "place": "Bunchgrass Meadow", "detail": ["Pend Oreille County", "January 24"]},
+    {"kind": "wettest", "value": "161.2\"", "place": "Swift Creek", "detail": ["Mount St. Helens", "Rain + melted snow"]},
+    {"kind": "snowiest", "value": "472.1\"*", "place": "Paradise", "detail": ["Mount Rainier", "5,400 feet"]},
+    {"kind": "driest", "value": "5.49\"", "place": "Priest Rapids", "detail": ["Grant County", "Dam on the Columbia"]}
+  ],
+  "labels": [
+    {"name": "Hatton", "value": "106°", "lat": 46.7225, "lon": -118.6525},
+    {"name": "Chelan", "value": "106°", "lat": 47.8343, "lon": -120.0002},
+    {"name": "Priest Rapids", "value": "106° | 5.49\"", "lat": 46.6463, "lon": -119.9062},
+    {"name": "Bunchgrass", "value": "−9°", "lat": 48.6869, "lon": -117.1763, "dx": -105},
+    {"name": "Swift Creek", "value": "161.2\"", "lat": 46.1638, "lon": -122.1840},
+    {"name": "Paradise", "value": "472.1\"", "lat": 46.7864, "lon": -121.7422}
+  ],
+  "swing": "A 115° swing",
+  "swing_detail": "From −9° in January to 106° in July and August",
+  "notes": [
+    "*Paradise is missing 36 days of snow reports, including most of December 19–28. The real total is higher.",
+    "Calendar year 2026, preliminary. Sources: NWS, NRCS SNOTEL, RAWS, CoCoRaHS"
+  ]
+}

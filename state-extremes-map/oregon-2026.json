@@ -1,0 +1,26 @@
+{
+  "state": "41",
+  "title": "Oregon's 2026 Extremes",
+  "subtitle": "The hottest, coldest, wettest, snowiest and driest spots",
+  "tiles": [
+    {"kind": "hottest", "value": "107°", "place": "Merlin, Agness", "detail": ["Merlin August 5–6", "Agness August 4"]},
+    {"kind": "coldest", "value": "−13°", "place": "Anthony Lake", "detail": ["Baker County", "December 23"]},
+    {"kind": "wettest", "value": "122.1\"", "place": "North Fork", "detail": ["Multnomah County", "Rain + melted snow"]},
+    {"kind": "snowiest", "value": "308.0\"", "place": "Crater Lake", "detail": ["Park headquarters", "6,500 feet"]},
+    {"kind": "driest", "value": "4.94\"", "place": "Powell Butte", "detail": ["Crook County", "6 miles SSW of town"]}
+  ],
+  "labels": [
+    {"name": "Merlin", "value": "107°", "lat": 42.4947, "lon": -123.3972},
+    {"name": "Agness", "value": "107°", "lat": 42.5522, "lon": -124.0578, "dy": -30},
+    {"name": "Anthony Lake", "value": "−13°", "lat": 44.9591, "lon": -118.2267},
+    {"name": "North Fork", "value": "122.1\"", "lat": 45.5505, "lon": -122.0028},
+    {"name": "Crater Lake", "value": "308.0\"", "lat": 42.8977, "lon": -122.1339},
+    {"name": "Powell Butte", "value": "4.94\"", "lat": 44.1605, "lon": -121.0569}
+  ],
+  "swing": "A 120° swing",
+  "swing_detail": "From −13° in December to 107° in August",
+  "notes": [
+    "Crater Lake is missing 17 days of snow reports, so its total may be slightly low.",
+    "Calendar year 2026, preliminary. Sources: NWS, NRCS SNOTEL, RAWS, CoCoRaHS"
+  ]
+}

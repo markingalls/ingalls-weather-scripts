@@ -411,3 +411,9 @@ columbia-river-basalt-map/output/
 # --- question-card ---
 # rendered cards are outputs -- regenerate with build_graphic.py.
 question-card/output/
+
+# --- state-extremes-map ---
+# data/ holds the terrain tiles and county outlines build_map.py downloads,
+# and the rendered PNGs are outputs -- neither is source.
+state-extremes-map/data/
+state-extremes-map/output/
