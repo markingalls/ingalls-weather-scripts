@@ -1056,7 +1056,7 @@ def metric_tag(metric, hour):
     return metric if metric != "time" else f"time{hour:02d}"
 
 
-def build_map(source, metric, hour, date, output_path, override_path=None):
+def build_map(source, metric, hour, date, output_path, override_path=None, custom_title=None):
     poppins_reg = fm.FontProperties(fname=POPPINS_REG_PATH)
     poppins_semibold = fm.FontProperties(fname=POPPINS_MED_PATH)
 
@@ -1198,9 +1198,16 @@ def build_map(source, metric, hour, date, output_path, override_path=None):
         valid = datetime.fromisoformat(meta["value"].replace("Z", "+00:00")).astimezone(LOCAL_TZ)
         title = "Current Temperatures"
         run_str = f"{valid:%A, %B} {valid.day}, {valid:%H:%M %Z}"
+    subtitle = f"{SOURCE_LABELS[source]} • {run_str}"
+    if custom_title:
+        # The default title names the metric and day; keep both in the subtitle.
+        if not (meta and meta["kind"] == "valid"):
+            subtitle = (f"{metric_title(metric, display_hour)}, {date:%A, %B} {date.day}"
+                        f" • {subtitle}")
+        title = custom_title
     fig.text(0.03, 0.975, title, fontsize=22,
               fontproperties=poppins_reg, color="#2b2a26", ha="left", va="top")
-    fig.text(0.03, 0.935, f"{SOURCE_LABELS[source]} • {run_str}",
+    fig.text(0.03, 0.935, subtitle,
               fontsize=12, fontproperties=poppins_reg, color="#5a584f", ha="left", va="top")
 
     # Attribution
@@ -1465,6 +1472,9 @@ if __name__ == "__main__":
                               "lat/lon/rh_pct for min_rh.")
     parser.add_argument("--out", type=Path, default=None,
                          help="Output PNG path (default: output/columbia_basin_<source>_<metric>_<date>.png).")
+    parser.add_argument("--title", default=None,
+                         help="Replace the map title (high/low/time/rtma). The metric and date "
+                              "move to the subtitle.")
     args = parser.parse_args()
 
     if args.source == "rtma":  # always the newest analysis
@@ -1480,6 +1490,9 @@ if __name__ == "__main__":
     if args.metric in ("fire", "min_rh") and args.source != "wm6-3km":
         parser.error(f"--metric {args.metric} currently only supports --source wm6-3km.")
 
+    if args.title and args.metric in ("fire", "min_rh"):
+        parser.error("--title isn't supported with --metric fire or min_rh.")
+
     if args.file and not args.file.exists():
         sys.exit(f"--file {args.file} not found.")
 
@@ -1492,4 +1505,5 @@ if __name__ == "__main__":
 
     out_path = args.out or (OUTPUT_DIR / f"columbia_basin_{args.source}_"
                              f"{metric_tag(args.metric, args.hour)}_{target_date.isoformat()}.png")
-    build_map(args.source, args.metric, args.hour, target_date, out_path, override_path=args.file)
+    build_map(args.source, args.metric, args.hour, target_date, out_path, override_path=args.file,
+              custom_title=args.title)

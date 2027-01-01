@@ -37,7 +37,11 @@ python build_map.py --source ecmwf-ifs --metric time --hour 17 --date 2026-07-12
 python build_map.py --source ecmwf-aifs --date 2026-07-12
 python build_map.py --metric fire --date 2026-07-12
 python build_map.py --metric min_rh --date 2026-07-12
+python build_map.py --date 2027-01-01 --title "Today Will Be the Hottest Day of the Year So Far"
 ```
+
+`--title` replaces the title on the temperature maps and moves the metric and
+date into the subtitle.
 
 `wm6-3km` fetches hourly gridded forecasts directly from the WindBorne API
 (one per hour the requested metric's local-hour window needs — 13 for
