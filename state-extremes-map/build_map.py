@@ -1,4 +1,4 @@
-"""Ingalls Weather state extremes map (2160 x 2700): a year's hottest,
+"""Ingalls Weather state extremes map (2160 x 2160): a year's hottest,
 coldest, wettest, snowiest and driest spots in Washington or Oregon, from a
 small JSON file (see README.md)."""
 import argparse
@@ -51,7 +51,7 @@ TERRAIN = LinearSegmentedColormap.from_list("t", [
     (0.0, "#6f8f68"), (0.18, "#8fa277"), (0.4, "#b3aa83"), (0.7, "#a48f74"), (1.0, "#e9e6df")])
 WATER = (0.49, 0.64, 0.74)
 
-W, H, DPI = 2160, 2700, 200
+W, H, DPI = 2160, 2160, 200
 PT = 72 / DPI  # points per pixel
 
 
@@ -141,22 +141,22 @@ def main():
     ax.set_xlim(0, W)
     ax.set_ylim(H, 0)
     ax.axis("off")
-    L, R = 90, W - 90
+    L, R = 70, W - 70
 
     # ---------- header ----------
     logo = plt.imread(LOGO_PATH)
-    lh = 250
+    lh = 210
     lw = lh * logo.shape[1] / logo.shape[0]
-    im = ax.imshow(logo, extent=(L, L + lw, 80 + lh, 80), interpolation="lanczos", aspect="auto")
-    im.set_clip_path(card(ax, L, 80, lw, lh, fc="none", ec="none", r=30))
+    im = ax.imshow(logo, extent=(L, L + lw, 50 + lh, 50), interpolation="lanczos", aspect="auto")
+    im.set_clip_path(card(ax, L, 50, lw, lh, fc="none", ec="none", r=30))
     tx = L + lw + 46
-    ax.text(tx, 122, d.get("kicker", "YEAR IN REVIEW"), fontproperties=f_semi, fontsize=38 * PT,
+    ax.text(tx, 78, d.get("kicker", "YEAR IN REVIEW"), fontproperties=f_semi, fontsize=38 * PT,
             color=KICKER, va="center")
-    fit(ax, tx, 210, d["title"], f_bold, 112, R - tx, color=INK, va="center")
-    fit(ax, tx, 308, d["subtitle"], f_reg, 46, R - tx, color=INK_SECONDARY, va="center")
+    fit(ax, tx, 156, d["title"], f_bold, 104, R - tx, color=INK, va="center")
+    fit(ax, tx, 242, d["subtitle"], f_reg, 46, R - tx, color=INK_SECONDARY, va="center")
 
     # ---------- tiles ----------
-    gap, top, th, head = 24, 385, 400, 78
+    gap, top, th, head = 22, 290, 336, 66
     tw = (R - L - gap * (len(d["tiles"]) - 1)) / len(d["tiles"])
     for i, t in enumerate(d["tiles"]):
         x, color = L + i * (tw + gap), KINDS[t["kind"]]
@@ -166,14 +166,14 @@ def main():
         band.set_clip_path(body)
         ax.text(cx, top + head / 2 + 2, t["kind"].upper(), fontproperties=f_bold, fontsize=40 * PT,
                 color="white", ha="center", va="center", zorder=3)
-        fit(ax, cx, top + 150, t["value"], f_bold, 104, tw - 36, color=color, ha="center", va="center")
-        fit(ax, cx, top + 241, t["place"], f_semi, 46, tw - 36, color=INK, ha="center", va="center")
+        fit(ax, cx, top + 125, t["value"], f_bold, 94, tw - 36, color=color, ha="center", va="center")
+        fit(ax, cx, top + 205, t["place"], f_semi, 46, tw - 36, color=INK, ha="center", va="center")
         for k, s in enumerate(t["detail"]):
-            fit(ax, cx, top + 298 + 48 * k, s, f_reg, 34, tw - 30, color=INK_SECONDARY,
+            fit(ax, cx, top + 254 + 43 * k, s, f_reg, 34, tw - 30, color=INK_SECONDARY,
                 ha="center", va="center")
 
     # ---------- map ----------
-    bx0, bx1, by0, by1 = L + 10, R - 10, top + th + 45, 2270
+    bx0, bx1, by0, by1 = L + 10, R - 10, top + th + 28, 1862
     lo0, la0, lo1, la1 = state.bounds
     (mx0, mx1), (my1, my0) = merc(np.array([lo0, lo1]), np.array([la0, la1]))
     k = min((bx1 - bx0) / (mx1 - mx0), (by1 - by0) / (my1 - my0))
@@ -224,13 +224,14 @@ def main():
             boxes.append((b, e["name"]))
 
     # ---------- swing card and notes ----------
-    card(ax, L, 2325, R - L, 205, fc=KICKER, ec=KICKER)
-    ax.text(W / 2, 2392, d["swing"], fontproperties=f_bold, fontsize=84 * PT, color="white",
-            ha="center", va="center")
-    ax.text(W / 2, 2480, d["swing_detail"], fontproperties=f_reg, fontsize=46 * PT, color="white",
-            ha="center", va="center")
+    card(ax, L, 1895, R - L, 120, fc=KICKER, ec=KICKER)
+    a = ax.text(0, 1957, d["swing"], fontproperties=f_bold, fontsize=66 * PT, color="white", va="center")
+    b = ax.text(0, 1959, d["swing_detail"], fontproperties=f_reg, fontsize=42 * PT, color="white", va="center")
+    wa, wb = (t.get_window_extent(rend).width for t in (a, b))
+    a.set_x((W - wa - wb - 44) / 2)
+    b.set_x((W - wa - wb - 44) / 2 + wa + 44)
     for i, s in enumerate(d["notes"]):
-        fit(ax, L, 2580 + 48 * i, s, f_reg, 33, R - L, color=INK_SECONDARY, va="center")
+        fit(ax, L, 2056 + 46 * i, s, f_reg, 32, R - L, color=INK_SECONDARY, va="center")
 
     out = args.output or os.path.join(HERE, "output", os.path.splitext(os.path.basename(args.data))[0] + ".png")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)

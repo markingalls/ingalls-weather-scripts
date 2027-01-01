@@ -10,8 +10,8 @@
     {"kind": "driest", "value": "4.94\"", "place": "Powell Butte", "detail": ["Crook County", "6 miles SSW of town"]}
   ],
   "labels": [
-    {"name": "Merlin", "value": "107°", "lat": 42.4947, "lon": -123.3972},
-    {"name": "Agness", "value": "107°", "lat": 42.5522, "lon": -124.0578, "dy": -30},
+    {"name": "Merlin", "value": "107°", "lat": 42.4947, "lon": -123.3972, "dx": 22},
+    {"name": "Agness", "value": "107°", "lat": 42.5522, "lon": -124.0578, "dx": -20, "dy": -34},
     {"name": "Anthony Lake", "value": "−13°", "lat": 44.9591, "lon": -118.2267},
     {"name": "North Fork", "value": "122.1\"", "lat": 45.5505, "lon": -122.0028},
     {"name": "Crater Lake", "value": "308.0\"", "lat": 42.8977, "lon": -122.1339},

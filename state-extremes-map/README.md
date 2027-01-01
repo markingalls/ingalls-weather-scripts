@@ -1,6 +1,6 @@
 # State extremes map
 
-Portrait map (2160 × 2700 PNG) of a year's hottest, coldest, wettest, snowiest
+Square map (2160 × 2160 PNG) of a year's hottest, coldest, wettest, snowiest
 and driest spots in Washington or Oregon.
 
 ```bash
