@@ -407,3 +407,7 @@ basement-depth-map/output/
 # outputs -- neither is source.
 columbia-river-basalt-map/data/
 columbia-river-basalt-map/output/
+
+# --- question-card ---
+# rendered cards are outputs -- regenerate with build_graphic.py.
+question-card/output/
