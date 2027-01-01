@@ -274,6 +274,24 @@ FETCH_PAD_DEG = 2.0
 RESAMPLE_NX, RESAMPLE_NY = 500, 400
 RESAMPLE_PAD_DEG = 1.5
 
+# ---------------------------------------------------------------------------
+# Square layout -- the default for the temperature maps (high/low/time/rtma).
+# Same canvas and frame as ../i84-snow-depth-map/, zoomed to the Cascades
+# crest and east. --wide, and fire/min_rh, keep the geometry above.
+# Applied by use_square_layout(), which rebinds the module-level constants.
+# ---------------------------------------------------------------------------
+SQUARE_LAYOUT = {
+    "FIG_HEIGHT_IN": 10,
+    "AXES_RECT": [0.03, 0.135, 0.94, 0.765],  # left edge lines up with the title
+    "LON_MIN": -122.25, "LON_MAX": -116.2,
+    "LAT_MIN": 44.55, "LAT_MAX": 47.95,
+    "CENTER_LON": -119.225, "CENTER_LAT": 46.25,
+    "BASEMAP_CACHE_TAG": "overlay_square",
+}
+BASEMAP_CACHE_TAG = "overlay"
+# TEMP_LABELS closer than this to the frame (or outside it) are left off.
+LABEL_EDGE_DEG = 0.15
+
 # Same city list (and left/right sides) as ../droplet/columbia-basin-alerts-map/build_map.py,
 # extended with additional cities across the widened domain.
 CITIES = [
@@ -891,8 +909,8 @@ def _get_basemap_overlay(proj, pc):
     a re-projection, which is what makes reusing it fast."""
     BASEMAP_CACHE_DIR.mkdir(exist_ok=True)
     key = _basemap_cache_key()
-    png_path = BASEMAP_CACHE_DIR / "overlay.png"
-    meta_path = BASEMAP_CACHE_DIR / "overlay.json"
+    png_path = BASEMAP_CACHE_DIR / f"{BASEMAP_CACHE_TAG}.png"
+    meta_path = BASEMAP_CACHE_DIR / f"{BASEMAP_CACHE_TAG}.json"
 
     if png_path.exists() and meta_path.exists():
         meta = json.loads(meta_path.read_text())
@@ -1038,16 +1056,26 @@ def composite_logo(output_path):
     print(f"Composited logo at {pos}")
 
 
+def use_square_layout():
+    """Switch the module's figure geometry and map extent to SQUARE_LAYOUT,
+    along with the resample bounds derived from the extent."""
+    g = globals()
+    g.update(SQUARE_LAYOUT)
+    for axis in ("LON", "LAT"):
+        g[f"RESAMPLE_{axis}_MIN"] = g[f"{axis}_MIN"] - RESAMPLE_PAD_DEG
+        g[f"RESAMPLE_{axis}_MAX"] = g[f"{axis}_MAX"] + RESAMPLE_PAD_DEG
+
+
 def metric_title(metric, hour):
     if metric == "high":
-        return "High Temperatures"
+        return "High temperatures"
     if metric == "low":
-        return "Low Temperatures"
+        return "Low temperatures"
     if metric == "fire":
-        return "Peak Fire Weather"
+        return "Peak fire weather"
     if metric == "min_rh":
-        return "Lowest Relative Humidity"
-    return f"{hour:02d}:00 Temperatures"
+        return "Lowest relative humidity"
+    return f"{hour:02d}:00 temperatures"
 
 
 def metric_tag(metric, hour):
@@ -1077,8 +1105,11 @@ def build_map(source, metric, hour, date, output_path, override_path=None, custo
         lat, lon, temp_k, meta = fetch_grid(source, date, metric, hour, api_key)
 
     # Label values come from the nearest native grid point, not the resampled raster.
+    labels = [l for l in TEMP_LABELS
+              if LON_MIN + LABEL_EDGE_DEG <= l[1] <= LON_MAX - LABEL_EDGE_DEG
+              and LAT_MIN + LABEL_EDGE_DEG <= l[2] <= LAT_MAX - LABEL_EDGE_DEG]
     label_f = {}
-    for name, lon_c, lat_c, _, samples in TEMP_LABELS:
+    for name, lon_c, lat_c, _, samples in labels:
         label_f[name] = np.mean([k_to_f(sample_native(lat, lon, temp_k, x, y))
                                  for x, y in samples or [(lon_c, lat_c)]])
         print(f"  {name:12s} {label_f[name]:.1f}F")
@@ -1124,7 +1155,7 @@ def build_map(source, metric, hour, date, output_path, override_path=None, custo
     geodetic_transform = pc._as_mpl_transform(ax)
     label_semibold = fm.FontProperties(fname=POPPINS_SEMIBOLD_PATH)
     label_bold = fm.FontProperties(fname=POPPINS_BOLD_PATH)
-    for name, lon_c, lat_c, dy, _ in TEMP_LABELS:
+    for name, lon_c, lat_c, dy, _ in labels:
         t = ax.text(lon_c, lat_c, f" {name} ", fontsize=12.5, fontproperties=label_semibold,
                     color="white", ha="center", va="center", zorder=101,
                     transform=offset_copy(geodetic_transform, fig=fig, y=dy, units="points"),
@@ -1193,10 +1224,10 @@ def build_map(source, metric, hour, date, output_path, override_path=None, custo
     else:
         run_str = "unknown"
     display_hour = meta.get("display_hour", hour) if meta else hour
-    title = f"{date.strftime('%A')} {metric_title(metric, display_hour)}"
+    title = f"{date.strftime('%A')} {metric_title(metric, display_hour).lower()}"
     if meta and meta["kind"] == "valid":
         valid = datetime.fromisoformat(meta["value"].replace("Z", "+00:00")).astimezone(LOCAL_TZ)
-        title = "Current Temperatures"
+        title = "Current temperatures"
         run_str = f"{valid:%A, %B} {valid.day}, {valid:%H:%M %Z}"
     subtitle = f"{SOURCE_LABELS[source]} • {run_str}"
     if custom_title:
@@ -1472,6 +1503,9 @@ if __name__ == "__main__":
                               "lat/lon/rh_pct for min_rh.")
     parser.add_argument("--out", type=Path, default=None,
                          help="Output PNG path (default: output/columbia_basin_<source>_<metric>_<date>.png).")
+    parser.add_argument("--wide", action="store_true",
+                         help="Temperature maps: the older wide layout (Puget Sound to Idaho) "
+                              "instead of the square one. fire and min_rh are always wide.")
     parser.add_argument("--title", default=None,
                          help="Replace the map title (high/low/time/rtma). The metric and date "
                               "move to the subtitle.")
@@ -1492,6 +1526,9 @@ if __name__ == "__main__":
 
     if args.title and args.metric in ("fire", "min_rh"):
         parser.error("--title isn't supported with --metric fire or min_rh.")
+
+    if args.metric not in ("fire", "min_rh") and not args.wide:
+        use_square_layout()
 
     if args.file and not args.file.exists():
         sys.exit(f"--file {args.file} not found.")

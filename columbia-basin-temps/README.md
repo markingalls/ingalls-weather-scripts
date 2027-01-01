@@ -37,11 +37,15 @@ python build_map.py --source ecmwf-ifs --metric time --hour 17 --date 2026-07-12
 python build_map.py --source ecmwf-aifs --date 2026-07-12
 python build_map.py --metric fire --date 2026-07-12
 python build_map.py --metric min_rh --date 2026-07-12
-python build_map.py --date 2027-01-01 --title "Today Will Be the Hottest Day of the Year So Far"
+python build_map.py --date 2027-01-01 --title "Today will be the hottest day of the year so far"
 ```
 
 `--title` replaces the title on the temperature maps and moves the metric and
-date into the subtitle.
+date into the subtitle. Titles are in sentence case.
+
+The temperature maps are square (2000 × 2000) by default, zoomed to the
+Cascades and east (`SQUARE_LAYOUT`). `--wide` gives the older layout that
+reaches Seattle, Portland and Salem. `fire` and `min_rh` are always wide.
 
 `wm6-3km` fetches hourly gridded forecasts directly from the WindBorne API
 (one per hour the requested metric's local-hour window needs — 13 for
@@ -196,8 +200,8 @@ Notes. The Ingalls Weather logo lives in
   into a cached raster under `basemap_cache/` and `ax.imshow()`s it back
   on every subsequent run -- a warm run is ~5-6s instead of ~22-27s.
   Unlike the REGIONS-dict map projects (`droplet/columbia-basin-lightning-map`
-  etc.), this project has one fixed extent, so there's a single cache
-  entry (`overlay.png`), not one per region -- and unlike those
+  etc.), this project has two fixed layouts, so there are two cache
+  entries (`overlay_square.png`, `overlay.png`), not one per region -- and unlike those
   projects' *opaque* basemap raster (drawn first, everything else on
   top), this one is captured with a **transparent** background and
   drawn *on top* of the live temperature `imshow()` layer, since that's
