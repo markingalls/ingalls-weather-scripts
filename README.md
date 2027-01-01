@@ -118,7 +118,8 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   ranking places by temperature, rain, wind gusts, snow depth or snowfall,
   with bars shaded by the repo's color tables, from a small JSON file.
 - [`state-extremes-map/`](state-extremes-map/) — a year's hottest, coldest,
-  wettest, snowiest and driest spots in Washington or Oregon.
+  wettest, snowiest and driest spots in Washington, Oregon or British
+  Columbia.
 - [`question-card/`](question-card/) — square "question for followers" post
   with the logo, from one line of text.
 

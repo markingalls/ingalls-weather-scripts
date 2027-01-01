@@ -1,11 +1,12 @@
 """Ingalls Weather state extremes map (2160 x 2160): a year's hottest,
-coldest, wettest, snowiest and driest spots in Washington or Oregon, from a
+coldest, wettest, snowiest and driest spots in Washington, Oregon or British Columbia, from a
 small JSON file (see README.md)."""
 import argparse
 import io
 import json
 import math
 import os
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -20,7 +21,7 @@ from matplotlib.colors import LightSource, LinearSegmentedColormap
 from matplotlib.patches import FancyBboxPatch, PathPatch
 from matplotlib.path import Path
 from PIL import Image
-from shapely.geometry import shape
+from shapely.geometry import Polygon, shape
 from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,7 +30,10 @@ COUNTIES = os.path.join(HERE, "data", "counties.zip")
 COUNTIES_URL = "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_500k.zip"
 TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 FONT_DIR = "/usr/share/fonts/truetype/google-fonts/"
-Z = 8
+
+# Statistics Canada census divisions (BC's regional districts), clipped to the shoreline.
+STATCAN = ("https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/"
+           "MapServer/4/query?")
 
 
 def _font(name):
@@ -56,7 +60,22 @@ PT = 72 / DPI  # points per pixel
 
 
 def load_counties(fips):
-    """County polygons (Census 1:500k, clipped to the shoreline)."""
+    """County or regional district polygons, clipped to the shoreline. `fips` is a
+    US state FIPS code, or "CA-" plus a Statistics Canada province code."""
+    if fips.startswith("CA-"):
+        path = os.path.join(HERE, "data", f"divisions_{fips}.json")
+        if not os.path.exists(path):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            q = urllib.parse.urlencode(dict(where=f"PRUID='{fips[3:]}'", outFields="CDUID,CDNAME", outSR=4326,
+                                            maxAllowableOffset=0.003, geometryPrecision=5, f="geojson"))
+            with urllib.request.urlopen(STATCAN + q, timeout=100) as r:
+                d = json.load(r)
+            if not d.get("features"):
+                raise SystemExit(f"no boundaries from Statistics Canada: {str(d)[:200]}")
+            with open(path, "w") as f:
+                json.dump(d, f)
+        with open(path) as f:
+            return [shape(c["geometry"]) for c in json.load(f)["features"]]
     if not os.path.exists(COUNTIES):
         os.makedirs(os.path.dirname(COUNTIES), exist_ok=True)
         with urllib.request.urlopen(COUNTIES_URL, timeout=60) as r:
@@ -74,7 +93,7 @@ def merc(lon, lat):
     return (np.asarray(lon) + 180) / 360, (1 - np.arcsinh(np.tan(lat)) / math.pi) / 2
 
 
-def terrain(x0, x1, y0, y1):
+def terrain(x0, x1, y0, y1, Z):
     """Elevation (m) mosaic covering the box, and its world-fraction extent."""
     cache = os.path.join(HERE, "data")
     os.makedirs(cache, exist_ok=True)
@@ -103,6 +122,8 @@ def terrain(x0, x1, y0, y1):
 def to_path(geom, tr):
     verts, codes = [], []
     for poly in getattr(geom, "geoms", [geom]):
+        if poly.geom_type != "Polygon":
+            continue
         for ring in [poly.exterior, *poly.interiors]:
             xy = np.column_stack(tr(*np.asarray(ring.coords).T[:2]))
             verts.append(xy)
@@ -134,7 +155,21 @@ def main():
     with open(args.data) as f:
         d = json.load(f)
     counties = load_counties(d["state"])
+    if d.get("smooth"):  # drop islets and fine detail first, or smoothing takes minutes and gigabytes
+        s = d["smooth"]
+        counties = [unary_union([Polygon(g.exterior).simplify(s / 10).buffer(0)
+                                 for g in getattr(c, "geoms", [c]) if g.area > s * s / 2]) for c in counties]
     state = unary_union(counties)
+    line_w, inland = 1.3, None
+    if d.get("smooth"):  # a fjord coast at this scale: close narrow inlets and gaps, drop islets
+        state = state.buffer(s, quad_segs=3).buffer(-s, quad_segs=3).simplify(s / 5)
+        state = unary_union([Polygon(g.exterior) for g in getattr(state, "geoms", [state]) if g.area > 2 * s])
+        # Inland boundaries only: where a district meets another, not the coast.
+        big = [[g for g in getattr(c, "geoms", [c]) if g.area > s / 2] for c in counties]
+        near = [unary_union([g.buffer(s / 5, quad_segs=2) for g in c]) for c in big]
+        inland = [g.exterior.intersection(unary_union([b for b in near[i + 1:] if b.intersects(g)]))
+                  for i, c in enumerate(big[:-1]) for g in c]
+        line_w = 0.9
 
     fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI, facecolor=BG)
     ax = fig.add_axes([0, 0, 1, 1])
@@ -158,6 +193,7 @@ def main():
     # ---------- tiles ----------
     gap, top, th, head = 22, 290, 336, 66
     tw = (R - L - gap * (len(d["tiles"]) - 1)) / len(d["tiles"])
+    values = []
     for i, t in enumerate(d["tiles"]):
         x, color = L + i * (tw + gap), KINDS[t["kind"]]
         cx = x + tw / 2
@@ -166,11 +202,14 @@ def main():
         band.set_clip_path(body)
         ax.text(cx, top + head / 2 + 2, t["kind"].upper(), fontproperties=f_bold, fontsize=40 * PT,
                 color="white", ha="center", va="center", zorder=3)
-        fit(ax, cx, top + 125, t["value"], f_bold, 94, tw - 36, color=color, ha="center", va="center")
+        values.append(fit(ax, cx, top + 125, t["value"], f_bold, 94, tw - 36, color=color, ha="center", va="center"))
         fit(ax, cx, top + 205, t["place"], f_semi, 46, tw - 36, color=INK, ha="center", va="center")
         for k, s in enumerate(t["detail"]):
             fit(ax, cx, top + 254 + 43 * k, s, f_reg, 34, tw - 30, color=INK_SECONDARY,
                 ha="center", va="center")
+
+    for t in values:  # one size across the tiles
+        t.set_fontsize(min(v.get_fontsize() for v in values))
 
     # ---------- map ----------
     bx0, bx1, by0, by1 = L + 10, R - 10, top + th + 28, 1862
@@ -184,20 +223,26 @@ def main():
         x, y = merc(lon, lat)
         return ox + k * x, oy + k * y
 
-    z, (ex0, ex1, ey0, ey1) = terrain(mx0, mx1, my0, my1)
-    shade = LightSource(315, 45).hillshade(z, vert_exag=2.2, dx=430, dy=430)
+    zoom = 8 if lo1 - lo0 < 12 else 7
+    cell = 40075017 / (256 * 2 ** zoom) * math.cos(math.radians((la0 + la1) / 2))
+    z, (ex0, ex1, ey0, ey1) = terrain(mx0, mx1, my0, my1, zoom)
+    shade = LightSource(315, 45).hillshade(z, vert_exag=2.2, dx=cell, dy=cell)
     rgb = TERRAIN(np.clip(z / 2600, 0, 1))[..., :3] * (0.45 + 0.68 * shade[..., None])
     rgb[z <= 0] = WATER
     outline = to_path(state, px)
     ax.add_patch(PathPatch(Path(outline.vertices + [10, 14], outline.codes), facecolor="black",
-                           edgecolor="black", lw=3, alpha=0.18, zorder=3))
+                           edgecolor="black", lw=3, alpha=0.18, zorder=3, joinstyle="round"))
     im = ax.imshow(np.clip(rgb, 0, 1), extent=(ox + k * ex0, ox + k * ex1, oy + k * ey1, oy + k * ey0),
                    interpolation="bicubic", aspect="auto", zorder=4)
     im.set_clip_path(PathPatch(outline, transform=ax.transData))
-    for c in counties:
+    for g in inland or []:
+        for ln in getattr(g, "geoms", [g]):
+            if ln.geom_type == "LineString":
+                ax.plot(*px(*np.asarray(ln.coords).T[:2]), color="white", lw=0.6, alpha=0.55, zorder=5)
+    for c in counties if inland is None else []:
         ax.add_patch(PathPatch(to_path(c, px), facecolor="none", edgecolor="white", lw=0.6,
                                alpha=0.55, zorder=5))
-    ax.add_patch(PathPatch(outline, facecolor="none", edgecolor=INK, lw=1.3, zorder=6))
+    ax.add_patch(PathPatch(outline, facecolor="none", edgecolor=INK, lw=line_w, joinstyle="round", zorder=6))
 
     # Labels -- the CLAUDE.md map label style, 1.15x for this canvas.
     S = 1.15
@@ -205,6 +250,7 @@ def main():
     rend = fig.canvas.get_renderer()
     for e in d["labels"]:
         x, y = px(e["lon"], e["lat"])
+        px0, py0 = x, y
         x, y = x + e.get("dx", 0), y + e.get("dy", 0)
         n = ax.text(x, y, f" {e['name']} ", fontproperties=f_semi, fontsize=12.5 * S, color="white",
                     ha="center", va="center", zorder=9,
@@ -214,6 +260,13 @@ def main():
         v = ax.text(x, y - 7 * S / PT, e["value"], fontproperties=f_bold, fontsize=20 * S, color="white",
                     ha="center", va="bottom", zorder=10,
                     path_effects=[pe.withStroke(linewidth=2.2 * S, foreground=(0, 0, 0, 0.9))])
+        if e.get("leader"):  # moved well off its point: ring the point, tie it to the name box
+            bb = n.get_window_extent(rend).padded(5)
+            ux, uy = px0 - x, py0 - y
+            f = min(bb.width / 2 / max(abs(ux), 1e-6), bb.height / 2 / max(abs(uy), 1e-6))
+            ax.plot([x + ux * f, px0], [y + uy * f, py0], color="white", lw=2, zorder=7, solid_capstyle="butt",
+                    path_effects=[pe.withStroke(linewidth=4.2, foreground=(0, 0, 0, 0.85))])
+            ax.plot(px0, py0, "o", ms=8, mfc="white", mec="black", mew=1.4, zorder=8)
         for t in (n, v):
             b = t.get_window_extent(rend)
             for other, name in boxes:

@@ -1,0 +1,103 @@
+{
+  "state": "CA-59",
+  "title": "BC's 2026 Extremes",
+  "subtitle": "The hottest, coldest, wettest, snowiest and driest spots in British Columbia",
+  "tiles": [
+    {
+      "kind": "hottest",
+      "value": "41.2°C",
+      "place": "Lytton",
+      "detail": [
+        "Fraser Canyon",
+        "July 22"
+      ]
+    },
+    {
+      "kind": "coldest",
+      "value": "−39.9°C",
+      "place": "Fort Nelson",
+      "detail": [
+        "Airport",
+        "January 3"
+      ]
+    },
+    {
+      "kind": "wettest",
+      "value": "4,500 mm*",
+      "place": "Palisade Lake",
+      "detail": [
+        "North Shore mountains",
+        "Rain + melted snow"
+      ]
+    },
+    {
+      "kind": "snowiest",
+      "value": "735 cm*",
+      "place": "Whistler",
+      "detail": [
+        "Roundhouse Lodge",
+        "1,835 metres"
+      ]
+    },
+    {
+      "kind": "driest",
+      "value": "134 mm",
+      "place": "Kamloops",
+      "detail": [
+        "Airport",
+        "Rain + melted snow"
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "name": "Lytton",
+      "value": "41.2°C",
+      "lat": 50.2244,
+      "lon": -121.5819,
+      "dx": -40,
+      "dy": -170,
+      "leader": true
+    },
+    {
+      "name": "Fort Nelson",
+      "value": "−39.9°C",
+      "lat": 58.8364,
+      "lon": -122.5969
+    },
+    {
+      "name": "Palisade Lake",
+      "value": "4,500 mm",
+      "lat": 49.4544,
+      "lon": -123.0319,
+      "dx": -380,
+      "dy": 20,
+      "leader": true
+    },
+    {
+      "name": "Whistler",
+      "value": "735 cm",
+      "lat": 50.0678,
+      "lon": -122.9472,
+      "dx": -300,
+      "dy": -120,
+      "leader": true
+    },
+    {
+      "name": "Kamloops",
+      "value": "134 mm",
+      "lat": 50.7025,
+      "lon": -120.4486,
+      "dx": 175,
+      "dy": -45,
+      "leader": true
+    }
+  ],
+  "swing": "An 81° swing",
+  "swing_detail": "From −39.9°C in January to 41.2°C in July",
+  "notes": [
+    "*Palisade Lake is an estimate from an unchecked provincial gauge. Whistler is missing some days, so its real total is higher.",
+    "Calendar year 2026, preliminary. Sources: Environment Canada, BC Ministry of Environment"
+  ],
+  "smooth": 0.03
+}
