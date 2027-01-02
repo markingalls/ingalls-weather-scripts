@@ -10,9 +10,9 @@ separately and stitched together later.
 |---|---|---|
 | 1 | `high` | Daily high (Ingalls temperature color table) |
 | 2 | `low` | Daily low (same table) |
-| 3 | `mean` | Daily mean minus the 1991–2020 normal |
+| 3 | `mean` | Daily mean minus the 1991–2020 normal; light gray is near normal |
 | 4 | `records` | Red hot, blue cold, green precip; the hand pauses on each |
-| 5 | `precip` | Daily precipitation; white is dry (or a trace) |
+| 5 | `precip` | Daily precipitation; light gray is dry (or a trace) |
 | 6 | `sun` | Hours of sunshine |
 
 ## Usage

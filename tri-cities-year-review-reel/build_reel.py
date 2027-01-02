@@ -40,13 +40,17 @@ W_PX, H_PX, DPI = S.W_PX, S.H_PX, S.DPI
 PIECES = ["high", "low", "mean", "records", "precip", "sun"]
 STATION = "Pasco / Tri-Cities Airport, Washington"
 
-# Departure colors: same stops, in deg F, as tri-cities-jja/build_calendar.py
+# "Nothing happened" gray: dry days and near-normal temperatures. Not white, so
+# those days still read as filled-in slices.
+CALM = "#e3e4e5"
+# Departure colors: same stops, in deg F, as tri-cities-jja/build_calendar.py,
+# with the gray in place of white at normal
 DEP_CMAP = LinearSegmentedColormap.from_list("dep", [
-    (0.000, "#5b2c83"), (0.250, "#3f6fb3"), (0.500, "#ffffff"),
+    (0.000, "#5b2c83"), (0.250, "#3f6fb3"), (0.500, CALM),
     (0.667, "#e5822a"), (0.833, "#c0272d"), (1.000, "#6e1423")])
 DEP_NORM = Normalize(-15, 15, clip=True)
 RAIN_CMAP = LinearSegmentedColormap.from_list(
-    "rain", ["#9fd6a3", "#4fb286", "#1f8a99", "#1f5fa8", "#33307f"])
+    "rain", [(0, CALM), (0.02, "#cfe3d1"), (0.10, "#a3d5ab"), (0.30, "#4fb286"), (0.54, "#1f8a99"), (0.78, "#1f5fa8"), (1, "#33307f")])
 SUN_CMAP = LinearSegmentedColormap.from_list(
     "sun", ["#5d6878", "#a9b0b8", "#f6e6a8", "#f8c437", "#ee8f00"])
 SUN_MAX = 16.0      # longest day is 15.8 h
@@ -248,7 +252,7 @@ class Mean(Piece):
                 f"Most above normal so far: {signed(w, 0)}°F on {wd}")
 
     def ink(self, a):
-        """Text color: warm or cool, never the scale's near-white middle."""
+        """Text color: warm or cool, never the scale's pale middle."""
         return "#c0272d" if a > 0.05 else "#3f6fb3" if a < -0.05 else INK
 
     def final(self):
@@ -315,18 +319,18 @@ class Records(Piece):
 
 
 class Precip(Piece):
-    """A full slice per day with measurable precip, darker for more."""
+    """A full slice per day, gray (dry) to dark blue (half an inch)."""
     def prepare(self):
         self.v, self.norm = self.col("pcpn"), self.col("pcpn_normal")
         self.title = (f"Tri-Cities {self.year}", "Daily Precipitation")
-        self.subtitle = ("Darker slices are wetter days, white is dry (rain and melted snow)", STATION)
+        self.subtitle = ("Darker slices are wetter days, gray is dry (rain and melted snow)", STATION)
         self.credit = "Data: NWS / NCEI via ACIS — Ingalls Weather"
 
     def color(self, v):
         return RAIN_CMAP(np.clip(np.asarray(v) / 0.5, 0, 1))
 
     def draw_days(self, ax):
-        self.slices(ax, [self.color(v) if v > 0 else None for v in self.v])
+        self.slices(ax, [self.color(v) if np.isfinite(v) else None for v in self.v])
 
     def draw_scale(self, fig):
         self.bar(fig, 0, 0.5, self.color, [0, .1, .2, .3, .4, .5], lambda t: f'{t:g}"')
