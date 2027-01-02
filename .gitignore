@@ -417,3 +417,9 @@ question-card/output/
 # and the rendered PNGs are outputs -- neither is source.
 state-extremes-map/data/
 state-extremes-map/output/
+
+# --- tri-cities-year-review-reel ---
+# data/ is fetched (fetch_year.py, fetch_sunshine.py) and output/ is
+# rendered -- neither is source.
+tri-cities-year-review-reel/data/
+tri-cities-year-review-reel/output/

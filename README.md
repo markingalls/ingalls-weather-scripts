@@ -105,6 +105,9 @@ Grouped by theme. Folders with a `deploy/` folder run live on the droplet
   year-by-year departure grid and trend chart.
 - [`tri-cities-equal-temp-reel/`](tri-cities-equal-temp-reel/) — reel of
   the parts of the year that share the same normal temperature.
+- [`tri-cities-year-review-reel/`](tri-cities-year-review-reel/) — 2026 in
+  review on the same year clock: highs, lows, departure, records, precip and
+  sunshine, one reel each.
 
 ### Tri-Cities and Hermiston forecast and station graphics
 
