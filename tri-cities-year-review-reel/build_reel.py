@@ -336,10 +336,9 @@ class Precip(Piece):
         self.bar(fig, 0, 0.5, self.color, [0, .1, .2, .3, .4, .5], lambda t: f'{t:g}"')
 
     def readout(self, i, stop=None):
-        m = self.month == self.month[i]
-        return (f'{np.nansum(self.v[m]):.2f}"', "#1f5fa8",
-                f"{calendar.month_name[self.month[i]]} total (normal {np.nansum(self.norm[m]):.2f}\")\n"
-                f"Year so far: {np.nansum(self.v[:i + 1]):.2f}\"")
+        return (f'{np.nansum(self.v[:i + 1]):.2f}"', "#1f5fa8",
+                f"Year to date (normal {np.nansum(self.norm[:i + 1]):.2f}\")\n"
+                f"{calendar.month_name[self.month[i]]}")
 
     def final(self):
         t, n = np.nansum(self.v), np.nansum(self.norm)
